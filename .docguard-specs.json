@@ -180,12 +180,12 @@
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 254
+            "line": 255
           },
           {
             "requirementId": "SC-003",
             "file": "tests/program-verification.test.mjs",
-            "line": 211
+            "line": 212
           }
         ]
       }
@@ -684,17 +684,17 @@
           {
             "requirementId": "SC-001",
             "file": "tests/program-verification.test.mjs",
-            "line": 299
+            "line": 300
           },
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 300
+            "line": 301
           },
           {
             "requirementId": "SC-003",
             "file": "tests/program-verification.test.mjs",
-            "line": 301
+            "line": 302
           }
         ]
       }
@@ -1083,12 +1083,12 @@
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 276
+            "line": 277
           },
           {
             "requirementId": "SC-003",
             "file": "tests/program-verification.test.mjs",
-            "line": 277
+            "line": 278
           }
         ]
       }
@@ -1248,7 +1248,7 @@
           {
             "requirementId": "SC-001",
             "file": "tests/program-verification.test.mjs",
-            "line": 269
+            "line": 270
           },
           {
             "requirementId": "SC-002",
@@ -1258,7 +1258,7 @@
           {
             "requirementId": "SC-003",
             "file": "tests/program-verification.test.mjs",
-            "line": 270
+            "line": 271
           }
         ]
       }
@@ -1434,12 +1434,12 @@
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 266
+            "line": 267
           },
           {
             "requirementId": "SC-003",
             "file": "tests/program-verification.test.mjs",
-            "line": 267
+            "line": 268
           }
         ]
       }
@@ -1611,12 +1611,12 @@
           {
             "requirementId": "SC-001",
             "file": "tests/program-verification.test.mjs",
-            "line": 296
+            "line": 297
           },
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 297
+            "line": 298
           }
         ]
       }
@@ -2277,7 +2277,7 @@
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 249
+            "line": 250
           }
         ]
       }
@@ -4660,7 +4660,7 @@
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 274
+            "line": 275
           },
           {
             "requirementId": "SC-003",
@@ -5316,7 +5316,7 @@
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 259
+            "line": 260
           },
           {
             "requirementId": "SC-003",
@@ -7708,12 +7708,12 @@
           {
             "requirementId": "SC-001",
             "file": "tests/program-verification.test.mjs",
-            "line": 286
+            "line": 287
           },
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 287
+            "line": 288
           }
         ]
       }
@@ -8236,7 +8236,7 @@
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 220
+            "line": 221
           },
           {
             "requirementId": "SC-003",
@@ -8452,17 +8452,17 @@
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 251
-          },
-          {
-            "requirementId": "SC-003",
-            "file": "tests/program-verification.test.mjs",
-            "line": 231
-          },
-          {
-            "requirementId": "SC-003",
-            "file": "tests/program-verification.test.mjs",
             "line": 252
+          },
+          {
+            "requirementId": "SC-003",
+            "file": "tests/program-verification.test.mjs",
+            "line": 232
+          },
+          {
+            "requirementId": "SC-003",
+            "file": "tests/program-verification.test.mjs",
+            "line": 253
           }
         ]
       }
@@ -9544,17 +9544,17 @@
           {
             "requirementId": "SC-001",
             "file": "tests/program-verification.test.mjs",
-            "line": 289
+            "line": 290
           },
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 290
+            "line": 291
           },
           {
             "requirementId": "SC-003",
             "file": "tests/program-verification.test.mjs",
-            "line": 291
+            "line": 292
           }
         ]
       }
@@ -10091,7 +10091,7 @@
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 283
+            "line": 284
           },
           {
             "requirementId": "SC-003",
@@ -10101,7 +10101,7 @@
           {
             "requirementId": "SC-003",
             "file": "tests/program-verification.test.mjs",
-            "line": 284
+            "line": 285
           }
         ]
       }
@@ -13498,12 +13498,12 @@
           {
             "requirementId": "SC-001",
             "file": "tests/program-verification.test.mjs",
-            "line": 293
+            "line": 294
           },
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 294
+            "line": 295
           }
         ]
       }
@@ -14236,22 +14236,22 @@
           {
             "requirementId": "FR-008",
             "file": "tests/program-verification.test.mjs",
-            "line": 196
+            "line": 197
           },
           {
             "requirementId": "SC-001",
             "file": "tests/program-verification.test.mjs",
-            "line": 306
+            "line": 307
           },
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 307
+            "line": 308
           },
           {
             "requirementId": "SC-003",
             "file": "tests/program-verification.test.mjs",
-            "line": 308
+            "line": 309
           }
         ]
       }
@@ -14782,7 +14782,7 @@
           {
             "requirementId": "SC-003",
             "file": "tests/program-verification.test.mjs",
-            "line": 272
+            "line": 273
           }
         ]
       }
@@ -17581,17 +17581,17 @@
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 279
+            "line": 280
           },
           {
             "requirementId": "SC-003",
             "file": "tests/program-verification.test.mjs",
-            "line": 280
+            "line": 281
           },
           {
             "requirementId": "SC-004",
             "file": "tests/program-verification.test.mjs",
-            "line": 281
+            "line": 282
           }
         ]
       }
@@ -18481,12 +18481,12 @@
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 261
+            "line": 262
           },
           {
             "requirementId": "SC-003",
             "file": "tests/program-verification.test.mjs",
-            "line": 262
+            "line": 263
           }
         ]
       }
@@ -20161,7 +20161,7 @@
           {
             "requirementId": "FR-001",
             "file": "cli/shared-spec-roots.mjs",
-            "line": 85
+            "line": 86
           },
           {
             "requirementId": "FR-002",
@@ -20171,12 +20171,12 @@
           {
             "requirementId": "FR-003",
             "file": "cli/shared-spec-roots.mjs",
-            "line": 86
+            "line": 87
           },
           {
             "requirementId": "FR-004",
             "file": "cli/shared-spec-roots.mjs",
-            "line": 112
+            "line": 113
           }
         ],
         "testEvidence": [
@@ -20218,17 +20218,17 @@
           {
             "requirementId": "FR-008",
             "file": "tests/program-verification.test.mjs",
-            "line": 187
+            "line": 188
           },
           {
             "requirementId": "SC-001",
             "file": "tests/program-verification.test.mjs",
-            "line": 303
+            "line": 304
           },
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 304
+            "line": 305
           },
           {
             "requirementId": "SC-003",
@@ -23279,12 +23279,12 @@
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 256
+            "line": 257
           },
           {
             "requirementId": "SC-003",
             "file": "tests/program-verification.test.mjs",
-            "line": 257
+            "line": 258
           }
         ]
       }
@@ -23560,7 +23560,7 @@
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 264
+            "line": 265
           },
           {
             "requirementId": "SC-003",
@@ -23840,17 +23840,17 @@
           {
             "requirementId": "SC-004",
             "file": "tests/program-verification.test.mjs",
-            "line": 246
+            "line": 247
           },
           {
             "requirementId": "SC-005",
             "file": "tests/program-verification.test.mjs",
-            "line": 247
+            "line": 248
           },
           {
             "requirementId": "SC-006",
             "file": "tests/program-verification.test.mjs",
-            "line": 204
+            "line": 205
           }
         ]
       }

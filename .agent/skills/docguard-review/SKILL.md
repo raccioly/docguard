@@ -41,7 +41,7 @@ Perform a comprehensive, **read-only** analysis of the project's documentation h
 
 1. **List all canonical docs**: Read every file in `docs-canonical/`
 2. **List support files**: Check for `CHANGELOG.md`, `DRIFT-LOG.md`, `AGENTS.md`, `README.md`, `ROADMAP.md`
-3. **Check for spec-kit artifacts**: If `.specify/` exists, include `specs/*/spec.md`, `specs/*/plan.md`, `specs/*/tasks.md`
+3. **Check for spec-kit artifacts**: If `.specify/` exists, include `specs/*/spec.md`, `specs/*/plan.md`, `specs/*/tasks.md` (when `.docguard.json` sets `specKit.specRoots`, read those folders instead)
 4. **Build a document map**:
 
 | Document | Exists | Last Modified | Size | Metadata Version |

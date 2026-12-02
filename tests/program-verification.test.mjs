@@ -184,6 +184,7 @@ describe('documentation each spec requires', () => {
     ['extensions/spec-kit-docguard/commands/complete.md', ['--as agent --role <your role>']],
     ['docs/reference/findings.md', ['SPC009', 'SPR013']],
     ['CHANGELOG.md', ['docguard.agent-approvals', 'SPC009', 'SPR013', 'specs.approvers', 'Exit codes: unchanged. A project that sets nothing', 'SPR003']],
+  ]));
   // @req docguard.spec-roots#FR-008
   it('112: specKit.specRoots and newSpecRoot, SPK017 and SPK018, in the schema, docs, extension and CHANGELOG', () => describes([
     ['schemas/docguard-config.schema.json', ['"specRoots"', '"newSpecRoot"']],

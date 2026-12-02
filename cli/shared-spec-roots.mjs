@@ -16,10 +16,10 @@
 
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { isIgnoredDirEntry } from './shared-ignore.mjs';
 
 export const DEFAULT_SPEC_ROOTS = ['specs', '.specify/specs'];
 const MAX_ROOTS = 200;
-const SKIP = new Set(['node_modules', '.git']);
 
 const isDir = path => { try { return statSync(path).isDirectory(); } catch { return false; } };
 const hasFeature = dir => {
@@ -65,10 +65,11 @@ function expand(projectDir, pattern) {
       if (segment === '*') {
         let entries = [];
         try { entries = readdirSync(resolve(projectDir, base || '.'), { withFileTypes: true }); } catch { continue; }
+        // A `*` never enters a folder the shared ignore list skips (node_modules, .git, …).
         for (const entry of entries) {
-          if (entry.isDirectory() && !SKIP.has(entry.name)) next.push(base ? `${base}/${entry.name}` : entry.name);
+          if (entry.isDirectory() && !isIgnoredDirEntry(entry.name, entries)) next.push(base ? `${base}/${entry.name}` : entry.name);
         }
-      } else if (!SKIP.has(segment)) {
+      } else {
         const rel = base ? `${base}/${segment}` : segment;
         if (isDir(resolve(projectDir, rel))) next.push(rel);
       }
