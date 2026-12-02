@@ -20142,7 +20142,7 @@
         "artifacts": [
           {
             "path": "specs/112-spec-roots/spec.md",
-            "digest": "sha256:3628afb2814364dd235c6219b4d595c52202fec34694e3cce4436e206a6aa3bf"
+            "digest": "sha256:1f51e7d582bdc5ebe216a0cfee933d2d9964f97b3670ee9f0db73131d2ba03c7"
           },
           {
             "path": "specs/112-spec-roots/plan.md",
