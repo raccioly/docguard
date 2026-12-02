@@ -596,8 +596,34 @@ folders here, so every check reads them from the repository root
   `specs/`. It must be one of the folders `specRoots` matches.
 - An invalid value is SPK017, and the checks use the default roots until it is
   fixed. A pattern that matches no folder is SPK018 (info).
-- Spec IDs are not derived from the folder. Each spec still declares its own
-  `**Spec ID**` line.
+- Spec IDs are not derived from the folder unless `specRegistry.idFrom` says
+  so (next section).
+
+### Spec IDs from the folder — `specRegistry.idFrom`
+
+Every spec declares its ID with a `**Spec ID**` line. A repository with many
+existing specs can instead let DocGuard derive the ID from the folder
+(`specs/113-spec-ids-from-path`):
+
+```json
+{
+  "specRegistry": { "idFrom": "path", "idPrefix": "synth." }
+}
+```
+
+- A spec with no `**Spec ID**` line gets `<idPrefix><folder>`, for example
+  `synth.001-export`. With `specKit.specRoots`, each folder a `*` matched is a
+  segment: `docs/features/billing/specs/001-export` under
+  `docs/features/*/specs` gives `synth.billing.001-export`.
+- A declared `**Spec ID**` always wins.
+- The registry records a derived ID with `idSource: "path"`. It stays the same
+  while the spec's path does, even if `idPrefix` changes. Renaming the folder is
+  a new spec: the old ID must be retired.
+- Two specs with the same ID, declared or derived, are SPR002, which blocks
+  `specs --write`.
+- `specs --check` lists every derived ID with its path.
+- An invalid `idFrom` or `idPrefix` is SPR014; only declared IDs count until it
+  is fixed.
 
 ## Doc dependency lock — `covers=` and `validators.docDependency`
 

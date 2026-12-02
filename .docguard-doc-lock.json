@@ -42,13 +42,13 @@
           "tier": "ast"
         },
         "schemas/docguard-specs.schema.json": {
-          "fingerprint": "sha256:98dddc6e621db8c69438872c5dba6eef7dfd7f94a501a384646361af6b0791f7",
+          "fingerprint": "sha256:81b5d52d57a24f38eb50f58950156b2004e387e75f3c2374f7130a7c932a9fa4",
           "tier": "content"
         }
       },
-      "reason": "spec 111: the section now describes lifecycle.approvedBy and outcomes[].approvedBy, matching the schema, completeSpec and reanchorSpec",
+      "reason": "spec 113: the section now describes specs[].idSource, matching the schema and the projection",
       "reviewedAt": "2026-12-02",
-      "reviewedRevision": "daaeecb32dd2d0e692304aa4f42920a334399bbc"
+      "reviewedRevision": "ee0be431b30841ddbfab801cdcef1ec35f3a3aee"
     }
   }
 }

@@ -24,7 +24,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { getDiffSnapshot } from '../shared-git.mjs';
 import { globMatch } from '../shared-ignore.mjs';
-import { parseSpecId, readSpecRegistry } from './spec-registry.mjs';
+import { readSpecRegistry } from './spec-registry.mjs';
+import { recordedPathIds, resolveSpecId } from './spec-ids.mjs';
 import { specRootConfig, specRootOf, specRoots } from '../shared-spec-roots.mjs';
 
 export const DEFAULT_EXEMPT_KINDS = ['release', 'deps', 'typo', 'test-only'];
@@ -83,6 +84,8 @@ export function specInventory(projectDir, config = {}) {
   const dirs = new Set();
   const ids = new Map();
   const roots = specRoots(projectDir, config, 'legacy');
+  const registry = readSpecRegistry(projectDir);
+  const recorded = recordedPathIds(registry);
   for (const root of roots) {
     if (!existsSync(root.abs)) continue;
     let entries = [];
@@ -94,12 +97,11 @@ export function specInventory(projectDir, config = {}) {
       const dir = `${root.rel}/${entry.name}`;
       dirs.add(dir);
       try {
-        const id = parseSpecId(readFileSync(specFile, 'utf8'));
+        const id = resolveSpecId({ projectDir, config, relPath: `${dir}/spec.md`, content: readFileSync(specFile, 'utf8'), recorded: recorded.get(`${dir}/spec.md`) }).id;
         if (id) ids.set(id.toLowerCase(), dir);
       } catch { /* unreadable spec: its directory still counts */ }
     }
   }
-  const registry = readSpecRegistry(projectDir);
   for (const spec of registry.value?.specs || []) {
     if (spec?.specId && !ids.has(spec.specId.toLowerCase())) ids.set(spec.specId.toLowerCase(), spec.path || spec.specId);
   }

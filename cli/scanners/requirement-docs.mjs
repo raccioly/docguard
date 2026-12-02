@@ -15,18 +15,21 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { listCanonicalDocs } from '../shared-ignore.mjs';
 import { DEFAULT_REQ_PATTERNS, collectRequirementIdsFromContent } from '../shared-requirements.mjs';
-import { parseSpecId } from './spec-registry.mjs';
+import { readSpecRegistry } from './spec-registry.mjs';
+import { recordedPathIds, resolveSpecId } from './spec-ids.mjs';
 
 export function collectRequirementIds(projectDir, config, patterns = DEFAULT_REQ_PATTERNS) {
   const reqIds = new Map(); // reqId → { file, line }
   const docSearchPaths = getRequirementDocPaths(projectDir, config);
+  const recorded = recordedPathIds(readSpecRegistry(projectDir));
 
   for (const docPath of docSearchPaths) {
     if (!existsSync(docPath)) continue;
 
     const docName = relative(projectDir, docPath).replaceAll("\\", "/");
     const content = readFileSync(docPath, 'utf-8');
-    const specId = parseSpecId(content);
+    // docguard.spec-ids-from-path#FR-007: the declared ID, or the one the folder gives under idFrom "path".
+    const specId = resolveSpecId({ projectDir, config, relPath: docName, content, recorded: recorded.get(docName) }).id;
     for (const [key, definition] of collectRequirementIdsFromContent(content, docName, patterns)) {
       if (!reqIds.has(key)) reqIds.set(key, { ...definition, specId });
     }

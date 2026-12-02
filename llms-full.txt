@@ -920,6 +920,7 @@ normative JSON Schema is `schemas/docguard-specs.schema.json`.
 | `specs[].reviewed.scope.canonicalDocs` | `specs approve` / `specs complete --canonical-doc` | Canonical documents affected by the specification. Each must exist; stored sorted and deduplicated; a flag replaces the list |
 | `specs[].reviewed.scope.sourcePaths` | `generate --spec --write` | Optional. Code areas an as-built spec describes; SPR007 re-scans them. Serialized only when set |
 | `specs[].reviewed.scope.assetPaths` | Human review | Optional. Files the spec owns that cannot carry a spec annotation (digest-pinned fixtures, recorded outputs): `dir/` covers a directory, any other entry one file, no wildcards. Reconciliation links changes under them to the spec; an entry covering no tracked file is SPR009. Serialized only when set |
+| `specs[].idSource` | `specs --write` | Optional. `path` when the spec has no declared `**Spec ID**` and `specRegistry.idFrom` is `path`: the ID came from the folder, and it is kept while the spec's path is unchanged. Absent for a declared ID, so older registries stay byte-identical (`specs/113-spec-ids-from-path`) |
 | `specs[].reviewed.lifecycle.approvedBy` | `specs approve --as/--role` | Optional. Who recorded the approval: `kind` (`person` or `agent`), `role`, and optional `model` and `evidence` (a tracked file). Absent reads as a person. Serialized only when a flag asks for it, so older registries stay byte-identical (`specs/111-agent-approvals`) |
 | `specs[].reviewed.lifecycle.origin` | `generate --spec --write` | Optional. `as_built` marks a spec that records existing behaviour. Absent for forward specs, so older registries stay byte-identical |
 | `specs[].reviewed.reconciliation.lastReviewedRevision` | Human review | Exact Git revision whose doc impact was reviewed, or `null` |
@@ -1153,8 +1154,7 @@ with neither means what it meant before the grammar existed.
 | `problem` | `no-pattern`, `unreadable-expiry` or `null` |
 | `line` | 1-based line number |
 
-
-<!-- truncated: 337 more lines — read docs-canonical/DATA-MODEL.md directly -->
+<!-- truncated: 338 more lines — read docs-canonical/DATA-MODEL.md directly -->
 
 ---
 
@@ -2041,6 +2041,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Spec IDs from the folder (spec 113, `docguard.spec-ids-from-path`, issue 729).** New config key `specRegistry.idFrom: "path"`, with an optional `specRegistry.idPrefix`: a spec without a `**Spec ID**` line gets `<idPrefix><folder>`, and with `specKit.specRoots` each folder a `*` matched is a segment (`synth.billing.001-export`). A declared ID always wins. The registry records a derived ID with `idSource: "path"` and keeps it while the spec's path is unchanged. Two equal IDs, declared or derived, are SPR002 and block `specs --write`. `specs --check` lists the derived IDs (JSON `derivedIds`). One resolver, `cli/scanners/spec-ids.mjs`, gives every reader a spec's ID. New **SPR014** (warn): `idFrom` or `idPrefix` is invalid.
+
+Exit codes: unchanged. A project that does not set `specRegistry.idFrom` gets no new finding, and its registry is byte-identical.
+
 - **Agent approvals (spec 111, `docguard.agent-approvals`, issue 636).** The registry can record who approved a spec and who completed it: `approvedBy: { kind: person | agent, role, model?, evidence? }` on `reviewed.lifecycle` (`specs approve`) and on each completion outcome (`specs complete`, `complete --stale`, an attested `specs reanchor`). New flags `--as person|agent`, `--role`, `--model` and `--evidence <path>` (a tracked file that holds the review). New config key `specs.approvers` (`{ "approve": [...], "complete": [...] }`, each a list of `person` and `agent`) decides which kinds each step accepts. Absent, every step accepts a person only, and a record without `approvedBy` reads as a person, so nothing changes for a project that sets nothing: a plain `specs approve` or `specs complete` writes the same registry as before. New blocker **SPC009**: the step does not accept that kind, `--as agent` has no `--role`, `--evidence` is not a tracked file, or `specs.approvers` is invalid; nothing is written. New warning **SPR013** (disposition `act`, never gates): a recorded approver the policy does not accept for its step (a hand edit, or a policy narrowed after agents approved), or an invalid `specs.approvers`. `specs approve --all --plan` and `specs complete --all --plan` list the kinds their step accepts, and the approve plan prints the `--as agent` form of each command when agents are accepted. The Spec Kit extension's `complete` command tells an agent to declare `--as agent` and to leave the step to a person when the project does not accept agents.
 
 Exit codes: unchanged. A project that sets nothing gets no new finding. DocGuard 0.51 and older report a registry that carries `approvedBy` as SPR003.
@@ -2426,12 +2430,8 @@ Budget-Exempt: bytes:llms-full.txt — +42 KB (14.5%) is this release's new docu
   so (`docguard.strict-by-default` FR-001, FR-007, FR-014 to FR-016, FR-018;
   stage A of specs/097-strict-by-default).
 - **A cause and a fix on an empty result.** API-Surface, Docs-Sync and
-  Surface-Sync now report whether they apply to the project, how many checks
-  they performed, and, when they examined nothing, a cause (`needs-declaration`,
-  `needs-content`, `layout-not-recognized` or `nothing-of-this-kind`) with the
-  text that makes them examine something. The contract is defined in
 
-<!-- truncated: 6845 more lines — read CHANGELOG.md directly -->
+<!-- truncated: 6849 more lines — read CHANGELOG.md directly -->
 
 ---
 

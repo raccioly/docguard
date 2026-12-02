@@ -126,6 +126,23 @@ export function specRoots(projectDir, config = {}, rule = 'legacy') {
   return rels.map(rel => ({ rel, abs: resolve(projectDir, rel) }));
 }
 
+/**
+ * The folder names the `*` segments of the matching pattern took for a root,
+ * for example `["billing"]` for `docs/features/billing/specs` under
+ * `docs/features/*\/specs`. Empty without the key or for a pattern with no `*`.
+ * @implements docguard.spec-ids-from-path#FR-002
+ */
+export function specRootWildcards(rootRel, config = {}) {
+  const { patterns } = specRootConfig(config);
+  const parts = String(rootRel).split('/').filter(Boolean);
+  for (const pattern of patterns || []) {
+    const segs = pattern.split('/').filter(Boolean);
+    if (segs.length !== parts.length) continue;
+    if (segs.every((seg, i) => seg === '*' || seg === parts[i])) return parts.filter((_, i) => segs[i] === '*');
+  }
+  return [];
+}
+
 /** Patterns that match no folder, for SPK018 (info). */
 export function unmatchedSpecRootPatterns(projectDir, config = {}) {
   const { patterns } = specRootConfig(config);

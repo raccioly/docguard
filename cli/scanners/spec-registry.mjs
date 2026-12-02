@@ -13,6 +13,7 @@
  * @implements docguard.first-spec-preflight#FR-004
  */
 
+import { contentMatchesEntry, resolveSpecId } from './spec-ids.mjs';
 import { runGit } from '../shared-git.mjs';
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
@@ -538,7 +539,7 @@ export function trustedSpecLifecycleIndex(projectDir) {
     if (!entry?.specId || !entry?.path || !trackedAndClean(entry.path)) continue;
     let content;
     try { content = readFileSync(resolve(projectDir, entry.path), 'utf8'); } catch { continue; }
-    if (parseSpecId(content) !== entry.specId) continue;
+    if (!contentMatchesEntry(content, entry)) continue;
     const artifact = entry.observed?.artifacts?.find(item => item.path === entry.path);
     if (!artifact || !digestMatches(artifact.digest, content)) continue;
     if (entry.reviewed?.lifecycle?.context !== 'current' || entry.reviewed.lifecycle.storage !== 'working_tree') continue;
@@ -565,7 +566,7 @@ export function uncommittedPlannedSpecLifecycleIndex(projectDir) {
     if (!trackedAndClean(entry.path)) continue;
     let content;
     try { content = readFileSync(resolve(projectDir, entry.path), 'utf8'); } catch { continue; }
-    if (parseSpecId(content) !== entry.specId) continue;
+    if (!contentMatchesEntry(content, entry)) continue;
     const artifact = entry.observed?.artifacts?.find(item => item.path === entry.path);
     if (!artifact || !digestMatches(artifact.digest, content)) continue;
     if (entry.reviewed.lifecycle.context !== 'current' || entry.reviewed.lifecycle.storage !== 'working_tree') continue;
@@ -672,7 +673,8 @@ function registryShapeIssues(registry) {
     }
     if (ids.has(entry.specId)) issues.push({ code: 'SPR002', path: SPEC_REGISTRY_PATH, message: `Registry reuses immutable spec ID ${entry.specId}.` });
     ids.add(entry.specId);
-    rejectUnknownKeys(entry, new Set(['specId', 'path', 'reviewed', 'intent', 'observed']), `${entry.specId}`, issues);
+    rejectUnknownKeys(entry, new Set(['specId', 'idSource', 'path', 'reviewed', 'intent', 'observed']), `${entry.specId}`, issues);
+    if (entry.idSource !== undefined && entry.idSource !== 'path') issues.push({ code: 'SPR003', path: SPEC_REGISTRY_PATH, message: `${entry.specId}.idSource must be "path" when present.` });
     validatedControl(entry, issues);
   }
   return issues;
@@ -734,6 +736,7 @@ export function projectSpecRegistry(projectDir, config = {}, options = {}) {
   if (existing.error) issues.push({ code: 'SPR003', path: SPEC_REGISTRY_PATH, message: existing.error });
   issues.push(...registryShapeIssues(existing.value));
   const existingById = new Map((existing.value?.specs || []).map(entry => [entry.specId, entry]));
+  const existingByPath = new Map((existing.value?.specs || []).filter(entry => entry?.idSource === 'path').map(entry => [entry.path, entry]));
   const detected = detectSpecKit(projectDir, config);
   const files = projectFiles(projectDir);
   const patterns = requirementPatterns(config);
@@ -756,13 +759,19 @@ export function projectSpecRegistry(projectDir, config = {}, options = {}) {
       issues.push({ code: 'SPR003', path, message: `Cannot read spec: ${error.message}` });
       continue;
     }
-    const specId = parseSpecId(content);
+    // docguard.spec-ids-from-path#FR-003: a declared ID wins; with specRegistry.idFrom "path" a spec
+    // without one takes the ID its registry entry already records, or the one its folder gives it.
+    const resolved = resolveSpecId({ projectDir, config, relPath: path, content, recorded: existingByPath.get(path) });
+    const specId = resolved.id;
     if (!specId || !SPEC_ID_RE.test(specId)) {
-      issues.push({ code: 'SPR002', path, message: 'Spec needs an immutable lowercase `Spec ID` (3-128 letters, digits, dots, underscores, or hyphens).' });
+      issues.push({ code: 'SPR002', path, message: resolved.source === 'path'
+        ? `The ID derived from this spec's folder, ${specId}, is not a valid Spec ID (3-128 lowercase letters, digits, dots, underscores, or hyphens); add a \`**Spec ID**\` line.`
+        : 'Spec needs an immutable lowercase `Spec ID` (3-128 letters, digits, dots, underscores, or hyphens).' });
       continue;
     }
     if (ids.has(specId)) {
-      issues.push({ code: 'SPR002', path, message: `Spec ID ${specId} is already declared by ${ids.get(specId)}.` });
+      // docguard.spec-ids-from-path#FR-005: a derived ID collides like a declared one, and blocks.
+      issues.push({ code: 'SPR002', path, message: `Spec ID ${specId}${resolved.source === 'path' ? ' (derived from the folder)' : ''} is already declared by ${ids.get(specId)}.` });
       continue;
     }
     ids.set(specId, path);
@@ -787,6 +796,8 @@ export function projectSpecRegistry(projectDir, config = {}, options = {}) {
       });
     specs.push({
       specId,
+      // docguard.spec-ids-from-path#FR-004: serialized only for a derived ID.
+      ...(resolved.source === 'path' ? { idSource: 'path' } : {}),
       path,
       ...control,
       intent: { requirements },
@@ -937,7 +948,7 @@ export function preflightSpec(projectDir, config = {}, draftPath = null) {
   }
   if (!projection.currentExceptDraft) blockers.push({ code: 'SPR001', path: SPEC_REGISTRY_PATH, message: 'Refresh the committed registry before planning a new spec.' });
   const content = readFileSync(absolute, 'utf8');
-  const specId = parseSpecId(content);
+  const specId = resolveSpecId({ projectDir, config, relPath: rel, content }).id;
   if (!specId || !SPEC_ID_RE.test(specId)) blockers.push({ code: 'SPR002', path: rel, message: 'Draft needs a valid immutable Spec ID.' });
   const reused = projection.registry.specs.find(entry => entry.specId === specId && entry.path !== rel);
   if (reused) blockers.push({ code: 'SPR002', path: rel, message: `Spec ID ${specId} already belongs to ${reused.path}.` });

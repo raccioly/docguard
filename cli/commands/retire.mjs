@@ -18,7 +18,8 @@ import { spawnSync } from 'node:child_process';
 import { basename, dirname, extname, relative, resolve, sep } from 'node:path';
 import { commitFileTransaction } from '../writers/file-transaction.mjs';
 import { scanDocumentLifecycle } from '../scanners/document-lifecycle.mjs';
-import { parseSpecId, readSpecRegistry } from '../scanners/spec-registry.mjs';
+import { readSpecRegistry } from '../scanners/spec-registry.mjs';
+import { recordedPathIds, resolveSpecId } from '../scanners/spec-ids.mjs';
 import {
   collectRequirementIdsFromContent,
   requirementPatterns,
@@ -249,9 +250,11 @@ function writeArchive(projectDir, config, flags) {
   const manifest = loadManifest(projectDir);
   const patterns = requirementPatterns(config);
   const specIdsByDirectory = new Map();
+  const recordedIds = recordedPathIds(readSpecRegistry(projectDir));
   for (const path of files) {
     if (basename(path).toLowerCase() !== 'spec.md') continue;
-    const specId = parseSpecId(readFileSync(resolve(projectDir, path), 'utf8'));
+    // docguard.spec-ids-from-path#FR-007: the declared ID, or the one recorded from the folder.
+    const specId = resolveSpecId({ projectDir, config, relPath: path, content: readFileSync(resolve(projectDir, path), 'utf8'), recorded: recordedIds.get(path) }).id;
     if (specId) specIdsByDirectory.set(dirname(path), specId);
   }
   const entries = files.map(path => {
