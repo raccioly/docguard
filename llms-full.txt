@@ -1531,7 +1531,7 @@ Git hooks are written, replaced or removed only in a hooks folder the repository
 | anchors accept, anchors disposition | `.docguard-anchor-lock.jsonl` only, plus `.gitattributes` with `--gitattributes` | One file transaction; a reason of 10 to 500 characters; `--bulk` for more than one entry; `accept` refuses when a selected file changed during the run. DocGuard authenticates nobody: review the lock through CODEOWNERS |
 | rules --for, trace --owners [--suggest], ignore | None | Read-only, including agent skills and the Spec Kit hint; `--suggest` prints a draft ownership block and never writes configuration; `ignore --format claimspec` prints its document to stdout |
 | reconcile | None by default | `--write` delegates only mechanical generated-section refreshes to `sync` |
-| specs, specs preflight, specs require | None for check/plan modes | `specs --write` refreshes the registry; `specs approve --write` records a reviewed approval and delivery state in the registry only, and with `--as`/`--role` who recorded it (`specs.approvers` decides whether an agent may: the default is a person only for every step, and a malformed policy blocks the command); `specs complete --write` transactionally records a reviewed outcome and active context; `specs reanchor --write` moves recorded outcome revisions in the registry |
+| specs, specs preflight, specs require | None for check/plan modes; `specs require` runs a configured `specFirst.references[].existsCommand` once per cited id (at most 20), without a shell, the id as the last argument (never an id that starts with `-`), 10-second timeout, no input, with the process environment: a pull request that edits `.docguard.json` changes what runs, so a pipeline with secrets takes the configuration from the base branch. Patterns with back-references, or a repeated group holding a quantifier or `|`, are refused before they run, and every pattern is matched in a separate process stopped after 5 seconds, line by line (1000 characters, 2000 lines) | `specs --write` refreshes the registry; `specs approve --write` records a reviewed approval and delivery state in the registry only, and with `--as`/`--role` who recorded it (`specs.approvers` decides whether an agent may: the default is a person only for every step, and a malformed policy blocks the command); `specs complete --write` transactionally records a reviewed outcome and active context; `specs reanchor --write` moves recorded outcome revisions in the registry |
 | verify --evidence | None | Reads the strict local manifest, selected Markdown, source files, and saved reports; guard consumes the same evaluator |
 | retire --write | Explicit clean tracked documentation only | Requires retained-ref recovery proof, clean replacement/evidence docs, and no live Markdown backreferences |
 | init, generate | Documentation and configuration scaffolding | Explicit force options may overwrite content. When `specify` is installed and Spec Kit is not initialized, `init` runs `specify init --here --force` (skip with `--no-spec-kit`) and registers the packaged extension. `generate --spec --write` adds one spec and its registry entry in one transaction |
@@ -2041,6 +2041,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Required references and the trace row (spec 114, `docguard.required-references`, issue 730).** New config key `specFirst.references`: reference kinds a governed change must cite as well as its spec, each a regular expression with its own exemption line (`Work-Item-Exempt: <reason>`). A missing kind makes `specs require` uncovered (exit 1) and is listed in `missingReferences`. An optional `existsCommand`, supplied by the pipeline, runs once per cited id without a shell, with the id as its last argument; exit 0 means it exists, a program that cannot start or times out makes the result inconclusive (exit 2). DocGuard makes no network call. A pattern with a back-reference, a quantifier inside a quantified group, or over 200 characters is refused before it runs; guard reports it as new **SPR015** (warn). `specs require --format json` carries `trace` (Spec IDs, requirement IDs, work items, and the tests that carry `@req` for them), described by the new `schemas/docguard-spec-first-result.schema.json`.
+
+Exit codes: unchanged. Without `specFirst.references`, `specs require` decides exactly as before; its JSON gains `referenceChecks`, `missingReferences`, `unresolvedReferences` and `trace`.
+
 - **Spec IDs from the folder (spec 113, `docguard.spec-ids-from-path`, issue 729).** New config key `specRegistry.idFrom: "path"`, with an optional `specRegistry.idPrefix`: a spec without a `**Spec ID**` line gets `<idPrefix><folder>`, and with `specKit.specRoots` each folder a `*` matched is a segment (`synth.billing.001-export`). A declared ID always wins. The registry records a derived ID with `idSource: "path"` and keeps it while the spec's path is unchanged. Two equal IDs, declared or derived, are SPR002 and block `specs --write`. `specs --check` lists the derived IDs (JSON `derivedIds`). One resolver, `cli/scanners/spec-ids.mjs`, gives every reader a spec's ID. New **SPR014** (warn): `idFrom` or `idPrefix` is invalid.
 
 Exit codes: unchanged. A project that does not set `specRegistry.idFrom` gets no new finding, and its registry is byte-identical.
@@ -2426,12 +2430,8 @@ Budget-Exempt: bytes:llms-full.txt — +42 KB (14.5%) is this release's new docu
   listed after the Adopt block under "DocGuard could not read" and in
   `strict.couldNotRead[]`, and leave the exit code alone. `docguard upgrade` reports, read-only,
   what strict would change for the project. The default is unchanged in this
-  release: an absent key is `standard`, and the first line of the summary says
-  so (`docguard.strict-by-default` FR-001, FR-007, FR-014 to FR-016, FR-018;
-  stage A of specs/097-strict-by-default).
-- **A cause and a fix on an empty result.** API-Surface, Docs-Sync and
 
-<!-- truncated: 6849 more lines — read CHANGELOG.md directly -->
+<!-- truncated: 6853 more lines — read CHANGELOG.md directly -->
 
 ---
 

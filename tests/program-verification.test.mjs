@@ -185,6 +185,15 @@ describe('documentation each spec requires', () => {
     ['docs/reference/findings.md', ['SPC009', 'SPR013']],
     ['CHANGELOG.md', ['docguard.agent-approvals', 'SPC009', 'SPR013', 'specs.approvers', 'Exit codes: unchanged. A project that sets nothing', 'SPR003']],
   ]));
+  // @req docguard.required-references#FR-007
+  it('114: specFirst.references, existsCommand, SPR015 and the trace row, in the schemas, docs and CHANGELOG', () => describes([
+    ['schemas/docguard-config.schema.json', ['"references"', '"existsCommand"', '"exemptWith"']],
+    ['schemas/docguard-spec-first-result.schema.json', ['"trace"', '"missingReferences"']],
+    ['docs/configuration.md', ['`specFirst.references`', 'Work-Item-Exempt', 'SPR015']],
+    ['docs-canonical/SECURITY.md', ['existsCommand']],
+    ['docs/reference/findings.md', ['SPR015']],
+    ['CHANGELOG.md', ['docguard.required-references', 'specFirst.references', 'SPR015', 'Exit codes: unchanged. Without `specFirst.references`']],
+  ]));
   // @req docguard.spec-ids-from-path#FR-008
   it('113: specRegistry.idFrom and idPrefix, idSource and SPR014, in the schemas, docs and CHANGELOG', () => describes([
     ['schemas/docguard-config.schema.json', ['"specRegistry"', '"idFrom"', '"idPrefix"']],
@@ -310,6 +319,9 @@ describe('one-time measurements, recorded', () => {
   // @req docguard.agent-approvals#SC-002
   // @req docguard.agent-approvals#SC-003
   it('111: the suite, the A/B and the release-gate rehearsal', () => recorded('111-agent-approvals', ['SC-001', 'SC-002', 'SC-003']));
+  // @req docguard.required-references#SC-001
+  // @req docguard.required-references#SC-002
+  it('114: the suite and the A/B', () => recorded('114-required-references', ['SC-001', 'SC-002']));
   // @req docguard.spec-ids-from-path#SC-001
   // @req docguard.spec-ids-from-path#SC-002
   it('113: the suite and the A/B', () => recorded('113-spec-ids-from-path', ['SC-001', 'SC-002']));

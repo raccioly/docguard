@@ -989,6 +989,12 @@ export const CODES = {
     help: 'A spec\'s approval, or its latest completion, is recorded as a kind of approver (person or agent) that `specs.approvers` in `.docguard.json` does not accept for that step; or `specs.approvers` itself is invalid. A record without `approvedBy` reads as a person. This happens when the registry is edited by hand, or when the policy is narrowed after agents approved under a wider one. Have an accepted approver record the step again, or confirm the earlier record still stands. It never gates (specs/111-agent-approvals).',
     suppress: null,
   },
+  SPR015: {
+    validator: 'specRegistry',
+    title: 'Required reference rule unusable',
+    help: 'An entry of `specFirst.references` cannot be used: its kind, exemption label or `existsCommand` is malformed, or its pattern is refused as unsafe (over 200 characters, not compilable, a back-reference, or a quantifier inside a quantified group, the shape behind catastrophic backtracking). A refused pattern is never run, and `docguard specs require` is inconclusive (exit 2) until the entry is fixed (specs/114-required-references). It never gates guard.',
+    suppress: null,
+  },
   SPR014: {
     validator: 'specRegistry',
     title: 'Spec ID rule invalid',

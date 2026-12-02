@@ -463,6 +463,52 @@ agent, or both (`specs/111-agent-approvals`).
   every command that records an approver until it is fixed. Guard reports it,
   and any recorded approver the policy does not accept, as SPR013.
 
+### Required references — `specFirst.references`
+
+A team that keeps stories in a tracker can require a change to cite a work item
+as well as its spec (`specs/114-required-references`):
+
+```json
+{
+  "specFirst": {
+    "references": [
+      { "kind": "work-item", "pattern": "\\bABC-\\d+\\b", "exemptWith": "Work-Item-Exempt",
+        "existsCommand": ["node", "scripts/work-item-exists.js"] }
+    ]
+  }
+}
+```
+
+- Each kind needs at least one match in the pull request text or the commit
+  messages, or an exemption line `Work-Item-Exempt: <reason>` with a reason of
+  at least 10 characters. A missing kind makes `specs require` uncovered
+  (exit 1). The spec rule still applies.
+- `existsCommand` is optional. DocGuard never calls a tracker itself: the
+  pipeline supplies a program, which runs once per cited id (at most 20) with
+  the id as its last argument, without a shell. An id that starts with `-` is
+  not passed, because the program could read it as an option; it is listed as
+  unresolved. Exit 0 means the id exists. A program that cannot start or runs
+  past 10 seconds makes the result inconclusive (exit 2).
+- **Trust.** `existsCommand` runs a program named in this repository's
+  configuration, with the environment of the DocGuard process. A pull request
+  that edits `.docguard.json` changes what runs. A pipeline that gives the gate
+  secrets (a tracker token) takes `.docguard.json` from the base branch, or
+  does not expose secrets to pull requests from forks.
+- A pattern is refused, and never run, when it is longer than 200 characters,
+  does not compile, has a back-reference, or repeats a group (`*`, `+`,
+  `{n,}`, `{n,m}`) whose body has a quantifier or `|`, such as `(a+)+` or
+  `(a|a)+`: the shapes that backtrack exponentially. `specs require` is then
+  inconclusive and guard reports SPR015. Adjacent unbounded quantifiers such
+  as `\w+\w+` are not refused; they backtrack polynomially.
+- As a second guard that does not depend on the check, matching runs in a
+  separate process that is stopped after 5 seconds (the result is then
+  inconclusive), line by line, each line cut at 1000 characters, at most 2000
+  lines. A shape the check misses cannot hold the gate.
+- `specs require --format json` carries `trace`: the Spec IDs and requirement
+  IDs cited, the work items by kind, and the tests that carry `@req` for the
+  cited requirements. `schemas/docguard-spec-first-result.schema.json`
+  describes the result.
+
 ## Agent instruction budget — `agentInstructions`
 
 Agents stop reading instructions at a byte limit (Codex:
