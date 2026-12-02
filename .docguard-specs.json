@@ -16965,7 +16965,7 @@
         "artifacts": [
           {
             "path": "specs/115-ratchet-gate/spec.md",
-            "digest": "sha256:7fef808cfd7e53a613b0287515226e2fd15baa78d4d473283bc9cf0f90ed6923"
+            "digest": "sha256:e59d9bea9185ad92d1314496178571ca733537542807b7369fa8440f42e168b6"
           },
           {
             "path": "specs/115-ratchet-gate/plan.md",
