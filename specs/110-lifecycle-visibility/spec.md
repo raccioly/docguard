@@ -77,3 +77,9 @@
 - **SC-001**: The full suite passed by exit code on 2026-12-02: 6036 tests, 6035 passed, 0 failed, 1 skipped.
 - **SC-002**: A hermetic A/B against v0.51.0 over DocGuard and 25 local projects: no exit code or outcome changed. The only new findings are SPR012: 3 on DocGuard, 1, 6 and 20 on three local projects. Each one was reviewed by shape: a spec with a Complete status line or with every task checked, whose registry entry is draft or planned. All are true. The 3 on DocGuard were specs 106, 107 and 108, which shipped in v0.51.0 but were never closed; this change closes them.
 - **SC-003**: The release-gate rehearsal against v0.51.0 passed: `tools/release-ab.mjs` PASS over 26 corpus directories (every finding change named in [Unreleased]), `tools/budget.mjs ab` PASS, and `benchmarks/run.mjs` against the released baseline PASS.
+
+<!-- docguard:implementation-outcomes:start -->
+## Implementation Outcomes
+
+- `6e8cd27d01a7fe6c0b4e9e46be9f9eeb1aab6e90` — Issue 636 part 1: SPR012, the lifecycle summary, --all --plan, blockedBy, the ci ratchet line and the init ratchet; suite, A/B and release-gate rehearsal pass Evidence: `cli/commands/init.mjs`, `cli/commands/specs.mjs`, `cli/enforcement.mjs`, `cli/validators/spec-registry.mjs`, `docs-canonical/CI-RECIPES.md`, `tests/lifecycle-visibility.test.mjs`, `tests/program-verification.test.mjs`. Accepted deviations: none. Successor: none. Blobs: `cli/commands/init.mjs`=`d23a84f8cb716bd6a4a53799fb3debbde58c64d8`, `cli/commands/specs.mjs`=`f697b12bae62ed27f60ee9ac66ea75219a1d0e60`, `cli/enforcement.mjs`=`348631bb85cdfc45f0a231e777975ffeb0e57e0e`, `cli/validators/spec-registry.mjs`=`80851e87a0e275b5c3e8e0dd983a9a08f4cd4c3c`, `docs-canonical/CI-RECIPES.md`=`2166ebcd29bbe8db4ed18e2cfdc703c7c67867db`, `tests/lifecycle-visibility.test.mjs`=`7a120cbea77d9c5e1e67f69204b804d5b560e0e9`, `tests/program-verification.test.mjs`=`822f05ba00ebc63da67011a43bdf0d1450486852`.
+<!-- docguard:implementation-outcomes:end -->

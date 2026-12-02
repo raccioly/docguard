@@ -13917,11 +13917,11 @@
       "reviewed": {
         "lifecycle": {
           "approval": "approved",
-          "delivery": "implemented",
+          "delivery": "verified",
           "context": "current",
           "retirementReason": null,
           "storage": "working_tree",
-          "persistenceModel": null
+          "persistenceModel": "living"
         },
         "relations": {
           "extends": [],
@@ -13931,11 +13931,29 @@
           "supersededBy": []
         },
         "scope": {
-          "canonicalDocs": []
+          "canonicalDocs": [
+            "docs-canonical/CI-RECIPES.md"
+          ]
         },
         "reconciliation": {
-          "lastReviewedRevision": null,
-          "outcomes": []
+          "lastReviewedRevision": "6e8cd27d01a7fe6c0b4e9e46be9f9eeb1aab6e90",
+          "outcomes": [
+            {
+              "revision": "6e8cd27d01a7fe6c0b4e9e46be9f9eeb1aab6e90",
+              "reason": "Issue 636 part 1: SPR012, the lifecycle summary, --all --plan, blockedBy, the ci ratchet line and the init ratchet; suite, A/B and release-gate rehearsal pass",
+              "evidence": [
+                "cli/commands/init.mjs",
+                "cli/commands/specs.mjs",
+                "cli/enforcement.mjs",
+                "cli/validators/spec-registry.mjs",
+                "docs-canonical/CI-RECIPES.md",
+                "tests/lifecycle-visibility.test.mjs",
+                "tests/program-verification.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null
+            }
+          ]
         }
       },
       "intent": {
@@ -13957,7 +13975,7 @@
         "artifacts": [
           {
             "path": "specs/110-lifecycle-visibility/spec.md",
-            "digest": "sha256:877233ba641b94c828ef07d02b15ee1d23048c1fbdc24eba76e328d37c05ae74"
+            "digest": "sha256:d29dda442f258b6a38c26a3ecb840d6c9c625fe0b52fc4ec928234f503fbd22f"
           },
           {
             "path": "specs/110-lifecycle-visibility/plan.md",
