@@ -18659,7 +18659,7 @@
         "artifacts": [
           {
             "path": "specs/114-required-references/spec.md",
-            "digest": "sha256:ac694da8e0cbcc09a46a92c4a53733205b8bcca0f17e3f3f8fa77988fd113fcf"
+            "digest": "sha256:607399850fa403956888afdf57a0e3c194644ed62bafab57cafee0da8b5cfe5c"
           },
           {
             "path": "specs/114-required-references/plan.md",
