@@ -41,9 +41,16 @@ export function buildReadinessAssessment(guardData, scoreData, options = {}) {
   else if (guardStatus === 'WARN') status = 'ATTENTION';
   else status = 'READY';
 
+  // docguard.lifecycle-visibility#FR-006: which kind of cause blocks, so "blocked" by an error and "blocked" by an
+  // applicable validator that examined nothing are told apart without parsing `reasons`.
+  const CAUSE = { GUARD_FAILED: 'errors', CI_STRICT_UNEXAMINED: 'unexamined', CI_REQUIRED_CHECK_UNDECIDED: 'undecided', CI_INCONCLUSIVE_BLOCKED: 'undecided', CI_WARNINGS_BLOCKED: 'warnings', CI_THRESHOLD_NOT_MET: 'threshold', GUARD_STATUS_UNKNOWN: 'unknown' };
+  const ORDER = ['errors', 'unexamined', 'undecided', 'warnings', 'threshold', 'unknown'];
+  const blockedBy = status === 'BLOCKED' ? ORDER.filter(cause => reasons.some(r => CAUSE[r] === cause)) : [];
+
   const assessment = {
     status,
     reasons,
+    blockedBy,
     guardStatus,
     blockingFindings,
     advisoryFindings,

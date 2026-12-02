@@ -36,6 +36,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { parseLifecycleStatus } from '../scanners/lifecycle-status.mjs';
 import { commitFileTransaction } from '../writers/file-transaction.mjs';
 import { ensureStateDir } from '../writers/state-dir.mjs';
 import { appendImplementationOutcome, markSpecActive, readOutcomeBlobs, readSpecStatus, rewriteOutcomeRevision, writeOutcomeBlobs } from '../writers/spec-outcomes.mjs';
@@ -720,6 +721,22 @@ export function approveSpec(projectDir, config, flags = {}) {
   return { ...result, status: 'APPROVED', applied: true };
 }
 
+function printAllPlan(result) {
+  const verb = result.command === 'approve' ? 'approval' : 'completion';
+  console.log(`Spec ${verb} plan (--all, read-only): ${result.specs.length} spec(s)`);
+  for (const item of result.specs) {
+    if (result.command === 'approve') {
+      console.log(`  ${item.specId}: ${item.from.approval}/${item.from.delivery} → approved/${item.delivery} (${item.status})`);
+      console.log(`    ${item.command}`);
+    } else {
+      console.log(`  ${item.specId}: ${item.transition || 'no transition'} (${item.status})`);
+    }
+    for (const blocker of item.blockers || []) console.log(`    ${blocker.code}: ${blocker.message}`);
+  }
+  const l = result.lifecycle;
+  if (l) console.log(`${l.specs} specs: ${l.approved} approved, ${l.delivered} delivered`);
+}
+
 function printIssues(issues) {
   for (const issue of issues) console.log(`  ${issue.code} ${issue.path}: ${issue.message}`);
 }
@@ -790,6 +807,8 @@ function printResult(result) {
   console.log(`Spec registry: ${result.status}`);
   console.log(`Registry: ${SPEC_REGISTRY_PATH}`);
   console.log(`Specs: ${result.specs}; tombstones: ${result.tombstones}`);
+  // docguard.lifecycle-visibility#FR-002: an untouched lifecycle is visible in a passing run.
+  if (result.lifecycle) console.log(`${result.lifecycle.specs} specs: ${result.lifecycle.approved} approved, ${result.lifecycle.delivered} delivered`);
   if (result.differences?.length) {
     // After --write the registry already matches; listing the pre-write diff
     // under "Differences" read as though the drift were still outstanding.
@@ -856,6 +875,84 @@ function runSpecFirst(projectDir, config, flags) {
   return result;
 }
 
+const DELIVERED = new Set(['implemented', 'verified', 'released']);
+const DONE_STATUS = new Set(['complete', 'completed', 'delivered', 'done', 'implemented']);
+
+/**
+ * How many current specs the registry records, approved and delivered (docguard.lifecycle-visibility#FR-002):
+ * a registry no person ever advanced reads "43 specs: 0 approved, 0 delivered" in a passing run.
+ * @implements docguard.lifecycle-visibility#FR-002
+ */
+export function lifecycleSummary(registry) {
+  const current = (registry?.specs || []).filter(spec => (spec.reviewed?.lifecycle?.context || 'current') === 'current');
+  return {
+    specs: current.length,
+    approved: current.filter(spec => spec.reviewed?.lifecycle?.approval === 'approved').length,
+    delivered: current.filter(spec => DELIVERED.has(spec.reviewed?.lifecycle?.delivery)).length,
+  };
+}
+
+/** The delivery a spec's own evidence supports: implemented when it says done or every task is checked. */
+function supportedDelivery(projectDir, spec) {
+  const tasks = spec.observed?.taskCompletion || {};
+  let status = null;
+  try { status = parseLifecycleStatus(readFileSync(resolve(projectDir, spec.path), 'utf8')); } catch { status = null; }
+  if ((status && DONE_STATUS.has(status.trim().toLowerCase())) || ((tasks.total || 0) > 0 && tasks.checked === tasks.total)) return 'implemented';
+  if ((tasks.checked || 0) > 0) return 'in_progress';
+  return 'planned';
+}
+
+/**
+ * `specs approve --all --plan`: for every current spec still draft or planned, the approval its evidence supports,
+ * the command that records it and the blockers `approveSpec` would report. Read-only.
+ * @implements docguard.lifecycle-visibility#FR-003
+ */
+export function approveAllPlan(projectDir, config, flags = {}) {
+  if (flags.write) throw new Error('`specs approve --all --plan` is read-only; approve each spec with `docguard specs approve --id <id> --write`.');
+  const projection = projectSpecRegistry(projectDir, config);
+  const specs = projection.registry.specs
+    .filter(spec => (spec.reviewed?.lifecycle?.context || 'current') === 'current')
+    .filter(spec => spec.reviewed?.lifecycle?.approval === 'draft' || spec.reviewed?.lifecycle?.delivery === 'planned')
+    .map(spec => {
+      const current = spec.reviewed.lifecycle.delivery;
+      const supported = supportedDelivery(projectDir, spec);
+      const delivery = ['verified', 'released'].includes(current) ? current : supported;
+      const plan = approveSpec(projectDir, config, { id: spec.specId, delivery: ['verified', 'released'].includes(delivery) ? undefined : delivery });
+      return {
+        specId: spec.specId, path: spec.path,
+        from: { approval: spec.reviewed.lifecycle.approval, delivery: current },
+        delivery,
+        command: `docguard specs approve --id ${spec.specId}${delivery !== current && !['verified', 'released'].includes(delivery) ? ` --delivery ${delivery}` : ''} --write`,
+        status: plan.status,
+        blockers: plan.blockers,
+      };
+    });
+  return { command: 'approve', mode: 'all-plan', status: specs.some(s => s.status === 'BLOCKED') ? 'BLOCKED' : 'READY', specs, lifecycle: lifecycleSummary(projection.registry), applied: false };
+}
+
+/**
+ * `specs complete --all --plan`: for every current spec that is approved and not yet verified or released, the plan
+ * `planSpecCompletion` builds, against one guard run and one reconciliation per distinct base. Read-only.
+ * @implements docguard.lifecycle-visibility#FR-004
+ */
+export function completeAllPlan(projectDir, config, flags = {}, options = {}) {
+  if (flags.write) throw new Error('`specs complete --all --plan` is read-only; complete each spec with `docguard specs complete --id <id> --since <ref> --reason "<text>" --write`.');
+  const projection = projectSpecRegistry(projectDir, config);
+  const members = projection.registry.specs
+    .filter(spec => (spec.reviewed?.lifecycle?.context || 'current') === 'current')
+    .filter(spec => spec.reviewed?.lifecycle?.approval === 'approved' && !['verified', 'released'].includes(spec.reviewed?.lifecycle?.delivery));
+  const stats = { specs: members.length, guardRuns: 0, reconciliations: 0 };
+  if (!members.length) return { command: 'complete', mode: 'all-plan', status: 'CURRENT', specs: [], stats, lifecycle: lifecycleSummary(projection.registry), applied: false };
+  const guardResult = options.guardResult || runGuardInternal(projectDir, config);
+  stats.guardRuns = options.guardResult ? 0 : 1;
+  const shared = { reconcile: new Map(), anchorStatus: null, stats, projection, batchSpecIds: new Set(members.map(spec => spec.specId)) };
+  const specs = members.map(spec => {
+    const plan = planSpecCompletion(projectDir, config, { id: spec.specId, since: flags.since }, { ...options, guardResult, shared });
+    return { specId: spec.specId, path: spec.path, status: plan.status, transition: plan.transition, since: plan.since, blockers: plan.blockers };
+  });
+  return { command: 'complete', mode: 'all-plan', status: specs.some(s => s.status === 'BLOCKED') ? 'BLOCKED' : 'READY', specs, stats, lifecycle: lifecycleSummary(projection.registry), applied: false };
+}
+
 export function runSpecs(projectDir, config, flags = {}) {
   try {
     const action = flags.args?.[0] || null;
@@ -869,6 +966,14 @@ export function runSpecs(projectDir, config, flags = {}) {
       if (flags.format === 'json') console.log(JSON.stringify(result, null, 2));
       else printResult(result);
       if (result.status === 'BLOCKED') process.exitCode = 2;
+      return result;
+    }
+
+    if ((action === 'approve' || action === 'complete') && flags.all) {
+      if (!flags.plan) throw new Error(`\`specs ${action} --all\` needs --plan: it lists each spec's next step and writes nothing.`);
+      const result = action === 'approve' ? approveAllPlan(projectDir, config, flags) : completeAllPlan(projectDir, config, flags);
+      if (flags.format === 'json') console.log(JSON.stringify(result, null, 2));
+      else printAllPlan(result);
       return result;
     }
 
@@ -924,6 +1029,7 @@ export function runSpecs(projectDir, config, flags = {}) {
       differences: projection.differences,
       legacyForms: projection.legacyForms,
       unrecordedCompletions: unrecordedCompletions(projection.registry),
+      lifecycle: lifecycleSummary(projection.registry),
     };
     if (flags.format === 'json') console.log(JSON.stringify(result, null, 2));
     else printResult(result);

@@ -82,17 +82,23 @@ describe('US1 — every parser, fixed seed', () => {
     assert.ok(run.ratio < CEILING_RATIO, `the fixed-seed run cost ${run.ratio.toFixed(2)} times the calibration workload; the ceiling is ${CEILING_RATIO} (SC-003)`);
   });
 
-  it('the time bound fails for a real slowdown of 2x and more (a busy-wait in one parser)', () => {
+  it('the time bound fails for a real slowdown of 2x and more (extra work in one parser)', () => {
+    // One baseline repeat sizes the extra work; the slowed run takes the median of three.
     const baseline = relativeCost(TARGETS, 1);
     // Two calls per input (the determinism check) over 200 documents and the pathological set.
     const calls = 2 * (200 + Object.keys(pathological()).length);
-    // 1.3x the baseline's fuzz time on top of it: 2.3x in all.
-    const spin = 1.3 * baseline.fuzzMs / calls;
+    // 1.5x the baseline's fuzz cost on top of it, 2.5x in all (warm loops make the extra work measure a little
+    // under its estimate, about 2.1x for 2.3x), injected as CPU work of the calibration workload
+    // itself. A wall-clock busy-wait did not scale with load: under a full suite the calibration slices slowed and
+    // the fixed spin did not, so a 2.3x injection measured 1.7x (13.05 against 7.70, 2026-12-02).
+    const extra = Math.ceil(1.5 * baseline.ratio * CALIBRATION_ITERATIONS / calls);
     const slowed = TARGETS.map(t => (t.name === 'extractHeadings'
-      ? { ...t, run: text => { const end = performance.now() + spin; while (performance.now() < end); return t.run(text); } }
+      ? { ...t, run: text => { calibrate(extra); return t.run(text); } }
       : t));
-    const run = relativeCost(slowed, 1);
-    assert.deepEqual(run.failures, [], 'the busy-wait must not trip the per-call budget; only the total');
+    const run = relativeCost(slowed, 3);
+    // Only the total is asserted here: a per-call `slow` under a loaded suite is a scheduling stall of the injected
+    // work, not the parser. Every other failure kind still fails the test.
+    assert.deepEqual(run.failures.filter(f => f.kind !== 'slow'), [], 'the extra work must not change any answer');
     console.log(`slowed run: ratio ${run.ratio.toFixed(2)} (baseline ${baseline.ratio.toFixed(2)})`);
     assert.ok(run.ratio > CEILING_RATIO, `a 2x slowdown measured a ratio of ${run.ratio.toFixed(2)}; the ceiling ${CEILING_RATIO} must reject it`);
   });

@@ -168,6 +168,20 @@
           }
         }
       }
+    },
+    "blockedBy": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "errors",
+          "unexamined",
+          "undecided",
+          "warnings",
+          "threshold",
+          "unknown"
+        ]
+      },
+      "description": "Every cause that blocks this run, in a fixed order; empty when nothing blocks. `outcome` keeps its values and names one cause; this lists them all (specs/110-lifecycle-visibility FR-006)."
     }
   }
 }

@@ -362,6 +362,8 @@ node_modules/.bin/docguard ci --format json --no-history > docguard-report.json
 
 The CLI exits 0 for pass, 1 for failure, and 2 for warning-only results. A plain shell step treats both 1 and 2 as failures. To permit warnings, capture the exit status explicitly and allow only 0 or 2. To block warnings, use `ci --fail-on-warning`. Severity overrides retain their configured meaning.
 
+Exit 2 means "warnings, not gated". A wrapper that accepts it (`docguard ci || [ $? -eq 2 ]`) hides every warning from then on, including new ones. To gate without failing on the warnings you have today, ratchet: run `docguard guard --update-baseline` and commit `.docguard.baseline.json`, then run `docguard ci --fail-on-warning`. Existing warnings stay accepted, and a new one fails. `ci` prints this as its closing line when warnings pass ungated, and `docguard init --with ci` writes a new workflow already ratcheted. In JSON, `blockedBy` lists every cause that blocks a run (`errors`, `unexamined`, `undecided`, `warnings`, `threshold`, `unknown`) beside `outcome`, so a pipeline can tell an error from a validator that examined nothing.
+
 **Exit 4 under the strict default.** `guard` exits 4 when a validator that applies to the project examined nothing for a reason the project can resolve (or could not observe at all), and `ci` blocks with `CI_STRICT_UNEXAMINED`. A pipeline that fails on any non-zero exit fails on 4, which is the point: the job log carries the Adopt block, with each validator's cause and fix, and the "DocGuard could not read" block, which never changes the exit code. The Action turns 4 into a failed step with a message that says so; the GitLab component and `templates/ci/github-actions.yml` pass the exit code through.
 
 For a staged rollout, either pin the release line the project already passes with `"enforcement": { "mode": "strict", "asOf": "0.47" }` in `.docguard.json` (checks added to strict later are reported as pending and do not change the exit code), or stay on the earlier behavior with `"enforcement": "standard"`. A `"validators": { "<key>": false }` entry in `.docguard.json` does not switch a check off under strict (guard names the entries it did not honor); a reasoned waiver or `"enforcement": "standard"` does. Do not make the pipeline swallow exit 4 with `|| true`: the run then reads green for a check that examined nothing. `docguard upgrade` prints what the default changes for a project, read-only, and `docs/upgrading-to-strict.md` walks through the ways forward.
@@ -743,10 +745,8 @@ Run the network-free synthetic corpus on ordinary pull requests:
 node benchmarks/run.mjs --baseline benchmarks/baseline.json
 ```
 
-Run the full pinned public corpus in a separate trusted, network-enabled job when detector or scanner behavior changes:
 
-
-<!-- truncated: 36 more lines — read docs-canonical/CI-RECIPES.md directly -->
+<!-- truncated: 38 more lines — read docs-canonical/CI-RECIPES.md directly -->
 
 ---
 
@@ -2041,6 +2041,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Lifecycle visibility and the warning gate (spec 110, `docguard.lifecycle-visibility`, issue 636).** New **SPR012** (warn, disposition `act`, never gates): a spec whose `**Status**:` line says Complete, Delivered, Done or Implemented, or whose tasks are all checked, while `.docguard-specs.json` still records `draft` or `planned`; it names the approve and complete commands. `specs --check` ends with a lifecycle summary ("43 specs: 0 approved, 0 delivered"). New read-only `specs approve --all --plan` (the delivery each draft or planned spec's evidence supports, with its command) and `specs complete --all --plan` (every approved open spec, READY or its SPC blockers, one guard run). `ci` names both ratchet steps (`guard --update-baseline`, then `ci --fail-on-warning`) when warnings pass ungated. `guard` and `ci` JSON carry `blockedBy`, every cause that blocks (`errors`, `unexamined`, `undecided`, `warnings`, `threshold`, `unknown`); `outcome` keeps its values. `init --with ci` writes a new workflow with `--fail-on-warning` and a baseline of today's findings; an existing workflow, and `upgrade`, are unchanged.
+
+Exit codes: unchanged. SPR012 is a new warning: a project with a spec that says done while its registry entry is draft or planned gets one per spec (exit 2 under standard; no change under strict, where warnings do not gate).
+
+### Changed
+
+- **GitHub Actions pins bumped (Dependabot group, each SHA checked against its official tag).** `sigstore/cosign-installer` 4.1.2 to 4.1.4 (Cosign 3.1.5), `google/osv-scanner-action` reusable workflows 2.7.0 to 2.7.1, and `raccioly/websec-validator` 0.22.3 to 0.25.0 (the action inputs are unchanged). The release-readiness test pins the new cosign-installer SHA.
+
+## [0.51.0] - 2026-11-28
+
+### Added
+
 - **Quantities in instruction documents are compared (spec 109, `docguard.documented-quantities`, issue 629, the last part of 628).** The claim extractor now reads the trailing `# comment` of a shell-fence line and a bare `s` unit (`~15s`), so `semanticClaims.count` can grow. New Metrics-Consistency codes: `MET005` (warn), a documented minimum Node.js version that disagrees with `engines.node`; `MET006` (warn), a documented duration for a package-script command above the CI budget of that command (`*_BUDGET_MS`, `timeout-minutes`); `MET007` (informational, no exit-code change), a CI budget ten times or more the documented time. Exit codes: a project with a contradicting Node.js minimum or a documented time above its CI budget gets a new warning (exit 2 under standard, no change under strict).
 
 ### Fixed
@@ -2056,6 +2068,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The secret scan reads config files, and DocGuard says what it did not read (spec 108, `docguard.analysis-disclosure`, issues 718 and 719).** YAML, `.properties`/`.conf`, `appsettings*.json`, Mule flow XML (`src/main/mule/`) and Salesforce Flow variables are read by key, and shell scripts by the code pattern, so `SEC001` to `SEC004` can now fire on a committed `application.yml` password. Placeholders (`${VAR}`, `${secure::key}`, `${{ secrets.X }}`, `{{ .Values.x }}`, `%env()%`, `{cipher}`, `ENC()`, `vault:`) are not reported; a literal default in `${VAR:default}` is. Well-known defaults (`postgres`) and the spec 106 value shapes are low-confidence warnings; lockfiles and `*.example` files are not read; `src/test/resources/` is `test-path`. New informational `SEC012` counts files in a recognized language the scan left out (DataWeave, LWC templates). `guard --format json` carries `unanalyzed` (language, files, the checks that do not read them); the text output prints one line. MuleSoft (`mule-application` packaging) is detected; neither it nor Salesforce DX makes API-Surface apply, and `generate` says the stack has no DocGuard analyzer.
 
 Exit codes: a project with `"security": true` (or `architecture: true`, or the `enterprise` profile) and a product-code secret now exits 1 under strict, as under standard. A Maven or Gradle project with module tests and no `TEST-SPEC.md` can now exit 4 under strict (Test-Spec applies). Fewer `SEC001`/`SEC004` errors can turn an exit 1 into 2 for the shapes above; new `SEC001`/`SEC004` errors in Apex can turn 2 into 1. A project in a language some checks did not read before (Apex, Elixir, Dart, Kotlin, Swift, C# depending on the check) can see new `TDO*`, `DRF*` (an unlogged `DRIFT:` comment is an error, exit 1), `FRS*` and `SEC*` findings, and Doc-Dependency, Requirement-Anchors and Doc-Ownership now apply to it when it has canonical documents, as they do for Java. A committed credential in a config file or shell script is now `SEC001` to `SEC004`, an error, and fails a project that turned security on (exit 1). Changed codes: SEC001, SEC002, SEC003, SEC004, SEC011, SEC012 (new, informational), TSP007, TRC002, TRC004, SPK008, DCV003, TDO002, DRF002, FRS002.
+
+### Commits
+
+- refactor: one language registry, config secret scan and analysis disclosure (specs 107, 108; #718, #719) (#721)
+- feat(metrics): quantities in instruction documents (spec 109, #629, closes #628) (#723)
+- fix: strict secrets, Salesforce Apex, guard exit contract, doc-folder noise (spec 106, #711–#717) (#720)
 
 ## [0.50.0] - 2026-11-23
 
@@ -2412,26 +2430,8 @@ Budget-Exempt: bytes:llms-full.txt — +42 KB (14.5%) is this release's new docu
   Environment, Architecture, Freshness, Traceability, Docs-Diff, Metadata-Sync,
   Docs-Coverage, Doc-Quality, TODO-Tracking, Schema-Sync, Spec-Kit and
   Document-Lifecycle each decide from the project's files whether their kind of
-  check belongs to it (never because their own document or configuration is
-  missing), count the checks they genuinely made apart from the legacy `total`,
-  and on an empty result carry a cause and the exact file, key or command that
-  makes them examine something. Counts, badges, findings, levels and exit codes
-  under `standard` do not change; an Architecture run over a clean import graph
-  now counts the cycle check it made (`performed` 1, `total` unchanged)
-  (`docguard.strict-by-default` FR-004 to FR-006, group A of stage A).
-- **Group A answers to the Stage A proof.** Metadata-Sync does not apply to a
-  package marked `"private": true`, and in a monorepo whose root has no version
-  it reads the one published workspace package and names it (several published
-  packages, or none, is not a project version). Test-Spec reads the older
-  "Service-to-Test Map" heading at any level and every map section of a
-  document, not only the first. Test-Spec, Environment and Docs-Diff name a
-  `docs.roles` mapping, or a same-role document found elsewhere, before they
-  suggest creating the default file. Schema-Sync no longer asks a DynamoDB or
-  SQL project to write a model file it does not use, Architecture's partial
-  result says plainly which imports it did not follow, and an Architecture
-  `layers` entry that names a missing directory is `needs-declaration` (the
 
-<!-- truncated: 6819 more lines — read CHANGELOG.md directly -->
+<!-- truncated: 6837 more lines — read CHANGELOG.md directly -->
 
 ---
 
@@ -3109,4 +3109,4 @@ A structural score is a maturity proxy. Preserve `assurance` and nullable factua
 
 
 ---
-Generated by DocGuard v0.50.0 | [docguard-cli](https://www.npmjs.com/package/docguard-cli)
+Generated by DocGuard v0.51.0 | [docguard-cli](https://www.npmjs.com/package/docguard-cli)

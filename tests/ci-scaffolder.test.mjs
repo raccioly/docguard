@@ -8,7 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 const cli = fileURLToPath(new URL('../cli/docguard.mjs', import.meta.url));
-const template = readFileSync(new URL('../templates/ci/github-actions.yml', import.meta.url), 'utf8');
+// A workflow written where none existed is the template with the ratchet (docguard.lifecycle-visibility#FR-007).
+import { ratchetedWorkflow } from '../cli/commands/init.mjs';
+const plainTemplate = readFileSync(new URL('../templates/ci/github-actions.yml', import.meta.url), 'utf8');
+const template = ratchetedWorkflow(plainTemplate);
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
 describe('init CI scaffolder', () => {
@@ -59,7 +62,8 @@ describe('init CI scaffolder', () => {
       mkdirSync(join(dir, '.github/workflows'), { recursive: true });
       writeFileSync(target, original);
       success(init('--force'));
-      assert.equal(readFileSync(target, 'utf8'), template);
+      // Replacing an existing gate keeps the plain template: the ratchet is for a workflow written where none existed.
+      assert.equal(readFileSync(target, 'utf8'), plainTemplate);
       assert.equal(readFileSync(target + '.bak', 'utf8'), original);
     });
   }

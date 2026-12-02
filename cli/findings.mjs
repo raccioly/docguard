@@ -964,6 +964,12 @@ export const CODES = {
     help: 'A current spec is `verified` or `released`, and an implementation or test file its latest completion recorded (the `Blobs:` segment of its outcome line in the spec) is different at HEAD, or is gone. The record no longer describes the code. SPR008 cannot see this on a pull request\'s merge ref, because the commit that landed the record is the main branch\'s squash commit, whose files match the record; only a developer who merged main into the branch saw it. The spec\'s canonical documents are not compared byte for byte (Freshness and requirement anchors cover them), nor is a hub file that four or more closed specs list as evidence (the per-link anchor lock keeps watching it; guard JSON lists the hubs under `files.completionHubs`), and a record written before blobs existed is not judged. `specs complete` takes an uncommitted edit of the spec\'s evidence files and records their working-tree blobs, so the edit and the completion land in one commit and a gate on every commit never sees this warning. Review the change against the spec\'s requirements, then run `docguard specs complete --stale --reason <text> --write`: it closes every spec that drifted, in one transaction, keeping each spec\'s canonical documents and persistence, and writes nothing, listing each blocker, if one spec cannot be closed. It is a warning, so a strict gate fails on it; it cannot be suppressed inline. This is an escalation: DocGuard knows the files changed, not whether the spec is still met.',
     suppress: null,
   },
+  SPR012: {
+    validator: 'specRegistry',
+    title: 'Spec text says done, the registry says draft or planned',
+    help: 'A spec says its work is done (its `**Status**:` line reads Complete, Completed, Delivered, Done or Implemented, or every task in its task list is checked) while `.docguard-specs.json` still records approval `draft` or delivery `planned`. The two disagree, so the lifecycle the project reports is wrong. Record what is true with `docguard specs approve --id <id> --delivery implemented --write`, then `docguard specs complete`; if the spec is not done, correct its status line or tasks. `docguard specs approve --all --plan` lists every spec in this state (specs/110-lifecycle-visibility).',
+    suppress: null,
+  },
   SPR009: {
     validator: 'specRegistry',
     title: 'Asset path covers no file',

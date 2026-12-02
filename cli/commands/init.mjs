@@ -31,6 +31,8 @@ import { languageReadyScaffold } from '../shared-scaffold.mjs';
 import { buildMemoryPlan } from '../scanners/memory-plan.mjs';
 import { glossaryPath, starterGlossary } from '../shared-glossary.mjs';
 import { CODE_EXTENSIONS as LANGUAGE_CODE_EXTENSIONS } from '../shared-languages.mjs';
+import { runGuardInternal } from './guard.mjs';
+import { saveBaseline, BASELINE_FILE } from '../writers/baseline.mjs';
 
 // v0.20: scaffolder names that can be passed via `init --with <name>` and
 // dispatched to their writers. CI scaffolding is distinct from the standalone
@@ -39,7 +41,7 @@ const SCAFFOLDER_DISPATCH = {
   __proto__: null,
   agents:  async (dir, cfg, flags) => (await import('./agents.mjs')).runAgents(dir, cfg, flags),
   hooks:   async (dir, cfg, flags) => (await import('./hooks.mjs')).runHooks(dir, cfg, flags),
-  ci:      (dir, cfg, flags) => scaffoldCI(dir, flags),
+  ci:      (dir, cfg, flags) => scaffoldCI(dir, flags, cfg),
   badge:   async (dir, cfg, flags) => (await import('./badge.mjs')).runBadge(dir, cfg, flags),
   llms:    async (dir, cfg, flags) => (await import('./llms.mjs')).runLlms(dir, cfg, flags),
   publish: async (dir, cfg, flags) => (await import('./publish.mjs')).runPublish(dir, cfg, flags),
@@ -102,7 +104,21 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const TEMPLATES_DIR = resolve(__dirname, '../../templates');
 
-function scaffoldCI(projectDir, flags) {
+/**
+ * `init --with ci` (docguard.lifecycle-visibility#FR-007): a workflow written where none existed is a ratcheted gate:
+ * `docguard ci --fail-on-warning` over a baseline of today's findings, so existing warnings stay accepted and a new
+ * one fails. An existing workflow is left alone (and replaced as before only with --force, without the ratchet);
+ * an existing baseline is never rewritten. `upgrade` writes neither.
+ * @implements docguard.lifecycle-visibility#FR-007
+ */
+export function ratchetedWorkflow(template) {
+  const gate = 'docguard ci --format json --threshold 70 --no-history';
+  if (!template.includes(gate)) throw new Error('CI template no longer carries the expected `docguard ci` call; update ratchetedWorkflow.');
+  return template.replace(gate, `${gate} --fail-on-warning`)
+    .replace('          # Exit 4 (strict enforcement', `          # Ratcheted gate: ${BASELINE_FILE} accepts today's findings, and --fail-on-warning fails a new one.\n          # Accept a finding on purpose with \`docguard guard --update-baseline\` and commit the file.\n          # Exit 4 (strict enforcement`);
+}
+
+function scaffoldCI(projectDir, flags, config = null) {
   // Resolve the user's root once (e.g. macOS /tmp), then refuse symlinks in
   // every destination component, including the backup safeWrite will use.
   const root = realpathSync(projectDir);
@@ -131,12 +147,23 @@ function scaffoldCI(projectDir, flags) {
   }
   // Copy literally: the starter's fixed package pin is release-tested, and
   // GitHub expressions must not go through canonical-doc interpolation.
-  const content = readFileSync(resolve(TEMPLATES_DIR, 'ci/github-actions.yml'), 'utf-8');
+  let content = readFileSync(resolve(TEMPLATES_DIR, 'ci/github-actions.yml'), 'utf-8');
+  const ratchet = !existing;
+  if (ratchet) content = ratchetedWorkflow(content);
   // safeWrite's generic backup is best-effort and skips empty files. Here a
   // forced replacement requires a successful backup, including empty files.
   if (existing) copyFileSync(target, target + '.bak');
   safeWrite(target, content);
-  console.log(`  ${c.green}✅ .github/workflows/docguard.yml ${existing ? 'replaced (backup: docguard.yml.bak)' : 'created'}${c.reset}`);
+  console.log(`  ${c.green}✅ .github/workflows/docguard.yml ${existing ? 'replaced (backup: docguard.yml.bak)' : 'created, gated with --fail-on-warning'}${c.reset}`);
+  if (ratchet && !existsSync(resolve(root, BASELINE_FILE))) {
+    try {
+      const data = runGuardInternal(projectDir, config || {});
+      const n = saveBaseline(projectDir, data.findings || []);
+      console.log(`  ${c.green}✅ ${BASELINE_FILE} written (${n} finding(s) accepted as they are today); commit it with the workflow${c.reset}`);
+    } catch (err) {
+      console.log(`  ${c.yellow}⚠ ${BASELINE_FILE} not written (${err.message}); run \`docguard guard --update-baseline\` before the first pipeline run${c.reset}`);
+    }
+  }
 }
 
 /**

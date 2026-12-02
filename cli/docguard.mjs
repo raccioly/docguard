@@ -398,6 +398,7 @@ const COMMAND_HELP = {
       ['--stale', 'With complete: close again every spec whose evidence changed after its last review (SPR011), each keeping its canonical documents and persistence, in one transaction; writes nothing and lists every blocker when any spec is blocked. Takes no --id, --since, --canonical-doc, --persistence or --successor'],
       ['--persistence <model>', 'With approve or complete: living, flow_forward or flow_back. A verified living spec stays in active context (DLC002 is not raised for it)'],
       ['--delivery <state>', 'With approve: planned, in_progress or implemented (verified is recorded by complete)'],
+      ['--all --plan', 'With approve or complete: read-only; list every spec\'s next lifecycle step, the command that records it and what blocks it'],
       ['--since <ref>', 'Reconciliation baseline: required when none is recorded; otherwise an older ref widens the review, and a newer one is accepted only when the recorded range exceeds the diff budgets even read in batches, and is recorded as narrowedFrom'],
       ['--reason <text>', 'Reviewed implementation outcome required for completion writes'],
       ['--deviation <text>', 'Accepted deviation to record; repeatable'],
