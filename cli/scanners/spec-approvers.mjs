@@ -8,7 +8,7 @@
  * key to fix.
  */
 
-import { runGit } from '../shared-git.mjs';
+import { listTrackedFiles } from '../shared-git.mjs';
 import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { canonicalApprover, validApprover } from './spec-registry.mjs';
@@ -47,8 +47,8 @@ export function acceptedApprovers(config, step) {
 function trackedFile(projectDir, path) {
   const absolute = resolve(projectDir, path);
   if (!existsSync(absolute) || !statSync(absolute).isFile()) return false;
-  const result = runGit(projectDir, ['ls-files', '--error-unmatch', '--', path], { operation: 'git ls-files (approver evidence)', answers: [0, 1] });
-  return result.status === 0;
+  // The shared inventory call: no new git subprocess (and an unreadable index fails closed).
+  return (listTrackedFiles(projectDir) || []).includes(path);
 }
 
 /**

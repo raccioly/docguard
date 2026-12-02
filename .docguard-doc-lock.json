@@ -34,21 +34,21 @@
     "docs-canonical/DATA-MODEL.md#spec-registry": {
       "dependencies": {
         "cli/commands/specs.mjs#completeSpec": {
-          "fingerprint": "sha256:ea068bf58fc92cd5f2c24feacee6ffccbee1c1aafdb4adb935cbd25a2fa39734",
+          "fingerprint": "sha256:4a76d5ecc65fd665b1f3d45440b2f605940df695a91e455bac5e8452071b6137",
           "tier": "ast"
         },
         "cli/commands/specs.mjs#reanchorSpec": {
-          "fingerprint": "sha256:a53644723787436a682e85aad2caaf312e9dfbb506a2778b1773344446525183",
+          "fingerprint": "sha256:58ee579edfa3f57c1c9f4e2081311d3d8d4533f87d213c051ef82bc7234d57be",
           "tier": "ast"
         },
         "schemas/docguard-specs.schema.json": {
-          "fingerprint": "sha256:2a4d41f67d2262197d4610d35e91559c09d9a234c4d96b334f02d5ab3ddccb2d",
+          "fingerprint": "sha256:98dddc6e621db8c69438872c5dba6eef7dfd7f94a501a384646361af6b0791f7",
           "tier": "content"
         }
       },
-      "reason": "Checked the spec 104 paragraph against cli/shared-labels.mjs, cli/shared.mjs sectionState and docs/languages.md",
-      "reviewedAt": "2026-11-17",
-      "reviewedRevision": "ca64ed24829bf94b4733cf673b43dcba212de41b"
+      "reason": "spec 111: the section now describes lifecycle.approvedBy and outcomes[].approvedBy, matching the schema, completeSpec and reanchorSpec",
+      "reviewedAt": "2026-12-02",
+      "reviewedRevision": "daaeecb32dd2d0e692304aa4f42920a334399bbc"
     }
   }
 }

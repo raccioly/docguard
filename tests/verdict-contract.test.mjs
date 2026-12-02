@@ -418,6 +418,7 @@ const GIT_CALL_SITES = {
   'cli/scanners/doc-ownership.mjs': { listTrackedFiles: 'fallback' },
   'cli/scanners/doc-references.mjs': { listTrackedFiles: 'fallback' },
   'cli/scanners/reconciliation.mjs': { getHeadInfo: 'silent: reconciliation reports a missing HEAD as its own blocker', getDiffSnapshot: 'silent: the snapshot carries status error and the reconciliation reports it (spec 028)' },
+  'cli/scanners/spec-approvers.mjs': { listTrackedFiles: 'silent: no finding; an index git cannot read leaves --evidence unconfirmed, so SPC009 blocks the command (spec 111)' },
   'cli/scanners/spec-first.mjs': { getDiffSnapshot: 'silent: the snapshot carries status error and spec-first reports it' },
   'cli/scanners/speckit.mjs': { gitIgnoredPaths: 'gap' },
   'cli/validators/aidlc.mjs': { lastCommitHash: 'silent: an uncommitted manifest is counted as unjudged and reported partial' },
