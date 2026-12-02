@@ -887,10 +887,22 @@ function printSpecFirst(result) {
   if (result.exemption) console.log(`Exemption: ${result.exemption.kind} — ${result.exemption.reason}`);
   for (const value of result.unresolved) console.log(`Unresolved reference (no such spec): ${value}`);
   for (const bad of result.invalidExemptions) console.log(`Invalid exemption (${bad.problem}): Spec-Exempt: ${bad.kind} — ${bad.reason}`);
+  // docguard.required-references#FR-002: each configured reference kind, what counted and what is missing.
+  for (const check of result.referenceChecks || []) {
+    const state = check.counted.length ? `cites ${check.counted.join(', ')}` : check.exemption ? `exempt: ${check.exemption.reason}` : 'MISSING';
+    console.log(`Reference ${check.kind}: ${state}`);
+    for (const id of check.unresolved) console.log(`  ${id}: existsCommand says it does not exist`);
+    for (const bad of check.invalidExemptions) console.log(`  Invalid exemption (${bad.problem}): ${bad.label}: ${bad.reason}`);
+  }
   if (result.status === 'uncovered') {
     console.log('To pass, add one line to the pull request description or a commit message:');
-    console.log('  the governing spec:        specs/<###-feature>   or its Spec ID');
-    console.log(`  or an exemption:          Spec-Exempt: <${result.allowedKinds.join('|')}> — <reason, 10+ characters>`);
+    if (!result.references.length && !result.exemption) {
+      console.log('  the governing spec:        specs/<###-feature>   or its Spec ID');
+      console.log(`  or an exemption:          Spec-Exempt: <${result.allowedKinds.join('|')}> — <reason, 10+ characters>`);
+    }
+    for (const check of (result.referenceChecks || []).filter(c => !c.satisfied)) {
+      console.log(`  a ${check.kind} reference, or: ${check.exemptWith || `${check.kind}-Exempt`}: <reason, 10+ characters>`);
+    }
   }
 }
 

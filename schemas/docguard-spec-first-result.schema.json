@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raccioly.github.io/docguard/schemas/docguard-spec-first-result.schema.json",
+  "title": "DocGuard spec-first result",
+  "description": "The output of `docguard specs require --format json` (specs/015-spec-first-gate, specs/114-required-references). Exit code: 0 for covered, exempt or not-governed; 1 for uncovered; 2 for inconclusive.",
+  "type": "object",
+  "required": ["command", "status", "since", "governed", "references", "unresolved", "exemption", "invalidExemptions", "allowedKinds", "referenceChecks", "missingReferences", "unresolvedReferences", "trace"],
+  "properties": {
+    "command": { "const": "specs require" },
+    "status": { "enum": ["covered", "exempt", "not-governed", "uncovered", "inconclusive"] },
+    "reason": { "type": ["string", "null"], "description": "Why the result is inconclusive, or null." },
+    "since": { "type": ["string", "null"] },
+    "base": { "type": ["string", "null"], "description": "The merge base of --since and HEAD." },
+    "changed": { "type": "integer", "minimum": 0 },
+    "governed": { "type": "array", "items": { "type": "string" }, "description": "Changed paths the gate governs." },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "value", "spec"],
+        "properties": {
+          "kind": { "enum": ["edited", "path", "id"] },
+          "value": { "type": "string" },
+          "spec": { "type": "string" }
+        }
+      }
+    },
+    "unresolved": { "type": "array", "items": { "type": "string" }, "description": "Spec references that name no spec." },
+    "exemption": { "type": ["object", "null"], "properties": { "kind": { "type": "string" }, "reason": { "type": "string" } } },
+    "invalidExemptions": { "type": "array" },
+    "allowedKinds": { "type": "array", "items": { "type": "string" } },
+    "referenceChecks": {
+      "type": "array",
+      "description": "One entry per specFirst.references kind, when the change has governed paths.",
+      "items": {
+        "type": "object",
+        "required": ["kind", "exemptWith", "ids", "counted", "unresolved", "exemption", "invalidExemptions", "failure", "satisfied"],
+        "properties": {
+          "kind": { "type": "string" },
+          "exemptWith": { "type": "string" },
+          "ids": { "type": "array", "items": { "type": "string" }, "description": "Distinct ids the pattern matched, at most 20." },
+          "counted": { "type": "array", "items": { "type": "string" }, "description": "Ids that count: all of them, or those existsCommand confirmed." },
+          "unresolved": { "type": "array", "items": { "type": "string" }, "description": "Ids existsCommand says do not exist." },
+          "exemption": { "type": ["object", "null"], "properties": { "label": { "type": "string" }, "reason": { "type": "string" } } },
+          "invalidExemptions": { "type": "array" },
+          "failure": { "type": ["string", "null"], "description": "Why existsCommand could not decide; the result is then inconclusive." },
+          "satisfied": { "type": "boolean" }
+        }
+      }
+    },
+    "missingReferences": { "type": "array", "items": { "type": "string" }, "description": "Kinds with no counted id and no exemption." },
+    "unresolvedReferences": { "type": "array", "items": { "type": "object", "required": ["kind", "id"], "properties": { "kind": { "type": "string" }, "id": { "type": "string" } } } },
+    "trace": {
+      "type": "object",
+      "description": "One trace row for the range: requirement to work item to change to test.",
+      "required": ["specIds", "requirementIds", "workItems", "tests"],
+      "properties": {
+        "specIds": { "type": "array", "items": { "type": "string" } },
+        "requirementIds": { "type": "array", "items": { "type": "string" }, "description": "Cited as <specId>#<REQ>." },
+        "workItems": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } }, "description": "Ids by reference kind." },
+        "tests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["requirementId", "file", "line"],
+            "properties": { "requirementId": { "type": "string" }, "file": { "type": "string" }, "line": { "type": "integer", "minimum": 1 } }
+          }
+        }
+      }
+    }
+  }
+}

@@ -26,6 +26,7 @@ import { getDiffSnapshot } from '../shared-git.mjs';
 import { globMatch } from '../shared-ignore.mjs';
 import { readSpecRegistry } from './spec-registry.mjs';
 import { recordedPathIds, resolveSpecId } from './spec-ids.mjs';
+import { checkReferences, referenceRules } from './spec-references.mjs';
 import { specRootConfig, specRootOf, specRoots } from '../shared-spec-roots.mjs';
 
 export const DEFAULT_EXEMPT_KINDS = ['release', 'deps', 'typo', 'test-only'];
@@ -198,6 +199,54 @@ export function checkSpecFirst(projectDir, config, { since, messageText = '' } =
       governed: [], references: [], unresolved: [], exemption: null, invalidExemptions: [], allowedKinds: [] };
   }
   const text = `${messageText}\n${change.messages}`;
-  const result = classifySpecFirst({ paths: change.paths, text, config, inventory: specInventory(projectDir, config) });
-  return { command: 'specs require', since, base: change.base, reason: null, changed: change.paths.length, ...result };
+  const inventory = specInventory(projectDir, config);
+  const result = classifySpecFirst({ paths: change.paths, text, config, inventory });
+  const trace = traceRow(projectDir, text, result, inventory);
+  // docguard.required-references#FR-002: each configured kind is required as well as the spec.
+  const { rules, problems } = referenceRules(config);
+  if (problems.length) {
+    return { command: 'specs require', since, base: change.base, changed: change.paths.length, ...result,
+      status: 'inconclusive', reason: `specFirst.references is not usable: ${problems.join('; ')}.`, referenceChecks: [], missingReferences: [], unresolvedReferences: [], trace };
+  }
+  const referenceChecks = result.governed.length ? checkReferences(projectDir, rules, text) : [];
+  for (const check of referenceChecks) trace.workItems[check.kind] = check.ids;
+  const failure = referenceChecks.find(check => check.failure);
+  const missingReferences = referenceChecks.filter(check => !check.satisfied).map(check => check.kind);
+  const unresolvedReferences = referenceChecks.flatMap(check => check.unresolved.map(id => ({ kind: check.kind, id })));
+  let { status } = result;
+  let reason = null;
+  if (failure) { status = 'inconclusive'; reason = failure.failure; } else if (missingReferences.length && ['covered', 'exempt'].includes(status)) status = 'uncovered';
+  return { command: 'specs require', since, base: change.base, reason, changed: change.paths.length, ...result, status, referenceChecks, missingReferences, unresolvedReferences, trace };
+}
+
+/**
+ * One trace row for the range: the Spec IDs and requirement IDs the text
+ * cites, the work items (filled per kind by the reference checks), and the
+ * tests that carry `@req` for each cited requirement.
+ * @implements docguard.required-references#FR-005
+ */
+function traceRow(projectDir, text, result, inventory) {
+  const registry = readSpecRegistry(projectDir).value?.specs || [];
+  const byDir = new Map(registry.map(entry => [entry.path.replace(/\/spec\.md$/, ''), entry.specId]));
+  const specIds = new Set();
+  for (const ref of result.references) {
+    if (ref.kind === 'id') specIds.add(ref.value.toLowerCase());
+    else if (byDir.has(ref.spec)) specIds.add(byDir.get(ref.spec));
+  }
+  const known = new Set(registry.map(entry => entry.specId).concat([...inventory.ids.keys()]));
+  const requirementIds = new Set();
+  for (const m of text.matchAll(/\b([a-z0-9][a-z0-9_-]*(?:\.[a-z0-9][a-z0-9_-]*)+)#([A-Z][A-Z0-9]*-\d+)\b/g)) {
+    if (!known.has(m[1])) continue;
+    specIds.add(m[1]);
+    requirementIds.add(`${m[1]}#${m[2]}`);
+  }
+  const tests = [];
+  for (const entry of registry) {
+    for (const evidence of entry.observed?.testEvidence || []) {
+      const id = `${entry.specId}#${evidence.requirementId}`;
+      if (requirementIds.has(id)) tests.push({ requirementId: id, file: evidence.file, line: evidence.line });
+    }
+  }
+  tests.sort((a, b) => a.requirementId.localeCompare(b.requirementId) || a.file.localeCompare(b.file) || a.line - b.line);
+  return { specIds: [...specIds].sort(), requirementIds: [...requirementIds].sort(), workItems: {}, tests };
 }

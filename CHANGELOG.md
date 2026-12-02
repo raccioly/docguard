@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Required references and the trace row (spec 114, `docguard.required-references`, issue 730).** New config key `specFirst.references`: reference kinds a governed change must cite as well as its spec, each a regular expression with its own exemption line (`Work-Item-Exempt: <reason>`). A missing kind makes `specs require` uncovered (exit 1) and is listed in `missingReferences`. An optional `existsCommand`, supplied by the pipeline, runs once per cited id without a shell, with the id as its last argument; exit 0 means it exists, a program that cannot start or times out makes the result inconclusive (exit 2). DocGuard makes no network call. A pattern with a back-reference, a quantifier inside a quantified group, or over 200 characters is refused before it runs; guard reports it as new **SPR015** (warn). `specs require --format json` carries `trace` (Spec IDs, requirement IDs, work items, and the tests that carry `@req` for them), described by the new `schemas/docguard-spec-first-result.schema.json`.
+
+Exit codes: unchanged. Without `specFirst.references`, `specs require` decides exactly as before; its JSON gains `referenceChecks`, `missingReferences`, `unresolvedReferences` and `trace`.
+
 - **Spec IDs from the folder (spec 113, `docguard.spec-ids-from-path`, issue 729).** New config key `specRegistry.idFrom: "path"`, with an optional `specRegistry.idPrefix`: a spec without a `**Spec ID**` line gets `<idPrefix><folder>`, and with `specKit.specRoots` each folder a `*` matched is a segment (`synth.billing.001-export`). A declared ID always wins. The registry records a derived ID with `idSource: "path"` and keeps it while the spec's path is unchanged. Two equal IDs, declared or derived, are SPR002 and block `specs --write`. `specs --check` lists the derived IDs (JSON `derivedIds`). One resolver, `cli/scanners/spec-ids.mjs`, gives every reader a spec's ID. New **SPR014** (warn): `idFrom` or `idPrefix` is invalid.
 
 Exit codes: unchanged. A project that does not set `specRegistry.idFrom` gets no new finding, and its registry is byte-identical.

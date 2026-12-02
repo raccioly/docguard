@@ -1,4 +1,5 @@
 import { mkFinding, resultFromFindings } from '../findings.mjs';
+import { referenceRules } from '../scanners/spec-references.mjs';
 import { specIdRule } from '../scanners/spec-ids.mjs';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -138,6 +139,15 @@ export function validateSpecRegistry(projectDir, config = {}) {
   // SPR013 (docguard.agent-approvals#FR-005): a recorded approver the policy does not accept for its step,
   // for example a hand-edited registry, or a policy narrowed after agents approved. A warning: the record is
   // still what happened, so it is reviewed, never gated. A malformed policy is reported once, at the config.
+  // SPR015 (docguard.required-references#FR-004): a reference rule the gate cannot use, such as a pattern
+  // refused as unsafe. The gate is inconclusive until it is fixed, so guard says why ahead of the pull request.
+  for (const problem of referenceRules(config).problems) {
+    findings.push(mkFinding({
+      code: 'SPR015', validator: 'specRegistry', severity: 'warn', confidence: 'high', disposition: 'act',
+      message: `${problem}; \`specs require\` is inconclusive (exit 2) until it is fixed`, location: '.docguard.json',
+      suggestion: { kind: 'fix', text: 'Use a pattern of at most 200 characters with no back-reference and no quantifier inside a quantified group, for example \\bABC-\\d+\\b.' },
+    }));
+  }
   // SPR014 (docguard.spec-ids-from-path#FR-001): an invalid ID rule falls back to declared IDs only, so it is reported.
   for (const problem of specIdRule(config).problems) {
     findings.push(mkFinding({
