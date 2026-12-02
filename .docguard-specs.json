@@ -18659,7 +18659,7 @@
         "artifacts": [
           {
             "path": "specs/114-required-references/spec.md",
-            "digest": "sha256:e558bd17aff18b2bcb87d7eb6beac1d3f732bb78395ce7bf1cd17ab066fc8122"
+            "digest": "sha256:ac694da8e0cbcc09a46a92c4a53733205b8bcca0f17e3f3f8fa77988fd113fcf"
           },
           {
             "path": "specs/114-required-references/plan.md",
@@ -18678,27 +18678,32 @@
           {
             "requirementId": "FR-001",
             "file": "cli/scanners/spec-references.mjs",
-            "line": 60
+            "line": 103
           },
           {
             "requirementId": "FR-002",
             "file": "cli/scanners/spec-references.mjs",
-            "line": 98
+            "line": 141
           },
           {
             "requirementId": "FR-003",
             "file": "cli/scanners/spec-references.mjs",
-            "line": 99
+            "line": 142
           },
           {
             "requirementId": "FR-004",
             "file": "cli/scanners/spec-references.mjs",
-            "line": 25
+            "line": 39
+          },
+          {
+            "requirementId": "FR-004",
+            "file": "cli/scanners/spec-references.mjs",
+            "line": 60
           },
           {
             "requirementId": "FR-005",
             "file": "cli/scanners/spec-first.mjs",
-            "line": 226
+            "line": 231
           }
         ],
         "testEvidence": [

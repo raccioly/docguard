@@ -105,6 +105,13 @@ describe('an unsafe pattern is refused', () => {
     assert.match(unsafePatternReason('(a)\\1'), /back-reference/);
     assert.match(unsafePatternReason('x'.repeat(201)), /longer than 200/);
     assert.match(unsafePatternReason('(unclosed'), /does not compile/);
+    // Overlapping alternatives in a repeated group: exponential on a failing match.
+    for (const pattern of ['(a|a)+$', '(\\w|\\d)+$', '(?:x|xy){2,}$', '((a|b)c)*$']) {
+      const started = Date.now();
+      assert.match(unsafePatternReason(pattern) || '', /repeats a group that has alternatives/, pattern);
+      assert.ok(Date.now() - started < 50, 'the check itself is instant');
+    }
+    assert.equal(unsafePatternReason('(?:ABC|DEF)-\\d+'), null, 'alternatives in a group that is not repeated are fine');
     const dir = change(t, [{ kind: 'work-item', pattern: '(a+)+$' }], `change\n\nSpec: acme.export\n${'a'.repeat(40)}!`);
     const started = Date.now();
     const r = require_(dir);
@@ -114,6 +121,68 @@ describe('an unsafe pattern is refused', () => {
     const found = json(run(dir, ['guard', '--format', 'json'])).findings.filter(f => f.code === 'SPR015');
     assert.equal(found.length, 1);
     assert.equal(found[0].location, '.docguard.json');
+  });
+});
+
+describe('the second guard and the option-like id', () => {
+  it('a pattern the check lets through cannot hold the gate: matching stops after 5 seconds', (t) => {
+    // Adjacent unbounded quantifiers are allowed (polynomial), and this one is slow on a long line.
+    const rule = { kind: 'work-item', pattern: '\\w+\\w+\\w+\\w+!' };
+    const dir = change(t, [rule], `change\n\nSpec: acme.export\n${'a'.repeat(200000)}`);
+    const started = Date.now();
+    const r = require_(dir);
+    assert.ok(Date.now() - started < 30000, 'returns soon after the 5-second bound');
+    assert.equal(r.status, 2);
+    assert.match(json(r).reason, /ran past 5 seconds and was stopped/);
+  });
+
+  it('an id that starts with - is never passed to existsCommand', (t) => {
+    const dir = change(t, null, 'x');
+    const log = join(dir, 'calls.txt');
+    const rule = { ...WORK_ITEM, pattern: '-?-?ABC-\\d+', existsCommand: [process.execPath, '-e', `require("fs").appendFileSync(${JSON.stringify(log)}, process.argv[1] + "\\n"); process.exit(0)`] };
+    const r = json(require_(change(t, [rule], 'change\n\nSpec: acme.export\nsee --ABC-9')));
+    assert.equal(r.status, 'uncovered');
+    assert.deepEqual(r.unresolvedReferences, [{ kind: 'work-item', id: '--ABC-9', reason: 'starts with "-", so it is not passed to existsCommand' }]);
+    assert.equal(existsSync(log), false, 'the program never ran');
+  });
+});
+
+describe('every status has the schema\'s shape', () => {
+  const schema = JSON.parse(readFileSync(join(ROOT, 'schemas/docguard-spec-first-result.schema.json'), 'utf8'));
+  // A small validator for the keywords this schema uses.
+  const check = (value, node, at = '$') => {
+    if (node.const !== undefined) assert.equal(value, node.const, at);
+    if (node.enum) assert.ok(node.enum.includes(value), `${at}: ${JSON.stringify(value)} not in ${node.enum}`);
+    if (node.type) {
+      const types = [].concat(node.type);
+      const kind = value === null ? 'null' : Array.isArray(value) ? 'array' : Number.isInteger(value) ? 'integer' : typeof value;
+      assert.ok(types.includes(kind) || (kind === 'integer' && types.includes('number')), `${at}: ${kind} is not ${types}`);
+    }
+    if (node.required) for (const key of node.required) assert.ok(value && key in value, `${at} lacks ${key}`);
+    if (node.properties && value && typeof value === 'object') for (const [key, sub] of Object.entries(node.properties)) if (key in value) check(value[key], sub, `${at}.${key}`);
+    if (node.items && Array.isArray(value)) value.forEach((item, i) => check(item, node.items, `${at}[${i}]`));
+    if (node.additionalProperties && typeof node.additionalProperties === 'object' && value && typeof value === 'object') for (const [key, sub] of Object.entries(value)) if (!node.properties?.[key]) check(sub, node.additionalProperties, `${at}.${key}`);
+  };
+  it('covered, exempt, not-governed, uncovered, and inconclusive from each cause', (t) => {
+    const cases = [
+      ['covered', require_(change(t, [WORK_ITEM], 'change\n\nSpec: acme.export\nABC-1'))],
+      ['exempt', require_(change(t, null, 'change\n\nSpec-Exempt: deps — bump the lockfile only'))],
+      ['uncovered', require_(change(t, [WORK_ITEM], 'change\n\nSpec: acme.export'))],
+      ['inconclusive', require_(change(t, null, 'x'), '--since', 'no-such-ref')],
+      ['inconclusive', require_(change(t, [{ kind: 'work-item', pattern: '(a|a)+$' }], 'change\n\nSpec: acme.export'))],
+      ['inconclusive', require_(change(t, [{ ...WORK_ITEM, existsCommand: ['/nonexistent/command-that-does-not-exist'] }], 'change\n\nSpec: acme.export\nABC-1'))],
+      ['inconclusive', require_(change(t, [{ kind: 'work-item', pattern: '\\w+\\w+\\w+\\w+!' }], `change\n\nSpec: acme.export\n${'a'.repeat(5000)}`))],
+    ];
+    const docOnly = change(t, null, 'x');
+    put(docOnly, 'README.md', '# docs only\n');
+    git(docOnly, ['add', '-A']);
+    git(docOnly, ['commit', '-qm', 'docs']);
+    cases.push(['not-governed', require_(docOnly)]);
+    for (const [status, r] of cases) {
+      const data = json(r);
+      assert.equal(data.status, status, r.out);
+      check(data, schema);
+    }
   });
 });
 

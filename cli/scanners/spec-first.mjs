@@ -195,8 +195,10 @@ export function classifySpecFirst({ paths, text, config, inventory }) {
 export function checkSpecFirst(projectDir, config, { since, messageText = '' } = {}) {
   const change = collectChange(projectDir, since);
   if (change.status !== 'ok') {
-    return { command: 'specs require', status: 'inconclusive', reason: change.reason, since, base: change.base,
-      governed: [], references: [], unresolved: [], exemption: null, invalidExemptions: [], allowedKinds: [] };
+    // docguard.required-references#FR-006: every exit path carries the same fields.
+    return { command: 'specs require', status: 'inconclusive', reason: change.reason, since, base: change.base, changed: 0,
+      governed: [], references: [], unresolved: [], exemption: null, invalidExemptions: [], allowedKinds: [],
+      referenceChecks: [], missingReferences: [], unresolvedReferences: [], trace: { specIds: [], requirementIds: [], workItems: {}, tests: [] } };
   }
   const text = `${messageText}\n${change.messages}`;
   const inventory = specInventory(projectDir, config);
@@ -212,7 +214,10 @@ export function checkSpecFirst(projectDir, config, { since, messageText = '' } =
   for (const check of referenceChecks) trace.workItems[check.kind] = check.ids;
   const failure = referenceChecks.find(check => check.failure);
   const missingReferences = referenceChecks.filter(check => !check.satisfied).map(check => check.kind);
-  const unresolvedReferences = referenceChecks.flatMap(check => check.unresolved.map(id => ({ kind: check.kind, id })));
+  const unresolvedReferences = referenceChecks.flatMap(check => check.unresolved.map(id => {
+    const refused = check.refused.find(r => r.id === id);
+    return { kind: check.kind, id, ...(refused ? { reason: refused.reason } : {}) };
+  }));
   let { status } = result;
   let reason = null;
   if (failure) { status = 'inconclusive'; reason = failure.failure; } else if (missingReferences.length && ['covered', 'exempt'].includes(status)) status = 'uncovered';

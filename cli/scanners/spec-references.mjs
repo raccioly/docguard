@@ -14,14 +14,49 @@ import { spawnSync } from 'node:child_process';
 
 const MAX_PATTERN = 200;
 const MAX_IDS = 20;
+// The second guard, independent of the pattern check: each line is matched alone, at most this long.
+export const MAX_LINE = 1000;
+export const MAX_LINES = 2000;
 const MIN_REASON = 10;
 const COMMAND_TIMEOUT_MS = 10000;
+// The hard bound on matching, independent of the pattern check: a separate process that is stopped after this.
+export const MATCH_TIMEOUT_MS = 5000;
+const MATCH_SCRIPT = `
+let input = '';
+process.stdin.on('data', d => { input += d; }).on('end', () => {
+  const { rules, lines, maxIds } = JSON.parse(input);
+  const out = rules.map(rule => {
+    const re = new RegExp(rule.pattern, 'g');
+    return [...new Set(lines.flatMap(line => [...line.matchAll(re)].map(m => m[0])).filter(Boolean))].slice(0, maxIds);
+  });
+  process.stdout.write(JSON.stringify(out));
+});`;
+
+/**
+ * Every rule's matches, line by line (each cut at MAX_LINE, at most MAX_LINES),
+ * computed in a child process that is stopped after MATCH_TIMEOUT_MS. A pattern
+ * the safety check let through cannot hold the gate: it times out instead.
+ * @implements docguard.required-references#FR-004
+ */
+export function matchReferenceIds(rules, text) {
+  if (!rules.length) return { ids: [], timedOut: false };
+  const lines = String(text).split('\n').slice(0, MAX_LINES).map(line => line.slice(0, MAX_LINE));
+  const result = spawnSync(process.execPath, ['-e', MATCH_SCRIPT], {
+    input: JSON.stringify({ rules: rules.map(r => ({ pattern: r.pattern })), lines, maxIds: MAX_IDS }),
+    encoding: 'utf8', timeout: MATCH_TIMEOUT_MS, maxBuffer: 4 * 1024 * 1024, shell: false, windowsHide: true,
+  });
+  if (result.error || result.signal || result.status !== 0) return { ids: [], timedOut: true };
+  try { return { ids: JSON.parse(result.stdout), timedOut: false }; } catch { return { ids: [], timedOut: true }; }
+}
 const KIND_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
 /**
  * Why a pattern is unsafe to run, or null. Refused: over 200 characters, not
- * compilable, a back-reference, or a quantified group whose body has a
- * quantifier (the nested-quantifier shape behind catastrophic backtracking).
+ * compilable, a back-reference, a repeated group (`*`, `+`, `{n,}`, `{n,m}`)
+ * whose body has a quantifier, and a repeated group whose body has `|`: the
+ * shapes behind exponential backtracking. Not refused: adjacent unbounded
+ * quantifiers such as `\w+\w+`, which backtrack polynomially; the line cap in
+ * `checkReferences` bounds them.
  * @implements docguard.required-references#FR-004
  */
 export function unsafePatternReason(pattern) {
@@ -39,15 +74,23 @@ export function unsafePatternReason(pattern) {
     if (ch === '\\') { escaped = true; continue; }
     if (inClass) { if (ch === ']') inClass = false; continue; }
     if (ch === '[') { inClass = true; continue; }
-    if (ch === '(') { stack.push({ quantified: false }); continue; }
+    if (ch === '(') { stack.push({ quantified: false, alternation: false }); continue; }
     if (ch === ')') {
-      const group = stack.pop() || { quantified: false };
+      const group = stack.pop() || { quantified: false, alternation: false };
       const next = pattern[i + 1];
-      const quantifiedGroup = next === '*' || next === '+' || next === '?' || next === '{';
-      if (quantifiedGroup && group.quantified) return 'it nests a quantifier inside a quantified group';
-      if (stack.length && (group.quantified || quantifiedGroup)) stack[stack.length - 1].quantified = true;
+      // `*`, `+`, `{n,}` and `{n,m}` repeat a group; `?` does not (at most once).
+      const repeatedGroup = next === '*' || next === '+' || next === '{';
+      if (repeatedGroup && group.quantified) return 'it nests a quantifier inside a quantified group';
+      // `(a|a)+`, `(\w|\d)+`: overlapping alternatives inside a repeated group backtrack exponentially.
+      if (repeatedGroup && group.alternation) return 'it repeats a group that has alternatives (|)';
+      if (stack.length) {
+        const parent = stack[stack.length - 1];
+        if (group.quantified || repeatedGroup) parent.quantified = true;
+        if (group.alternation) parent.alternation = true;
+      }
       continue;
     }
+    if (ch === '|' && stack.length) stack[stack.length - 1].alternation = true;
     if ((ch === '*' || ch === '+' || ch === '{') && stack.length) stack[stack.length - 1].quantified = true;
   }
   return null;
@@ -99,13 +142,21 @@ function runExists(projectDir, command, id) {
  * @implements docguard.required-references#FR-003
  */
 export function checkReferences(projectDir, rules, text) {
-  return rules.map(rule => {
-    const ids = [...new Set([...text.matchAll(new RegExp(rule.pattern, 'g'))].map(m => m[0]).filter(Boolean))].slice(0, MAX_IDS);
+  const matched = matchReferenceIds(rules, text);
+  return rules.map((rule, index) => {
+    if (matched.timedOut) {
+      return { kind: rule.kind, exemptWith: rule.exemptWith, ids: [], counted: [], unresolved: [], refused: [], exemption: null, invalidExemptions: [],
+        failure: `matching specFirst.references patterns ran past ${MATCH_TIMEOUT_MS / 1000} seconds and was stopped; simplify the pattern of ${rule.kind}`, satisfied: false };
+    }
+    const ids = matched.ids[index] || [];
     const counted = [];
     const unresolved = [];
     let failure = null;
+    const refused = [];
     for (const id of ids) {
       if (!rule.existsCommand) { counted.push(id); continue; }
+      // The id comes from contributor text: one that starts with "-" would reach the program as an option.
+      if (id.startsWith('-')) { unresolved.push(id); refused.push({ id, reason: 'starts with "-", so it is not passed to existsCommand' }); continue; }
       const outcome = runExists(projectDir, rule.existsCommand, id);
       if (outcome.status === 'exists') counted.push(id);
       else if (outcome.status === 'missing') unresolved.push(id);
@@ -119,6 +170,6 @@ export function checkReferences(projectDir, rules, text) {
       if (reason.length < MIN_REASON) invalidExemptions.push({ label: rule.exemptWith, reason, problem: `reason shorter than ${MIN_REASON} characters` });
       else if (!exemption) exemption = { label: rule.exemptWith, reason };
     }
-    return { kind: rule.kind, exemptWith: rule.exemptWith, ids, counted, unresolved, exemption, invalidExemptions, failure, satisfied: counted.length > 0 || Boolean(exemption) };
+    return { kind: rule.kind, exemptWith: rule.exemptWith, ids, counted, unresolved, refused, exemption, invalidExemptions, failure, satisfied: counted.length > 0 || Boolean(exemption) };
   });
 }
