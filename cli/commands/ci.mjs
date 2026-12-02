@@ -13,6 +13,7 @@
  * recording history must never fail the pipeline it records.
  */
 
+import { evaluateRatchet, printRatchet, ratchetSnapshot } from './ratchet.mjs';
 import { c } from '../shared.mjs';
 import { runGuardInternal } from './guard.mjs';
 import { runScoreInternal } from './score.mjs';
@@ -93,6 +94,11 @@ export function runCI(projectDir, config, flags) {
   // the pipeline does. The JSON carries it (docguard.field-report-fixes#FR-011).
   const exitCode = status === 'FAIL' ? 1 : status === 'WARN' ? 2 : 0;
   const outcome = status === 'FAIL' ? 'blocked' : status === 'WARN' ? 'warnings' : 'pass';
+  // docguard.ratchet-gate#FR-001: with --ratchet the exit answers "did anything get worse" (0, 1, or 2 for an
+  // input that cannot be compared), from the totals this run already computed.
+  const ratchet = flags.ratchet
+    ? evaluateRatchet(projectDir, config, ratchetSnapshot({ score: scoreData.score, blockingFindings: assessment.blockingFindings, validators: guardData.validators }), flags)
+    : null;
 
   // ── Record history (unless opted out) ──
   if (!flags.noHistory) {
@@ -141,6 +147,7 @@ export function runCI(projectDir, config, flags) {
       // docguard.lifecycle-visibility#FR-006: every cause that blocks, beside `outcome`.
       blockedBy: assessment.blockedBy,
       assessment,
+      ...(ratchet ? { ratchet } : {}),
       timestamp: new Date().toISOString(),
     };
     // Machine output must survive a pipe: stdout.write + natural exit, never
@@ -179,8 +186,9 @@ export function runCI(projectDir, config, flags) {
       console.log(`  ${c.yellow}To make warnings gate:${c.reset} ${c.dim}run \`docguard guard --update-baseline\` and commit ${BASELINE_FILE}, then run \`docguard ci --fail-on-warning\`: existing warnings stay accepted and a new one fails. Exit 2 means warnings, not gated.${c.reset}`);
     }
 
+    if (ratchet) printRatchet(ratchet);
     console.log('');
   }
 
-  process.exitCode = exitCode;
+  process.exitCode = ratchet ? ratchet.exitCode : exitCode;
 }

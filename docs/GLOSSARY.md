@@ -18,6 +18,8 @@ Code, links, quotes and the headings DocGuard requires are not checked. -->
 | check | | One test that a validator runs. `guard` counts checks as passed or not. |
 | agent | | An AI coding agent, such as Claude Code or Codex, that reads the docs and changes the code. |
 | spec | | A feature description under `specs/`, written with Spec Kit. |
+| finding baseline | | `.docguard.baseline.json`, written by `guard --update-baseline`: the known findings, each hidden so that only a new one fails. |
+| ratchet file | | `.docguard-ratchet.json`, written by `ratchet --update`: totals (score, blocking findings, failures per validator) that `ci --ratchet` does not let get worse. |
 | person | | Someone who reviews and approves work, as opposed to an agent. A lifecycle record without an approver means a person. |
 | approver | | Who recorded a spec's approval or completion: a person or an agent, with a role. `specs.approvers` decides which kinds each step accepts. |
 | Spec Kit | | GitHub's spec-driven workflow. DocGuard is one of its extensions. |

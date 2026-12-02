@@ -1,0 +1,199 @@
+/**
+ * The ratchet gate (specs/115-ratchet-gate).
+ *
+ * A thin layer over the data `ci` already computes: the score, the blocking
+ * findings and each validator's failures (total minus passed) may not get
+ * worse than a committed ratchet file. It runs no second analysis.
+ *
+ * Two baselines, two jobs. `.docguard.baseline.json` (the finding baseline)
+ * hides each known finding and fails on new ones. `.docguard-ratchet.json`
+ * (the ratchet file) holds totals and fails when a total gets worse. Use the
+ * finding baseline to start gating new findings; use the ratchet to promise
+ * that nothing gets worse while old findings are paid down.
+ *
+ * Exit codes: 0 nothing got worse, 1 something got worse, 2 an input could not
+ * be read or compared.
+ */
+
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { runGuardInternal } from './guard.mjs';
+import { runScoreInternal } from './score.mjs';
+import { buildReadinessAssessment } from '../assessment.mjs';
+
+export const RATCHET_FILE = '.docguard-ratchet.json';
+export const EXCEPTIONS_FILE = '.docguard-ratchet-exceptions.json';
+const CLI_VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf-8')).version;
+const EXIT = { ok: 0, worse: 1, unreadable: 2 };
+
+/**
+ * The totals a ratchet compares, from the data `ci` computes.
+ * @implements docguard.ratchet-gate#FR-001
+ */
+export function ratchetSnapshot({ score, blockingFindings, validators }) {
+  const byKey = {};
+  for (const v of validators || []) {
+    if (!v?.key || v.status === 'skipped') continue;
+    const failures = Math.max(0, (Number(v.total) || 0) - (Number(v.passed) || 0));
+    byKey[v.key] = { failures, ...(v.volatile ? { volatile: v.volatile } : {}) };
+  }
+  return {
+    schemaVersion: 1,
+    docguardVersion: CLI_VERSION,
+    score: Number(score) || 0,
+    blockingFindings: Number(blockingFindings) || 0,
+    validators: Object.fromEntries(Object.entries(byKey).sort(([a], [b]) => a.localeCompare(b))),
+  };
+}
+
+/** Run guard and score as `ci` does, and take the totals. */
+export function currentSnapshot(projectDir, config) {
+  const guardData = runGuardInternal(projectDir, config);
+  const scoreData = runScoreInternal(projectDir, config);
+  const assessment = buildReadinessAssessment(guardData, scoreData, { threshold: 0, thresholdMet: true, failOnWarning: false, failOnInconclusive: false });
+  return ratchetSnapshot({ score: scoreData.score, blockingFindings: assessment.blockingFindings, validators: guardData.validators });
+}
+
+function validSnapshot(value) {
+  return value && typeof value === 'object' && value.schemaVersion === 1 && typeof value.docguardVersion === 'string'
+    && Number.isFinite(value.score) && Number.isFinite(value.blockingFindings)
+    && value.validators && typeof value.validators === 'object' && !Array.isArray(value.validators)
+    && Object.values(value.validators).every(v => v && Number.isInteger(v.failures) && v.failures >= 0);
+}
+
+function parse(text, label) {
+  try {
+    const value = JSON.parse(text);
+    return validSnapshot(value) ? { value, error: null } : { value: null, error: `${label} is not a ratchet file (schemaVersion 1 with score, blockingFindings and validators)` };
+  } catch (error) { return { value: null, error: `${label} is not valid JSON: ${error.message}` }; }
+}
+
+/**
+ * The ratchet to compare with: `--base-baseline <file>`, the ratchet file as
+ * committed at `--base <ref>` (so a push compares with the previous commit), or
+ * the working file. Also the working file, when it is a different source.
+ * @implements docguard.ratchet-gate#FR-004
+ */
+export function readRatchetSources(projectDir, { file = RATCHET_FILE, base = null, baseBaseline = null } = {}) {
+  const working = existsSync(resolve(projectDir, file))
+    ? parse(readFileSync(resolve(projectDir, file), 'utf8'), file)
+    : { value: null, error: `${file} does not exist; run \`docguard ratchet --update\` and commit it` };
+  if (baseBaseline) {
+    if (!existsSync(resolve(projectDir, baseBaseline))) return { base: { value: null, error: `${baseBaseline} does not exist` }, working, label: baseBaseline };
+    return { base: parse(readFileSync(resolve(projectDir, baseBaseline), 'utf8'), baseBaseline), working, label: baseBaseline };
+  }
+  if (base) {
+    let text;
+    try {
+      text = execFileSync('git', ['show', `${base}:${file}`], { cwd: projectDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
+    } catch {
+      return { base: { value: null, error: `${file} could not be read at ${base} (unknown ref, or the file was not committed there)` }, working, label: `${file}@${base}` };
+    }
+    return { base: parse(text, `${file}@${base}`), working, label: `${file}@${base}` };
+  }
+  return { base: working, working: null, label: file };
+}
+
+/**
+ * Exceptions: the lowest accepted value, with a reason, per target (`score`,
+ * `blockingFindings`, or a validator key).
+ * @implements docguard.ratchet-gate#FR-006
+ */
+export function readExceptions(projectDir, file = EXCEPTIONS_FILE, required = false) {
+  const path = resolve(projectDir, file);
+  if (!existsSync(path)) return required ? { entries: [], error: `${file} does not exist` } : { entries: [], error: null };
+  let raw;
+  try { raw = JSON.parse(readFileSync(path, 'utf8')); } catch (error) { return { entries: [], error: `${file} is not valid JSON: ${error.message}` }; }
+  const list = Array.isArray(raw?.exceptions) ? raw.exceptions : null;
+  if (!list) return { entries: [], error: `${file} must hold { "exceptions": [ { "target", "accept", "reason" } ] }` };
+  const bad = list.filter(e => !e || typeof e.target !== 'string' || !Number.isFinite(e.accept) || typeof e.reason !== 'string' || e.reason.trim().length < 10);
+  if (bad.length) return { entries: [], error: `${file}: every exception needs a target, a numeric accept and a reason of at least 10 characters` };
+  return { entries: list.map(e => ({ target: e.target, accept: e.accept, reason: e.reason.trim() })), error: null };
+}
+
+/**
+ * Compare two snapshots under the seven rules.
+ * @implements docguard.ratchet-gate#FR-002
+ * @implements docguard.ratchet-gate#FR-003
+ * @implements docguard.ratchet-gate#FR-005
+ * @implements docguard.ratchet-gate#FR-007
+ */
+export function compareRatchet(base, current, { exceptions = [], gate = [] } = {}) {
+  if (base.docguardVersion !== current.docguardVersion) {
+    return { status: 'unreadable', reason: `the ratchet was written by DocGuard ${base.docguardVersion} and this is ${current.docguardVersion}; rules change between versions, so run \`docguard ratchet --update\` first and commit the result`, regressions: [], volatile: [], exceptions: [] };
+  }
+  const regressions = [];
+  const volatile = [];
+  const used = [];
+  const excepted = (target, value, worse) => {
+    const e = exceptions.find(x => x.target === target);
+    if (!e) return false;
+    const ok = worse === 'lower' ? value >= e.accept : value <= e.accept;
+    if (ok) used.push(e);
+    return ok;
+  };
+  if (current.score < base.score && !excepted('score', current.score, 'lower')) regressions.push({ target: 'score', base: base.score, current: current.score });
+  if (current.blockingFindings > base.blockingFindings && !excepted('blockingFindings', current.blockingFindings, 'higher')) regressions.push({ target: 'blockingFindings', base: base.blockingFindings, current: current.blockingFindings });
+  for (const [key, v] of Object.entries(current.validators)) {
+    const before = base.validators[key]?.failures ?? 0;
+    if (v.failures <= before) continue;
+    const change = { target: key, base: before, current: v.failures };
+    if (v.volatile && !gate.includes(key)) { volatile.push({ ...change, volatile: v.volatile }); continue; }
+    if (!excepted(key, v.failures, 'higher')) regressions.push(change);
+  }
+  return { status: regressions.length ? 'worse' : 'ok', reason: null, regressions, volatile, exceptions: exceptions.filter(e => used.includes(e)) };
+}
+
+/** Evaluate the ratchet for a `ci` run; returns the result and its exit code. */
+export function evaluateRatchet(projectDir, config, current, flags) {
+  const file = typeof flags.ratchet === 'string' ? flags.ratchet : RATCHET_FILE;
+  const sources = readRatchetSources(projectDir, { file, base: flags.base || null, baseBaseline: flags.baseBaseline || null });
+  const exceptions = readExceptions(projectDir, flags.exceptions || EXCEPTIONS_FILE, Boolean(flags.exceptions));
+  const gate = Array.isArray(config?.ratchet?.gate) ? config.ratchet.gate : [];
+  const volatileKeys = Object.entries(current.validators).filter(([, v]) => v.volatile).map(([key, v]) => ({ key, volatile: v.volatile, gated: gate.includes(key) }));
+  const unreadable = reason => ({ status: 'unreadable', reason, file: sources.label, regressions: [], volatile: [], exceptions: [], volatileValidators: volatileKeys, exitCode: EXIT.unreadable });
+  if (sources.base.error) return unreadable(sources.base.error);
+  if (exceptions.error) return unreadable(exceptions.error);
+  const result = compareRatchet(sources.base.value, current, { exceptions: exceptions.entries, gate });
+  // Rule 4: with a base, the committed ratchet file may not be lowered either.
+  if (result.status !== 'unreadable' && sources.working?.value && (flags.base || flags.baseBaseline)) {
+    const lowered = compareRatchet(sources.base.value, { ...sources.working.value, docguardVersion: sources.base.value.docguardVersion }, { exceptions: exceptions.entries, gate });
+    for (const r of lowered.regressions) result.regressions.push({ ...r, target: `${r.target} (in ${file})`, lowered: true });
+    if (result.regressions.length) result.status = 'worse';
+  }
+  return { ...result, file: sources.label, volatileValidators: volatileKeys, exitCode: EXIT[result.status] };
+}
+
+/** Print a ratchet result. */
+export function printRatchet(result) {
+  const head = { ok: '✅ Ratchet: nothing got worse', worse: '❌ Ratchet: worse than the baseline', unreadable: '⚠️  Ratchet: could not compare' }[result.status];
+  console.log(`\n${head} (${result.file})`);
+  if (result.reason) console.log(`  ${result.reason}`);
+  for (const r of result.regressions) console.log(`  ${r.target}: ${r.base} → ${r.current}${r.lowered ? ' (the committed ratchet file was lowered)' : ''}`);
+  for (const e of result.exceptions) console.log(`  exception: ${e.target} accepted at ${e.accept} — ${e.reason}`);
+  for (const v of result.volatile) console.log(`  not gated (${v.volatile}-dependent): ${v.target} ${v.base} → ${v.current}`);
+  if (result.volatileValidators.length) {
+    console.log(`  Depend on the ${[...new Set(result.volatileValidators.map(v => v.volatile))].join(' or ')}: ${result.volatileValidators.map(v => `${v.key} (${v.volatile}${v.gated ? ', gated by ratchet.gate' : ''})`).join(', ')}`);
+  }
+}
+
+/**
+ * `docguard ratchet --update [--ratchet <file>]` writes the current totals;
+ * `docguard ratchet` compares, as `ci --ratchet` does.
+ * @implements docguard.ratchet-gate#FR-008
+ */
+export function runRatchet(projectDir, config, flags) {
+  const file = typeof flags.ratchet === 'string' ? flags.ratchet : RATCHET_FILE;
+  const current = currentSnapshot(projectDir, config);
+  if (flags.update) {
+    writeFileSync(resolve(projectDir, file), `${JSON.stringify(current, null, 2)}\n`);
+    if (flags.format === 'json') console.log(JSON.stringify({ command: 'ratchet', status: 'WRITTEN', file, snapshot: current }, null, 2));
+    else console.log(`Wrote ${file}: score ${current.score}, ${current.blockingFindings} blocking finding(s), ${Object.keys(current.validators).length} validator(s). Commit it.`);
+    return;
+  }
+  const result = evaluateRatchet(projectDir, config, current, flags);
+  if (flags.format === 'json') console.log(JSON.stringify({ command: 'ratchet', ...result, snapshot: current }, null, 2));
+  else printRatchet(result);
+  process.exitCode = result.exitCode;
+}

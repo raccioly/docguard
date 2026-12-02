@@ -463,6 +463,17 @@ agent, or both (`specs/111-agent-approvals`).
   every command that records an approver until it is fixed. Guard reports it,
   and any recorded approver the policy does not accept, as SPR013.
 
+## Ratchet — `ratchet.gate`
+
+`docguard ci --ratchet` fails when a total gets worse (specs/115-ratchet-gate).
+Validators that depend on the clock (freshness, generated-staleness,
+suppressions) or on the size of the last commit (diff-suspicion) are reported
+but not gated. List any of them to gate it as well:
+
+```json
+{ "ratchet": { "gate": ["freshness"] } }
+```
+
 ### Required references — `specFirst.references`
 
 A team that keeps stories in a tracker can require a change to cite a work item

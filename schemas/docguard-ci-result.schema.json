@@ -85,6 +85,21 @@
         }
       }
     },
+    "ratchet": {
+      "type": "object",
+      "description": "Present with --ratchet (specs/115-ratchet-gate). status ok, worse or unreadable sets the exit code to 0, 1 or 2.",
+      "required": ["status", "file", "regressions", "volatile", "exceptions", "volatileValidators", "exitCode"],
+      "properties": {
+        "status": { "enum": ["ok", "worse", "unreadable"] },
+        "reason": { "type": ["string", "null"] },
+        "file": { "type": "string" },
+        "regressions": { "type": "array", "items": { "type": "object", "required": ["target", "base", "current"] } },
+        "volatile": { "type": "array", "description": "Changes in clock- or commit-dependent validators, reported and not gated." },
+        "exceptions": { "type": "array", "description": "Exceptions in use: { target, accept, reason }." },
+        "volatileValidators": { "type": "array", "items": { "type": "object", "required": ["key", "volatile", "gated"] } },
+        "exitCode": { "enum": [0, 1, 2] }
+      }
+    },
     "blockedBy": {
       "type": "array",
       "items": {

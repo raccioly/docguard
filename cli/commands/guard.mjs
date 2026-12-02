@@ -515,7 +515,9 @@ export function runGuardInternal(projectDir, config) {
     { key: 'environment', name: 'Environment', fn: () => validateEnvironment(projectDir, config) },
     { key: 'security', name: 'Security', fn: () => validateSecurity(projectDir, config) },
     { key: 'architecture', name: 'Architecture', fn: () => validateArchitecture(projectDir, config) },
-    { key: 'freshness', name: 'Freshness', fn: () => {
+    // docguard.ratchet-gate#FR-005: `volatile` marks a validator whose result depends on the clock or on the
+    // size of the last commit; a ratchet reports its changes without gating them.
+    { key: 'freshness', name: 'Freshness', volatile: 'clock', fn: () => {
       // v0.29: adapter now emits structured findings (FRS001–FRS005). The
       // validator keeps its array-of-{status, code, doc, message} contract;
       // messages describe review signals rather than asserting semantic drift.
@@ -561,12 +563,12 @@ export function runGuardInternal(projectDir, config) {
     { key: 'docOwnership', name: 'Doc-Ownership', fn: () => validateDocOwnership(projectDir, config) },
     { key: 'evidence', name: 'Evidence', fn: () => validateEvidence(projectDir, config) },
     { key: 'crossReference', name: 'Cross-Reference', fn: () => validateCrossReferences(projectDir, config) },
-    { key: 'generatedStaleness', name: 'Generated-Staleness', fn: () => validateGeneratedStaleness(projectDir, config) },
+    { key: 'generatedStaleness', name: 'Generated-Staleness', volatile: 'clock', fn: () => validateGeneratedStaleness(projectDir, config) },
     { key: 'surfaceSync', name: 'Surface-Sync', fn: () => validateSurfaceSync(projectDir, config) },
     // docguard.ignore-reasons#FR-005: expired, unreadable and (opt-in) reason-less .docguardignore entries.
-    { key: 'suppressions', name: 'Suppressions', fn: () => validateSuppressions(projectDir, config) },
+    { key: 'suppressions', name: 'Suppressions', volatile: 'clock', fn: () => validateSuppressions(projectDir, config) },
     // v0.31.0 — change-driven + smell detectors (all confidence:low / soft).
-    { key: 'diffSuspicion', name: 'Diff-Suspicion', fn: () => validateDiffSuspicion(projectDir, config) },
+    { key: 'diffSuspicion', name: 'Diff-Suspicion', volatile: 'commit', fn: () => validateDiffSuspicion(projectDir, config) },
     { key: 'referenceExistence', name: 'Reference-Existence', fn: () => validateReferenceExistence(projectDir, config) },
     { key: 'apiDocSmells', name: 'API-Doc-Smells', fn: () => validateApiDocSmells(projectDir, config) },
     // docguard.decision-records: ADR status, supersession and unanswered questions (advisory).
@@ -598,7 +600,7 @@ export function runGuardInternal(projectDir, config) {
   // v0.14-Q2: per-validator timing. Cheap (one `performance.now()` pair per
   // validator) and the data is what we'd need to optimize anything later.
   // Exposed via --profile in the public guard.
-  for (const { key, parent, name, fn } of validatorMap) {
+  for (const { key, parent, name, fn, volatile } of validatorMap) {
     const naKey = naMarkers.has(key) ? key : parent && naMarkers.has(parent) ? parent : null;
     if (naKey) {
       results.push({ ...naResult(name, naKey), key, ...(parent ? { parent } : {}) });
@@ -614,7 +616,7 @@ export function runGuardInternal(projectDir, config) {
     try {
       const result = fn();
       const durationMs = Math.round((performance.now() - start) * 100) / 100;
-      results.push({ ...result, name, key, ...(parent ? { parent } : {}), durationMs, ...classifyResult(result) });
+      results.push({ ...result, name, key, ...(parent ? { parent } : {}), ...(volatile ? { volatile } : {}), durationMs, ...classifyResult(result) });
     } catch (err) {
       const durationMs = Math.round((performance.now() - start) * 100) / 100;
       results.push({ name, key, ...(parent ? { parent } : {}), status: 'fail', quality: 'LOW', applicability: { status: 'error', reason: 'Validator could not complete: ' + err.message }, errors: [err.message], warnings: [], passed: 0, total: 1, durationMs });

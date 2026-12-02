@@ -54,6 +54,8 @@ const COMMON_DOTFILES = new Set([
   // `generate --spec --write`, the doc lock, the retirement archive, the
   // evidence manifest) — docguard.generated-docs-consistency#FR-005.
   '.docguard-specs.json', '.docguard-doc-lock.json', '.docguard-archive.json', '.docguard-evidence.json',
+  // The ratchet file and its exceptions (docguard.ratchet-gate#FR-008): writing them must not change the totals they hold.
+  '.docguard-ratchet.json', '.docguard-ratchet-exceptions.json',
 ]);
 
 // Generated tool artifacts (caches, coverage data, lock-data) that land at the
