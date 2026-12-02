@@ -816,7 +816,7 @@
           {
             "requirementId": "FR-005",
             "file": "cli/scanners/speckit.mjs",
-            "line": 1163
+            "line": 1171
           }
         ],
         "testEvidence": [
@@ -2707,7 +2707,7 @@
           {
             "requirementId": "FR-021",
             "file": "cli/scanners/speckit.mjs",
-            "line": 1425
+            "line": 1433
           },
           {
             "requirementId": "FR-022",
@@ -4761,12 +4761,12 @@
           {
             "requirementId": "FR-004",
             "file": "cli/scanners/speckit.mjs",
-            "line": 1399
+            "line": 1407
           },
           {
             "requirementId": "FR-004",
             "file": "cli/scanners/speckit.mjs",
-            "line": 1429
+            "line": 1437
           },
           {
             "requirementId": "FR-005",
@@ -6743,7 +6743,7 @@
           {
             "requirementId": "FR-015",
             "file": "cli/scanners/speckit.mjs",
-            "line": 1427
+            "line": 1435
           },
           {
             "requirementId": "FR-016",
@@ -20142,7 +20142,7 @@
         "artifacts": [
           {
             "path": "specs/112-spec-roots/spec.md",
-            "digest": "sha256:c4acf53b29fc335a41802df703831580528b4844d9df76a6e4dc1df1c767070d"
+            "digest": "sha256:3628afb2814364dd235c6219b4d595c52202fec34694e3cce4436e206a6aa3bf"
           },
           {
             "path": "specs/112-spec-roots/plan.md",
@@ -20161,22 +20161,27 @@
           {
             "requirementId": "FR-001",
             "file": "cli/shared-spec-roots.mjs",
-            "line": 86
+            "line": 111
           },
           {
             "requirementId": "FR-002",
             "file": "cli/shared-spec-roots.mjs",
-            "line": 35
+            "line": 37
           },
           {
             "requirementId": "FR-003",
             "file": "cli/shared-spec-roots.mjs",
-            "line": 87
+            "line": 112
           },
           {
             "requirementId": "FR-004",
             "file": "cli/shared-spec-roots.mjs",
-            "line": 113
+            "line": 138
+          },
+          {
+            "requirementId": "FR-007",
+            "file": "cli/shared-spec-roots.mjs",
+            "line": 99
           }
         ],
         "testEvidence": [
@@ -20571,12 +20576,12 @@
           {
             "requirementId": "FR-001",
             "file": "cli/scanners/speckit.mjs",
-            "line": 1426
+            "line": 1434
           },
           {
             "requirementId": "FR-002",
             "file": "cli/scanners/speckit.mjs",
-            "line": 1428
+            "line": 1436
           }
         ],
         "testEvidence": [

@@ -575,7 +575,7 @@
           "type": "array",
           "minItems": 1,
           "items": { "type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\*\\*)[^\\\\]+$" },
-          "description": "Folders that hold spec feature folders, relative to the project root; a segment may be * (one folder name), for example docs/features/*/specs (specs/112-spec-roots). Absent: specs and .specify/specs, each read as in 0.51.0. Set, every check that reads specs (Spec-Kit, the registry, traceability, trace, the spec-first gate, decision records) reads exactly these folders, and SPK012 compares spec numbers within one folder. An invalid value is SPK017; a pattern that matches no folder is SPK018."
+          "description": "Folders that hold spec feature folders, relative to the project root; a segment may be * (one folder name), for example docs/features/*/specs (specs/112-spec-roots). Absent: specs and .specify/specs, each read as in 0.51.0. Set, every check that reads specs (Spec-Kit, the registry, traceability, trace, the spec-first gate, decision records) reads exactly these folders, and SPK012 compares spec numbers within one folder. At most 200 roots are read, the first in sorted order; more is SPK017. An invalid value is SPK017; a pattern that matches no folder is SPK018."
         },
         "newSpecRoot": {
           "type": "string",

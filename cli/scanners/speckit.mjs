@@ -22,7 +22,7 @@
  * Zero NPM runtime dependencies — pure Node.js built-ins only.
  */
 
-import { newSpecRoot, specRootConfig, specRoots, unmatchedSpecRootPatterns } from '../shared-spec-roots.mjs';
+import { MAX_ROOTS, newSpecRoot, specRootConfig, specRoots, truncatedSpecRootPatterns, unmatchedSpecRootPatterns } from '../shared-spec-roots.mjs';
 import { existsSync, readFileSync, readdirSync, statSync, copyFileSync, writeFileSync } from 'node:fs';
 import { resolve, join, relative, dirname, basename, extname } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -812,6 +812,14 @@ export function validateSpecKitIntegration(projectDir, config) {
         message: `specKit.specRoots pattern ${JSON.stringify(pattern)} matches no folder`,
         location: '.docguard.json',
         suggestion: { kind: 'fix', text: 'Correct the pattern (paths are relative to the project root; * stands for one folder name) or remove it.' },
+      }));
+    }
+    for (const pattern of truncatedSpecRootPatterns(projectDir, config)) {
+      findings.push(mkFinding({
+        code: 'SPK017', validator: 'specKit', severity: 'warn', confidence: 'high', disposition: 'act',
+        message: `specKit.specRoots pattern ${JSON.stringify(pattern)} matched more than ${MAX_ROOTS} folders; only the first ${MAX_ROOTS} in sorted order are read, so specs in the rest are not checked`,
+        location: '.docguard.json',
+        suggestion: { kind: 'fix', text: 'Narrow the pattern (name more of the path instead of *), or split the repository into fewer spec roots.' },
       }));
     }
     const newRoot = newSpecRoot(projectDir, config);

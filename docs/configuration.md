@@ -583,6 +583,8 @@ folders here, so every check reads them from the repository root
 
 - Patterns are relative to the project root. A segment may be `*`, which
   stands for one folder name. Absolute paths, `..` and `**` are refused.
+- At most 200 roots are read, the first in sorted order. A pattern that matches
+  more is SPK017, so the folders left out are never silently unchecked.
 - Absent, DocGuard reads `specs` and `.specify/specs` exactly as before.
   Spec Kit discovery reads `.specify/specs` when it holds a feature, and
   otherwise `specs`.

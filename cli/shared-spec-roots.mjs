@@ -19,7 +19,9 @@ import { join, resolve } from 'node:path';
 import { isIgnoredDirEntry } from './shared-ignore.mjs';
 
 export const DEFAULT_SPEC_ROOTS = ['specs', '.specify/specs'];
-const MAX_ROOTS = 200;
+export const MAX_ROOTS = 200;
+// The most folders one `*` level may hold while a pattern is walked.
+const MAX_WALK = 2000;
 
 const isDir = path => { try { return statSync(path).isDirectory(); } catch { return false; } };
 const hasFeature = dir => {
@@ -57,10 +59,17 @@ export function specRootConfig(config = {}) {
   return { configured: patterns !== null, patterns, newSpecRoot, problems };
 }
 
-function expand(projectDir, pattern) {
+/**
+ * The folders one pattern matches: `{ roots, truncated }`. Every segment is
+ * always consumed, so a partial path is never returned; when a `*` level would
+ * exceed the cap, the first folders in sorted order are kept and `truncated`
+ * says so (SPK017 reports it).
+ */
+function expandPattern(projectDir, pattern) {
   let current = [''];
+  let truncated = false;
   for (const segment of pattern.split('/').filter(Boolean)) {
-    const next = [];
+    let next = [];
     for (const base of current) {
       if (segment === '*') {
         let entries = [];
@@ -74,10 +83,26 @@ function expand(projectDir, pattern) {
         if (isDir(resolve(projectDir, rel))) next.push(rel);
       }
     }
+    next.sort((a, b) => a.localeCompare(b));
+    if (next.length > MAX_WALK) { next = next.slice(0, MAX_WALK); truncated = true; }
     current = next;
-    if (current.length > MAX_ROOTS * 10) break;
   }
-  return current.filter(Boolean);
+  const roots = current.filter(Boolean);
+  if (roots.length > MAX_ROOTS) truncated = true;
+  return { roots: roots.slice(0, MAX_ROOTS), truncated };
+}
+const expand = (projectDir, pattern) => expandPattern(projectDir, pattern).roots;
+
+/**
+ * Patterns that matched more folders than the cap, so only the first ones are
+ * read (SPK017). Without the key, none.
+ * @implements docguard.spec-roots#FR-007
+ */
+export function truncatedSpecRootPatterns(projectDir, config = {}) {
+  const { patterns } = specRootConfig(config);
+  const each = (patterns || []).filter(pattern => expandPattern(projectDir, pattern).truncated);
+  const all = [...new Set((patterns || []).flatMap(pattern => expand(projectDir, pattern)))];
+  return all.length > MAX_ROOTS && !each.length ? [...patterns] : each;
 }
 
 /**
@@ -101,7 +126,7 @@ export function specRoots(projectDir, config = {}, rule = 'legacy') {
   return rels.map(rel => ({ rel, abs: resolve(projectDir, rel) }));
 }
 
-/** Patterns that match no folder, for SPK017 (info). */
+/** Patterns that match no folder, for SPK018 (info). */
 export function unmatchedSpecRootPatterns(projectDir, config = {}) {
   const { patterns } = specRootConfig(config);
   return (patterns || []).filter(pattern => expand(projectDir, pattern).length === 0);

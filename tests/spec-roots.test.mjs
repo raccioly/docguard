@@ -149,3 +149,34 @@ describe('SPK017 and SPK018: a bad key is reported, never ignored', () => {
     assert.ok(info.some(f => /docs\/nope/.test(f.message) && f.effectiveSeverity === 'info'), JSON.stringify(info));
   });
 });
+
+describe('SPK018 is info and never changes the exit', () => {
+  it('an unmatched pattern is info, and a strict run exits as it does without it', (t) => {
+    const base = areas(t, { specKit: { specRoots: ['docs/features/*/specs'] } });
+    const typo = areas(t, { specKit: { specRoots: ['docs/features/*/specs', 'docs/nope/*/specs'] } });
+    const without = json(run(base, ['guard', '--format', 'json']));
+    const withTypo = json(run(typo, ['guard', '--format', 'json']));
+    const found = withTypo.findings.filter(f => f.code === 'SPK018');
+    assert.equal(found.length, 1);
+    assert.equal(found[0].effectiveSeverity, 'info');
+    assert.equal(withTypo.exitCode, without.exitCode);
+  });
+});
+
+describe('the root cap never returns a partial path and is never silent', () => {
+  it('a * level over the walk cap still consumes every segment', (t) => {
+    const dir = makeTempDir('dg-112-cap-', t);
+    for (let a = 0; a < 46; a++) for (let b = 0; b < 46; b++) mkdirSync(join(dir, `packages/a${a}/b${b}`), { recursive: true });
+    for (const p of ['packages/a0/b0/specs', 'packages/a1/b3/specs']) mkdirSync(join(dir, p), { recursive: true });
+    const roots = specRoots(dir, { specKit: { specRoots: ['packages/*/*/specs'] } }).map(r => r.rel);
+    assert.ok(roots.length > 0 && roots.every(r => r.endsWith('/specs')), JSON.stringify(roots.slice(0, 5)));
+  });
+
+  it('more than 200 roots: the first 200 are read and SPK017 says so', (t) => {
+    const dir = areas(t, { specKit: { specRoots: ['many/*/specs'] } });
+    for (let i = 0; i < 205; i++) mkdirSync(join(dir, `many/area${String(i).padStart(3, '0')}/specs`), { recursive: true });
+    assert.equal(specRoots(dir, { specKit: { specRoots: ['many/*/specs'] } }).length, 200);
+    const found = json(run(dir, ['guard', '--format', 'json'])).findings.filter(f => f.code === 'SPK017');
+    assert.ok(found.some(f => /matched more than 200 folders/.test(f.message) && f.effectiveSeverity === 'warn'), JSON.stringify(found));
+  });
+});
