@@ -25,7 +25,7 @@ New: `cli/commands/ratchet.mjs`, `tests/ratchet-gate.test.mjs`. Changed: `cli/co
 ## Decisions
 
 1. **The base is the committed file, not a second run.** `--base <ref>` reads the ratchet file at that ref. Running guard on the base commit would be a second analysis and would not work on a push where the base tree is gone.
-2. **Exit 2 means "cannot compare".** With `--ratchet`, `ci`'s exit 2 for warnings does not apply: the ratchet answers only whether something got worse.
+2. **Exit 2 means "cannot compare".** With `--ratchet`, `ci`'s exit 2 for warnings does not apply: the ratchet answers only whether something got worse. Combining it with another gate flag is refused (exit 2) instead of taking the worse of two exits: two gates in one exit code hide which one failed, and separate steps say it plainly.
 3. **The marker lives on the validator registration.** A hand-kept list would drift; a validator added later declares its own dependency where it is registered.
 4. **A version change needs `--update`.** Rules change between versions, so totals from two versions are not comparable.
 5. **Exceptions are their own file.** The ratchet file is written by a command; exceptions are written by a person, with a reason, and reviewed on their own.

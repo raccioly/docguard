@@ -16955,6 +16955,8 @@
           "docguard.ratchet-gate#FR-006",
           "docguard.ratchet-gate#FR-007",
           "docguard.ratchet-gate#FR-008",
+          "docguard.ratchet-gate#FR-009",
+          "docguard.ratchet-gate#FR-010",
           "docguard.ratchet-gate#SC-001",
           "docguard.ratchet-gate#SC-002"
         ]
@@ -16963,11 +16965,11 @@
         "artifacts": [
           {
             "path": "specs/115-ratchet-gate/spec.md",
-            "digest": "sha256:fa5cb79cf4efe185cfcf3628deea72868ddfe680d17a0f65348fe4d38e645c5b"
+            "digest": "sha256:7fef808cfd7e53a613b0287515226e2fd15baa78d4d473283bc9cf0f90ed6923"
           },
           {
             "path": "specs/115-ratchet-gate/plan.md",
-            "digest": "sha256:11dfd397d3fa8ee6154e1acfc5c5b7d0eca5c044fffe7ffcbbd6e53557a8e256"
+            "digest": "sha256:b1314a839f4f5df8692024c91dd93b5c4e6623e1c1f0c7d5e3207b97543fd8ac"
           },
           {
             "path": "specs/115-ratchet-gate/tasks.md",
@@ -16987,37 +16989,47 @@
           {
             "requirementId": "FR-002",
             "file": "cli/commands/ratchet.mjs",
-            "line": 117
+            "line": 135
           },
           {
             "requirementId": "FR-003",
             "file": "cli/commands/ratchet.mjs",
-            "line": 118
+            "line": 136
           },
           {
             "requirementId": "FR-004",
             "file": "cli/commands/ratchet.mjs",
-            "line": 76
+            "line": 94
           },
           {
             "requirementId": "FR-005",
             "file": "cli/commands/ratchet.mjs",
-            "line": 119
+            "line": 137
           },
           {
             "requirementId": "FR-006",
             "file": "cli/commands/ratchet.mjs",
-            "line": 101
+            "line": 119
           },
           {
             "requirementId": "FR-007",
             "file": "cli/commands/ratchet.mjs",
-            "line": 120
+            "line": 138
           },
           {
             "requirementId": "FR-008",
             "file": "cli/commands/ratchet.mjs",
-            "line": 184
+            "line": 220
+          },
+          {
+            "requirementId": "FR-009",
+            "file": "cli/commands/ratchet.mjs",
+            "line": 67
+          },
+          {
+            "requirementId": "FR-010",
+            "file": "cli/commands/ci.mjs",
+            "line": 44
           }
         ],
         "testEvidence": [
@@ -17065,6 +17077,16 @@
             "requirementId": "FR-008",
             "file": "tests/ratchet-gate.test.mjs",
             "line": 11
+          },
+          {
+            "requirementId": "FR-009",
+            "file": "tests/ratchet-gate.test.mjs",
+            "line": 12
+          },
+          {
+            "requirementId": "FR-010",
+            "file": "tests/ratchet-gate.test.mjs",
+            "line": 13
           },
           {
             "requirementId": "SC-001",

@@ -22,10 +22,12 @@ Exit 2 means "warnings, not gated". A wrapper that accepts it (`docguard ci || [
 The finding baseline above hides each known finding. The ratchet file (`.docguard-ratchet.json`, specs/115-ratchet-gate) holds totals instead: the score, the blocking findings, and each validator's failures. Use the finding baseline to start gating new findings; use the ratchet to promise that nothing gets worse while old findings are paid down. They work together.
 
 ```bash
-docguard ratchet --update                 # write today's totals; commit the file
-docguard ci --ratchet                     # pull request: exit 1 if any total got worse
-docguard ci --ratchet --base HEAD~1       # push: compare with the file as committed before this push
+docguard ratchet --update                                   # write today's totals; commit the file
+docguard ci --ratchet --base "origin/${GITHUB_BASE_REF}"    # pull request: compare with the target branch's file
+docguard ci --ratchet --base HEAD~1                         # push: compare with the file as committed before this push
 ```
+
+Always pass `--base` in CI. Without it, `ci --ratchet` compares with the ratchet file in the checkout, which the pull request itself can lower; it then prints a note that the file is not protected. (In a GitHub Actions workflow the pull-request line is `--base "origin/${{ github.base_ref }}"`, after a fetch of that branch.) Turning a validator off is worse too: a validator the ratchet records and the run does not have fails as "validator X no longer runs", unless an exception names it. `--ratchet` is one gate on its own: combining it with `--threshold`, `--fail-on-warning` or `--fail-on-inconclusive` is refused (exit 2); run those as a separate step. `--base` must not start with `-`, and every ratchet file path stays inside the project.
 
 With `--ratchet`, the exit code is 0 (nothing worse), 1 (worse) or 2 (cannot compare: no ratchet file, an unknown base, or a file from another DocGuard version, which needs `ratchet --update`). A committed ratchet file that is lower than the base also fails, so the bar cannot be lowered quietly. Freshness, generated-staleness and suppressions depend on the clock, and diff-suspicion on the size of the last commit; they are reported but not gated unless `ratchet.gate` lists them. `.docguard-ratchet-exceptions.json` holds reasoned exceptions (`{ "exceptions": [{ "target": "score", "accept": 75, "reason": "..." }] }`), printed on every run.
 

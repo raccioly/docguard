@@ -41,7 +41,20 @@ function codeEvidence(findings) {
   return codes;
 }
 
+/** @implements docguard.ratchet-gate#FR-010 */
 export function runCI(projectDir, config, flags) {
+  // docguard.ratchet-gate#FR-010: one gate per run. With --ratchet the exit answers only "did anything get worse",
+  // so a flag that would set the exit another way is refused rather than ignored.
+  if (flags.ratchet) {
+    const clash = [flags.threshold ? '--threshold' : null, flags.failOnWarning ? '--fail-on-warning' : null, flags.failOnInconclusive ? '--fail-on-inconclusive' : null].filter(Boolean);
+    if (clash.length) {
+      const message = `--ratchet cannot be combined with ${clash.join(', ')}: with --ratchet the exit code says only whether a total got worse. Run them as separate steps.`;
+      if (flags.format === 'json') process.stdout.write(`${JSON.stringify({ status: 'ERROR', error: message, exitCode: 2 }, null, 2)}\n`);
+      else console.error(`Error: ${message}`);
+      process.exitCode = 2;
+      return;
+    }
+  }
   const threshold = parseInt(flags.threshold || '0', 10);
   const failOnWarning = flags.failOnWarning || false;
   const failOnInconclusive = flags.failOnInconclusive || false;

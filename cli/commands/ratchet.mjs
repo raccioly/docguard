@@ -17,7 +17,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { relative, resolve, isAbsolute } from 'node:path';
 import { runGuardInternal } from './guard.mjs';
 import { runScoreInternal } from './score.mjs';
 import { buildReadinessAssessment } from '../assessment.mjs';
@@ -62,6 +62,24 @@ function validSnapshot(value) {
     && Object.values(value.validators).every(v => v && Number.isInteger(v.failures) && v.failures >= 0);
 }
 
+/**
+ * A file argument must stay inside the project: `ratchet --update` writes to it.
+ * @implements docguard.ratchet-gate#FR-009
+ */
+export function insideProject(projectDir, file) {
+  const rel = relative(resolve(projectDir), resolve(projectDir, String(file)));
+  return Boolean(rel) && !rel.startsWith('..') && !isAbsolute(rel);
+}
+
+/** Why the ratchet arguments cannot be used, or null. */
+export function ratchetArgumentProblem(projectDir, flags) {
+  for (const [flag, value] of [['--ratchet', typeof flags.ratchet === 'string' ? flags.ratchet : null], ['--base-baseline', flags.baseBaseline], ['--exceptions', flags.exceptions]]) {
+    if (value && !insideProject(projectDir, value)) return `${flag} ${value} is outside the project; ratchet files stay inside it`;
+  }
+  if (flags.base && String(flags.base).startsWith('-')) return `--base ${flags.base} starts with "-", which git would read as an option`;
+  return null;
+}
+
 function parse(text, label) {
   try {
     const value = JSON.parse(text);
@@ -86,7 +104,7 @@ export function readRatchetSources(projectDir, { file = RATCHET_FILE, base = nul
   if (base) {
     let text;
     try {
-      text = execFileSync('git', ['show', `${base}:${file}`], { cwd: projectDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
+      text = execFileSync('git', ['show', '--end-of-options', `${base}:${file}`], { cwd: projectDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
     } catch {
       return { base: { value: null, error: `${file} could not be read at ${base} (unknown ref, or the file was not committed there)` }, working, label: `${file}@${base}` };
     }
@@ -142,17 +160,32 @@ export function compareRatchet(base, current, { exceptions = [], gate = [] } = {
     if (v.volatile && !gate.includes(key)) { volatile.push({ ...change, volatile: v.volatile }); continue; }
     if (!excepted(key, v.failures, 'higher')) regressions.push(change);
   }
+  // A validator the base records and this run does not have would hide its failures: turning one off is worse,
+  // unless an exception for it says why (docguard.ratchet-gate#FR-003).
+  for (const [key, v] of Object.entries(base.validators)) {
+    if (current.validators[key]) continue;
+    const change = { target: key, base: v.failures, current: null, missing: true, message: `validator ${key} no longer runs` };
+    if (v.volatile && !gate.includes(key)) { volatile.push({ ...change, volatile: v.volatile }); continue; }
+    const e = exceptions.find(x => x.target === key);
+    if (e) used.push(e); else regressions.push(change);
+  }
   return { status: regressions.length ? 'worse' : 'ok', reason: null, regressions, volatile, exceptions: exceptions.filter(e => used.includes(e)) };
 }
 
 /** Evaluate the ratchet for a `ci` run; returns the result and its exit code. */
 export function evaluateRatchet(projectDir, config, current, flags) {
   const file = typeof flags.ratchet === 'string' ? flags.ratchet : RATCHET_FILE;
+  const problem = ratchetArgumentProblem(projectDir, flags);
+  if (problem) return { status: 'unreadable', reason: problem, file, regressions: [], volatile: [], exceptions: [], volatileValidators: [], notes: [], exitCode: EXIT.unreadable };
   const sources = readRatchetSources(projectDir, { file, base: flags.base || null, baseBaseline: flags.baseBaseline || null });
+  // docguard.ratchet-gate#FR-004: without a base, a pull request can lower the file it is compared with.
+  const notes = !flags.base && !flags.baseBaseline && process.env.CI
+    ? [`no --base was given, so this run compares with ${file} as it is in this checkout, which the change itself can lower; in a pull request pass --base <target branch ref>`]
+    : [];
   const exceptions = readExceptions(projectDir, flags.exceptions || EXCEPTIONS_FILE, Boolean(flags.exceptions));
   const gate = Array.isArray(config?.ratchet?.gate) ? config.ratchet.gate : [];
   const volatileKeys = Object.entries(current.validators).filter(([, v]) => v.volatile).map(([key, v]) => ({ key, volatile: v.volatile, gated: gate.includes(key) }));
-  const unreadable = reason => ({ status: 'unreadable', reason, file: sources.label, regressions: [], volatile: [], exceptions: [], volatileValidators: volatileKeys, exitCode: EXIT.unreadable });
+  const unreadable = reason => ({ status: 'unreadable', reason, file: sources.label, regressions: [], volatile: [], exceptions: [], volatileValidators: volatileKeys, notes, exitCode: EXIT.unreadable });
   if (sources.base.error) return unreadable(sources.base.error);
   if (exceptions.error) return unreadable(exceptions.error);
   const result = compareRatchet(sources.base.value, current, { exceptions: exceptions.entries, gate });
@@ -160,9 +193,11 @@ export function evaluateRatchet(projectDir, config, current, flags) {
   if (result.status !== 'unreadable' && sources.working?.value && (flags.base || flags.baseBaseline)) {
     const lowered = compareRatchet(sources.base.value, { ...sources.working.value, docguardVersion: sources.base.value.docguardVersion }, { exceptions: exceptions.entries, gate });
     for (const r of lowered.regressions) result.regressions.push({ ...r, target: `${r.target} (in ${file})`, lowered: true });
+    // A validator removed from the committed file lowers it too, even one that is not gated.
+    for (const v of lowered.volatile.filter(x => x.missing)) result.regressions.push({ ...v, target: `${v.target} (in ${file})`, lowered: true });
     if (result.regressions.length) result.status = 'worse';
   }
-  return { ...result, file: sources.label, volatileValidators: volatileKeys, exitCode: EXIT[result.status] };
+  return { ...result, file: sources.label, volatileValidators: volatileKeys, notes, exitCode: EXIT[result.status] };
 }
 
 /** Print a ratchet result. */
@@ -170,9 +205,10 @@ export function printRatchet(result) {
   const head = { ok: '✅ Ratchet: nothing got worse', worse: '❌ Ratchet: worse than the baseline', unreadable: '⚠️  Ratchet: could not compare' }[result.status];
   console.log(`\n${head} (${result.file})`);
   if (result.reason) console.log(`  ${result.reason}`);
-  for (const r of result.regressions) console.log(`  ${r.target}: ${r.base} → ${r.current}${r.lowered ? ' (the committed ratchet file was lowered)' : ''}`);
+  for (const r of result.regressions) console.log(`  ${r.target}: ${r.missing ? `${r.message} (it had ${r.base} failure(s))` : `${r.base} → ${r.current}`}${r.lowered ? ' (the committed ratchet file was lowered)' : ''}`);
+  for (const note of result.notes || []) console.log(`  note: ${note}`);
   for (const e of result.exceptions) console.log(`  exception: ${e.target} accepted at ${e.accept} — ${e.reason}`);
-  for (const v of result.volatile) console.log(`  not gated (${v.volatile}-dependent): ${v.target} ${v.base} → ${v.current}`);
+  for (const v of result.volatile) console.log(`  not gated (${v.volatile}-dependent): ${v.target} ${v.missing ? 'no longer runs' : `${v.base} → ${v.current}`}`);
   if (result.volatileValidators.length) {
     console.log(`  Depend on the ${[...new Set(result.volatileValidators.map(v => v.volatile))].join(' or ')}: ${result.volatileValidators.map(v => `${v.key} (${v.volatile}${v.gated ? ', gated by ratchet.gate' : ''})`).join(', ')}`);
   }
@@ -185,6 +221,13 @@ export function printRatchet(result) {
  */
 export function runRatchet(projectDir, config, flags) {
   const file = typeof flags.ratchet === 'string' ? flags.ratchet : RATCHET_FILE;
+  const problem = ratchetArgumentProblem(projectDir, flags);
+  if (problem) {
+    if (flags.format === 'json') console.log(JSON.stringify({ command: 'ratchet', status: 'unreadable', reason: problem, exitCode: EXIT.unreadable }, null, 2));
+    else console.error(`Error: ${problem}`);
+    process.exitCode = EXIT.unreadable;
+    return;
+  }
   const current = currentSnapshot(projectDir, config);
   if (flags.update) {
     writeFileSync(resolve(projectDir, file), `${JSON.stringify(current, null, 2)}\n`);

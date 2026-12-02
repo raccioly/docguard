@@ -93,10 +93,11 @@
         "status": { "enum": ["ok", "worse", "unreadable"] },
         "reason": { "type": ["string", "null"] },
         "file": { "type": "string" },
-        "regressions": { "type": "array", "items": { "type": "object", "required": ["target", "base", "current"] } },
+        "regressions": { "type": "array", "items": { "type": "object", "required": ["target", "base", "current"] }, "description": "current is null and missing is true for a validator that no longer runs." },
         "volatile": { "type": "array", "description": "Changes in clock- or commit-dependent validators, reported and not gated." },
         "exceptions": { "type": "array", "description": "Exceptions in use: { target, accept, reason }." },
         "volatileValidators": { "type": "array", "items": { "type": "object", "required": ["key", "volatile", "gated"] } },
+        "notes": { "type": "array", "items": { "type": "string" }, "description": "For example: no --base was given in CI, so the ratchet file is not protected." },
         "exitCode": { "enum": [0, 1, 2] }
       }
     },
