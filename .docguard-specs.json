@@ -608,7 +608,7 @@
         "artifacts": [
           {
             "path": "specs/111-agent-approvals/spec.md",
-            "digest": "sha256:5bc63f76544def43c6ddbb72913c65c01d0c304e109f9e4d8fca89f80b92e5b9"
+            "digest": "sha256:0b57ec7db9714a0752d1378026e341e9ec484068a9962b49fc887fac01aa6487"
           },
           {
             "path": "specs/111-agent-approvals/plan.md",
@@ -616,11 +616,11 @@
           },
           {
             "path": "specs/111-agent-approvals/tasks.md",
-            "digest": "sha256:6228716fa721384e80d8d61bbfe237c2dfabdf8d6df6cd55ee78fb954934708c"
+            "digest": "sha256:7300d873ecf98ac40d9be7f6c3d200eeea105547e79b7aaac117489243736f1f"
           }
         ],
         "taskCompletion": {
-          "checked": 7,
+          "checked": 8,
           "total": 9
         },
         "implementationEvidence": [

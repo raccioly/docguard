@@ -62,6 +62,6 @@
 
 ## Verification Notes
 
-- **SC-001**: recorded on the final commit.
-- **SC-002**: recorded after the A/B.
-- **SC-003**: recorded after the rehearsal.
+- **SC-001**: The full suite passed by exit code on 2026-12-02: 6050 tests, 6049 passed, 0 failed, 1 skipped. `tests/agent-approvals.test.mjs` has 10 tests; 9 failed on the base code, and the one that passed is the control that nothing changes without a policy.
+- **SC-002**: A hermetic A/B against the main branch before this change (02e9f2c), over DocGuard and 26 local projects: no finding, validator verdict, exit code or outcome changed, and no registry changed.
+- **SC-003**: The release-gate rehearsal against v0.51.0 passed: `tools/release-ab.mjs` PASS over 26 corpus directories, `tools/budget.mjs ab` PASS, and `benchmarks/run.mjs` against the released baseline PASS.

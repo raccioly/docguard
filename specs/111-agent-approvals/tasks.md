@@ -18,5 +18,5 @@
 ## Phase 3: Verification
 
 - [x] T007 FR-006, FR-007: schemas, docs, glossary, extension command, CHANGELOG.
-- [ ] T008 Full suite, hermetic A/B, release-gate rehearsal.
+- [x] T008 Full suite, hermetic A/B, release-gate rehearsal.
 - [ ] T009 Scrub check, pull request, CI.
