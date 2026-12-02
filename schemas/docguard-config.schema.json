@@ -542,6 +542,15 @@
       },
       "additionalProperties": false
     },
+    "specRegistry": {
+      "type": "object",
+      "description": "How specs get their IDs (specs/113-spec-ids-from-path).",
+      "properties": {
+        "idFrom": { "enum": ["declared", "path"], "description": "declared (default): every spec declares its own **Spec ID** line. path: a spec without one gets <idPrefix><folders * matched>.<folder>, recorded in the registry with idSource path and kept while the spec's path is unchanged. A declared ID always wins. An invalid value is SPR014." },
+        "idPrefix": { "type": "string", "pattern": "^[a-z0-9._-]{0,64}$", "description": "Text before a derived ID, for example billing. (with the dot)." }
+      },
+      "additionalProperties": false
+    },
     "specFirst": {
       "type": "object",
       "description": "Spec-first change gate (`docguard specs require`). A change to a governed path must name its spec (a `specs/<dir>` path or Spec ID) or declare `Spec-Exempt: <kind> — <reason>`.",

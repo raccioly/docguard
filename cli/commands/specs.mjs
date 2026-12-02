@@ -837,6 +837,10 @@ function printResult(result) {
   console.log(`Specs: ${result.specs}; tombstones: ${result.tombstones}`);
   // docguard.lifecycle-visibility#FR-002: an untouched lifecycle is visible in a passing run.
   if (result.lifecycle) console.log(`${result.lifecycle.specs} specs: ${result.lifecycle.approved} approved, ${result.lifecycle.delivered} delivered`);
+  if (result.derivedIds?.length) {
+    console.log(`Spec IDs from the folder (specRegistry.idFrom "path"): ${result.derivedIds.length}`);
+    for (const item of result.derivedIds) console.log(`  ${item.specId} ← ${item.path}`);
+  }
   if (result.differences?.length) {
     // After --write the registry already matches; listing the pre-write diff
     // under "Differences" read as though the drift were still outstanding.
@@ -1062,6 +1066,8 @@ export function runSpecs(projectDir, config, flags = {}) {
       legacyForms: projection.legacyForms,
       unrecordedCompletions: unrecordedCompletions(projection.registry),
       lifecycle: lifecycleSummary(projection.registry),
+      // docguard.spec-ids-from-path#FR-006: each ID the registry takes from a folder, so it is seen before it is relied on.
+      derivedIds: projection.registry.specs.filter(spec => spec.idSource === 'path').map(spec => ({ specId: spec.specId, path: spec.path })),
     };
     if (flags.format === 'json') console.log(JSON.stringify(result, null, 2));
     else printResult(result);

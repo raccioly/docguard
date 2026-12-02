@@ -176,6 +176,7 @@
       "required": ["specId", "path", "reviewed", "intent", "observed"],
       "properties": {
         "specId": { "$ref": "#/definitions/specId" },
+        "idSource": { "enum": ["path"], "description": "Present only when the ID was derived from the spec's folder (specRegistry.idFrom path, specs/113-spec-ids-from-path). The recorded ID is kept while the path is unchanged." },
         "path": { "type": "string", "minLength": 1 },
         "reviewed": { "$ref": "#/definitions/reviewed" },
         "intent": {

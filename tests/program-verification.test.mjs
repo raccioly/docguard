@@ -185,6 +185,15 @@ describe('documentation each spec requires', () => {
     ['docs/reference/findings.md', ['SPC009', 'SPR013']],
     ['CHANGELOG.md', ['docguard.agent-approvals', 'SPC009', 'SPR013', 'specs.approvers', 'Exit codes: unchanged. A project that sets nothing', 'SPR003']],
   ]));
+  // @req docguard.spec-ids-from-path#FR-008
+  it('113: specRegistry.idFrom and idPrefix, idSource and SPR014, in the schemas, docs and CHANGELOG', () => describes([
+    ['schemas/docguard-config.schema.json', ['"specRegistry"', '"idFrom"', '"idPrefix"']],
+    ['schemas/docguard-specs.schema.json', ['"idSource"']],
+    ['docs/configuration.md', ['`specRegistry.idFrom`', 'synth.billing.001-export', 'SPR014']],
+    ['docs-canonical/DATA-MODEL.md', ['`specs[].idSource`']],
+    ['docs/reference/findings.md', ['SPR014']],
+    ['CHANGELOG.md', ['docguard.spec-ids-from-path', 'specRegistry.idFrom', 'SPR014', 'Exit codes: unchanged. A project that does not set `specRegistry.idFrom`']],
+  ]));
   // @req docguard.spec-roots#FR-008
   it('112: specKit.specRoots and newSpecRoot, SPK017 and SPK018, in the schema, docs, extension and CHANGELOG', () => describes([
     ['schemas/docguard-config.schema.json', ['"specRoots"', '"newSpecRoot"']],
@@ -301,6 +310,9 @@ describe('one-time measurements, recorded', () => {
   // @req docguard.agent-approvals#SC-002
   // @req docguard.agent-approvals#SC-003
   it('111: the suite, the A/B and the release-gate rehearsal', () => recorded('111-agent-approvals', ['SC-001', 'SC-002', 'SC-003']));
+  // @req docguard.spec-ids-from-path#SC-001
+  // @req docguard.spec-ids-from-path#SC-002
+  it('113: the suite and the A/B', () => recorded('113-spec-ids-from-path', ['SC-001', 'SC-002']));
   // @req docguard.spec-roots#SC-001
   // @req docguard.spec-roots#SC-002
   it('112: the suite and the A/B', () => recorded('112-spec-roots', ['SC-001', 'SC-002']));

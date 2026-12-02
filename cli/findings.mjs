@@ -989,6 +989,12 @@ export const CODES = {
     help: 'A spec\'s approval, or its latest completion, is recorded as a kind of approver (person or agent) that `specs.approvers` in `.docguard.json` does not accept for that step; or `specs.approvers` itself is invalid. A record without `approvedBy` reads as a person. This happens when the registry is edited by hand, or when the policy is narrowed after agents approved under a wider one. Have an accepted approver record the step again, or confirm the earlier record still stands. It never gates (specs/111-agent-approvals).',
     suppress: null,
   },
+  SPR014: {
+    validator: 'specRegistry',
+    title: 'Spec ID rule invalid',
+    help: '`specRegistry.idFrom` must be "declared" (the default: every spec declares its own `**Spec ID**`) or "path" (a spec without one gets an ID from its folder), and `specRegistry.idPrefix` must be up to 64 lowercase letters, digits, dots, underscores or hyphens (specs/113-spec-ids-from-path). Until it is fixed, only declared IDs count. It never gates.',
+    suppress: null,
+  },
   SPR009: {
     validator: 'specRegistry',
     title: 'Asset path covers no file',

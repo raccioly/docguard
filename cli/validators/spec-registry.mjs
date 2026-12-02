@@ -1,4 +1,5 @@
 import { mkFinding, resultFromFindings } from '../findings.mjs';
+import { specIdRule } from '../scanners/spec-ids.mjs';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { assetPathCovers, projectSpecRegistry, SPEC_REGISTRY_PATH, unrecordedCompletions } from '../scanners/spec-registry.mjs';
@@ -137,6 +138,14 @@ export function validateSpecRegistry(projectDir, config = {}) {
   // SPR013 (docguard.agent-approvals#FR-005): a recorded approver the policy does not accept for its step,
   // for example a hand-edited registry, or a policy narrowed after agents approved. A warning: the record is
   // still what happened, so it is reviewed, never gated. A malformed policy is reported once, at the config.
+  // SPR014 (docguard.spec-ids-from-path#FR-001): an invalid ID rule falls back to declared IDs only, so it is reported.
+  for (const problem of specIdRule(config).problems) {
+    findings.push(mkFinding({
+      code: 'SPR014', validator: 'specRegistry', severity: 'warn', confidence: 'high', disposition: 'act',
+      message: `${problem}; specs without a **Spec ID** line get no ID until it is fixed`, location: '.docguard.json',
+      suggestion: { kind: 'fix', text: 'Set specRegistry.idFrom to "declared" or "path" and specRegistry.idPrefix to lowercase text such as "billing.", or remove them.' },
+    }));
+  }
   const approvers = approverPolicy(config);
   if (approvers.problem) {
     findings.push(mkFinding({
