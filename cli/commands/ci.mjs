@@ -19,7 +19,9 @@ import { runScoreInternal } from './score.mjs';
 import { appendHistory } from '../writers/history.mjs';
 import { getHeadInfo, isGitRepo } from '../shared-git.mjs';
 import { buildReadinessAssessment } from '../assessment.mjs';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { BASELINE_FILE } from '../writers/baseline.mjs';
 
 const CLI_VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf-8')).version;
 
@@ -136,6 +138,8 @@ export function runCI(projectDir, config, flags) {
       status,
       exitCode,
       outcome,
+      // docguard.lifecycle-visibility#FR-006: every cause that blocks, beside `outcome`.
+      blockedBy: assessment.blockedBy,
       assessment,
       timestamp: new Date().toISOString(),
     };
@@ -170,6 +174,10 @@ export function runCI(projectDir, config, flags) {
     const readinessColor = assessment.status === 'READY' ? c.green : assessment.status === 'ATTENTION' ? c.yellow : c.red;
     console.log(`  ${c.bold}Readiness:${c.reset}  ${readinessColor}${c.bold}${assessment.status}${c.reset}`);
     console.log(`  ${c.dim}${assessment.summary}${c.reset}`);
+    // docguard.lifecycle-visibility#FR-005: warnings that pass without a gate are named with the two ratchet steps.
+    if (assessment.advisoryFindings > 0 && !failOnWarning && !existsSync(resolve(projectDir, BASELINE_FILE))) {
+      console.log(`  ${c.yellow}To make warnings gate:${c.reset} ${c.dim}run \`docguard guard --update-baseline\` and commit ${BASELINE_FILE}, then run \`docguard ci --fail-on-warning\`: existing warnings stay accepted and a new one fails. Exit 2 means warnings, not gated.${c.reset}`);
+    }
 
     console.log('');
   }

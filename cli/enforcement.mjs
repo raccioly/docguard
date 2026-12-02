@@ -463,3 +463,18 @@ export function guardExitDecision(data, { uninitialised = false, failOnInconclus
   if ((data?.effectiveWarnings || 0) > 0) return { exitCode: 2, outcome: 'warnings' };
   return { exitCode: 0, outcome: 'pass' };
 }
+
+/**
+ * Every cause that blocks this guard run, in a fixed order: `errors`, `unexamined` (strict: an applicable
+ * validator examined nothing), `undecided` (`--fail-on-inconclusive` or `requiredChecks`). Empty when the run
+ * passes or only warns. `outcome` names the first; this lists them all (docguard.lifecycle-visibility#FR-006).
+ * @implements docguard.lifecycle-visibility#FR-006
+ */
+export function guardBlockedBy(data, { failOnInconclusive = false } = {}) {
+  const out = [];
+  if ((data?.effectiveErrors || 0) > 0) out.push('errors');
+  if (strictBlocks(data)) out.push('unexamined');
+  const undecided = (data?.validators || []).some(v => v.verdict === 'inconclusive' || v.verdict === 'blocked');
+  if ((failOnInconclusive && undecided) || (data?.requiredChecks?.undecided || []).length > 0) out.push('undecided');
+  return out;
+}

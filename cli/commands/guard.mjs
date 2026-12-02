@@ -7,7 +7,7 @@ import { describeCheckCoverage, summarizeCheckCoverage, deriveVerdict, summarize
 import { openObservations, closeObservations } from '../observations.mjs';
 import { requiredCheckStatus } from '../required-checks.mjs';
 import { listValidatorMarkers } from '../validator-markers.mjs';
-import { resolveEnforcement, buildStrictReport, adoptLines, couldNotReadLines, strictSummaryLines, strictFindingContext, modeLine, guardExitDecision } from '../enforcement.mjs';
+import { resolveEnforcement, buildStrictReport, adoptLines, couldNotReadLines, strictSummaryLines, strictFindingContext, modeLine, guardExitDecision, guardBlockedBy } from '../enforcement.mjs';
 import { applyDocRoles } from '../shared-doc-roles.mjs';
 /**
  * @implements docguard.evidence-scoped-verification#FR-010 {scope=file}
@@ -1142,6 +1142,8 @@ export function runGuard(projectDir, config, flags) {
   const decision = guardExitDecision(data, { uninitialised, failOnInconclusive: Boolean(flags.failOnInconclusive) });
   data.exitCode = decision.exitCode;
   data.outcome = decision.outcome;
+  // docguard.lifecycle-visibility#FR-006: `outcome` keeps its values; this says every cause that blocks.
+  data.blockedBy = guardBlockedBy(data, { failOnInconclusive: Boolean(flags.failOnInconclusive) });
   const exitFor = () => decision.exitCode;
 
   // ── SARIF output (2.1.0) ──

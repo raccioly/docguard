@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Lifecycle visibility and the warning gate (spec 110, `docguard.lifecycle-visibility`, issue 636).** New **SPR012** (warn, disposition `act`, never gates): a spec whose `**Status**:` line says Complete, Delivered, Done or Implemented, or whose tasks are all checked, while `.docguard-specs.json` still records `draft` or `planned`; it names the approve and complete commands. `specs --check` ends with a lifecycle summary ("43 specs: 0 approved, 0 delivered"). New read-only `specs approve --all --plan` (the delivery each draft or planned spec's evidence supports, with its command) and `specs complete --all --plan` (every approved open spec, READY or its SPC blockers, one guard run). `ci` names both ratchet steps (`guard --update-baseline`, then `ci --fail-on-warning`) when warnings pass ungated. `guard` and `ci` JSON carry `blockedBy`, every cause that blocks (`errors`, `unexamined`, `undecided`, `warnings`, `threshold`, `unknown`); `outcome` keeps its values. `init --with ci` writes a new workflow with `--fail-on-warning` and a baseline of today's findings; an existing workflow, and `upgrade`, are unchanged.
+
+Exit codes: unchanged. SPR012 is a new warning: a project with a spec that says done while its registry entry is draft or planned gets one per spec (exit 2 under standard; no change under strict, where warnings do not gate).
+
 ### Changed
 
 - **GitHub Actions pins bumped (Dependabot group, each SHA checked against its official tag).** `sigstore/cosign-installer` 4.1.2 to 4.1.4 (Cosign 3.1.5), `google/osv-scanner-action` reusable workflows 2.7.0 to 2.7.1, and `raccioly/websec-validator` 0.22.3 to 0.25.0 (the action inputs are unchanged). The release-readiness test pins the new cosign-installer SHA.

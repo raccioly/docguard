@@ -7,6 +7,7 @@ import { isShallowRepository, strandedRevisions } from '../scanners/revision-anc
 import { staleCompletions, describeFiles, STALE_COMMAND } from '../scanners/stale-completions.mjs';
 import { gitMetadataStatus, listTrackedFiles } from '../shared-git.mjs';
 import { contractFields } from '../shared-result-contract.mjs';
+import { parseLifecycleStatus } from '../scanners/lifecycle-status.mjs';
 import { explainPaddedEmpty } from '../shared-project-evidence.mjs';
 
 /**
@@ -29,6 +30,7 @@ export function applies(projectDir, config = {}, projection = projectSpecRegistr
  * @implements docguard.completion-one-commit#FR-011
  * @implements docguard.completion-upkeep#FR-001
  * @implements docguard.completion-upkeep#FR-003
+ * @implements docguard.lifecycle-visibility#FR-001
  */
 export function validateSpecRegistry(projectDir, config = {}) {
   const projection = projectSpecRegistry(projectDir, config);
@@ -99,6 +101,35 @@ export function validateSpecRegistry(projectDir, config = {}) {
       suggestion: {
         kind: 'review',
         text: `Annotate the implementing code, e.g. \`// @implements ${firstReq}\` (or \`# @implements …\` in Python/YAML), then run \`docguard specs --write\`. If nothing is implemented yet, uncheck the tasks.`,
+      },
+    }));
+  }
+  // SPR012 (docguard.lifecycle-visibility#FR-001): the spec says it is done (a completion status, or every
+  // task checked) while the registry still records it as a draft or as planned. Two sources of truth disagree,
+  // so the finding names the two commands that record the truth. A warning: it never gates.
+  for (const spec of projection.registry.specs) {
+    const lifecycle = spec.reviewed?.lifecycle || {};
+    if (lifecycle.context && lifecycle.context !== 'current') continue;
+    if (lifecycle.approval !== 'draft' && lifecycle.delivery !== 'planned') continue;
+    const tasks = spec.observed?.taskCompletion || {};
+    let status = null;
+    try { status = parseLifecycleStatus(readFileSync(resolve(projectDir, spec.path), 'utf8')); } catch { status = null; }
+    const saysDone = status && DONE_STATUSES.has(status.trim().toLowerCase());
+    const allChecked = (tasks.total || 0) > 0 && tasks.checked === tasks.total;
+    if (!saysDone && !allChecked) continue;
+    const evidence = saysDone ? `its status line says ${status.trim()}` : `all ${tasks.total} task(s) are checked`;
+    findings.push(mkFinding({
+      code: 'SPR012',
+      validator: 'specRegistry',
+      severity: 'warn',
+      confidence: 'high',
+      disposition: 'act',
+      message: `${spec.specId}: ${evidence}, but ${SPEC_REGISTRY_PATH} records approval ${lifecycle.approval} and delivery ${lifecycle.delivery}`,
+      location: spec.path,
+      suggestion: {
+        kind: 'fix',
+        text: `Record what is true: \`docguard specs approve --id ${spec.specId} --delivery implemented --write\`, then \`docguard specs complete --id ${spec.specId} --since <ref> --reason "<what was reviewed>" --write\`. If the spec is not done, correct its status line or its tasks. \`docguard specs approve --all --plan\` lists every spec in this state.`,
+        command: `docguard specs approve --id ${spec.specId} --delivery implemented --write`,
       },
     }));
   }
@@ -275,6 +306,9 @@ export function validateSpecRegistry(projectDir, config = {}) {
   };
   return partial ? { ...result, applicability: { status: 'partial', reason: partial } } : result;
 }
+
+/** Status words that say a spec's work is done (docguard.lifecycle-visibility#FR-001). */
+const DONE_STATUSES = new Set(['complete', 'completed', 'delivered', 'done', 'implemented']);
 
 /** Outside git: a file exists, or a directory holds at least one file. */
 function hasFileOnDisk(abs, isDir) {
