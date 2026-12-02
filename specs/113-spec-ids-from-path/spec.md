@@ -60,5 +60,5 @@
 
 ## Verification Notes
 
-- **SC-001**: recorded on the final commit.
-- **SC-002**: recorded after the A/B.
+- **SC-001**: The full suite passed by exit code on 2026-12-02: 6070 tests, 6069 passed, 0 failed, 1 skipped. `tests/spec-ids-from-path.test.mjs` has 6 tests; 5 failed on the base code (the sixth is the 0.51.0 control).
+- **SC-002**: A hermetic A/B against v0.51.0 over DocGuard and 26 local projects: no exit code or outcome changed. The only finding changes are spec 110's SPR012 (1, 6 and 20 on three projects), which is already on main; nothing comes from this spec, and no registry changed.
