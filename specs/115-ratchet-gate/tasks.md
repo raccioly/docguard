@@ -17,5 +17,5 @@
 ## Phase 3: Verification
 
 - [x] T006 FR-008: docs, glossary, schemas, CHANGELOG.
-- [ ] T007 Full suite, hermetic A/B against v0.51.0.
+- [x] T007 Full suite, hermetic A/B against v0.51.0.
 - [ ] T008 Scrub check, pull request, CI.

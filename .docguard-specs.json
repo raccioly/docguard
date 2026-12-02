@@ -16963,7 +16963,7 @@
         "artifacts": [
           {
             "path": "specs/115-ratchet-gate/spec.md",
-            "digest": "sha256:828542de781b9fb10a6a08bc8b1998b3201b9e522708c26aaef7faf4a844bf26"
+            "digest": "sha256:fa5cb79cf4efe185cfcf3628deea72868ddfe680d17a0f65348fe4d38e645c5b"
           },
           {
             "path": "specs/115-ratchet-gate/plan.md",
@@ -16971,11 +16971,11 @@
           },
           {
             "path": "specs/115-ratchet-gate/tasks.md",
-            "digest": "sha256:824987cab520e50f2ea199805cd9b41ad5f72ee3820105921b1cf28dbee37c49"
+            "digest": "sha256:48574d685d9245dccebe29fa206d80a5c7c396fa789147ec6be7efd42c526b47"
           }
         ],
         "taskCompletion": {
-          "checked": 6,
+          "checked": 7,
           "total": 8
         },
         "implementationEvidence": [
