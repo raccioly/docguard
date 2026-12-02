@@ -239,7 +239,7 @@ describe('every release is published to the official MCP registry (FR-007)', () 
   it('pins the publisher and cosign, never releases/latest', () => {
     const text = job();
     assert.match(text, /MCP_PUBLISHER_VERSION: v1\.8\.9/);
-    assert.match(text, /sigstore\/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4\.1\.2/);
+    assert.match(text, /sigstore\/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4\.1\.4/);
     assert.doesNotMatch(wf, /releases\/latest/);
     assert.match(text, /releases\/download\/\$\{MCP_PUBLISHER_VERSION\}/);
   });
