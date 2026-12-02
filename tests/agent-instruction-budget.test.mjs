@@ -175,7 +175,7 @@ describe('SPK012 — spec number collisions', () => {
       'specs/20260319-143022-d/spec.md': '# D\n',
       'specs/20260319-150000-e/spec.md': '# E\n',
     });
-    assert.deepEqual(detectSpecNumberCollisions(dir), [{ number: '016', dirs: ['016-a', '016-b'] }]);
+    assert.deepEqual(detectSpecNumberCollisions(dir), [{ number: '016', dirs: ['016-a', '016-b'], paths: ['specs/016-a', 'specs/016-b'] }]);
     const spk = validateSpecKitIntegration(dir, {}).findings.filter(f => f.code === 'SPK012');
     assert.equal(spk.length, 1);
     assert.match(spk[0].message, /specs\/016-a, specs\/016-b/);

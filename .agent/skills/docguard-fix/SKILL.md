@@ -251,7 +251,7 @@ statement template or remove an evidence declaration merely to make guard pass.
 If `.specify/` directory exists:
 - Check `constitution.md` for project principles before generating docs
 - Align documentation language with constitutional requirements
-- If `specs/*/spec.md` exists, cross-reference requirements with TEST-SPEC.md
+- If a spec exists (`specs/*/spec.md`, or under each folder `specKit.specRoots` lists in `.docguard.json`), cross-reference requirements with TEST-SPEC.md
 
 ## When DocGuard says it is old
 

@@ -23,6 +23,7 @@
  * @implements docguard.decision-records#FR-007
  * @implements docguard.document-languages#FR-013
  */
+import { specRoots } from '../shared-spec-roots.mjs';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, relative, resolve } from 'node:path';
 import { mkFinding, resultFromFindings } from '../findings.mjs';
@@ -197,9 +198,11 @@ function adrFiles(projectDir, config) {
 }
 
 /** Unanswered questions in Spec Kit clarifications and `*questions.md` files. */
-function unansweredQuestions(projectDir, labels = null) {
+function unansweredQuestions(projectDir, labels = null, config = {}) {
   const out = [];
-  const specs = resolve(projectDir, 'specs');
+  // docguard.spec-roots#FR-004: clarifications in every spec root (top-level specs/ by default).
+  const roots = specRoots(projectDir, config, 'legacy');
+  for (const { rel: rootRel, abs: specs } of roots) {
   if (existsSync(specs)) {
     let dirs = [];
     try { dirs = readdirSync(specs, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name); } catch { /* none */ }
@@ -223,15 +226,19 @@ function unansweredQuestions(projectDir, labels = null) {
         let full = q[1];
         for (let j = i + 1; j < lines.length && /^\s+\S/.test(lines[j]) && !/^\s*[-*]\s/.test(lines[j]); j++) full += ` ${lines[j].trim()}`;
         const a = full.match(/(?:→|->)\s*A(?:\s*\([^)]*\))?\s*:\s*(.*)$/);
-        if (!a || !a[1].trim()) out.push({ file: `specs/${d}/spec.md`, line: i + 1, text: full.replace(/(?:→|->)\s*A\b.*$/, '').trim() });
+        if (!a || !a[1].trim()) out.push({ file: `${rootRel}/${d}/spec.md`, line: i + 1, text: full.replace(/(?:→|->)\s*A\b.*$/, '').trim() });
       });
     }
   }
-  for (const root of ['aidlc', 'aidlc-docs', 'docs', 'specs']) {
+  }
+  // A spec root nested under docs/ is walked once.
+  const walked = new Set();
+  for (const root of ['aidlc', 'aidlc-docs', 'docs', ...roots.map(r => r.rel)]) {
     const abs = resolve(projectDir, root);
     if (!existsSync(abs)) continue;
     walkFiles(abs, full => {
-      if (!/questions\.md$/i.test(full)) return;
+      if (!/questions\.md$/i.test(full) || walked.has(full)) return;
+      walked.add(full);
       let text;
       try { text = readFileSync(full, 'utf-8'); } catch { return; }
       const lines = prose(text);
@@ -258,7 +265,7 @@ function gather(projectDir, config) {
     records.push(...parsed.records);
     index.push(...parsed.index);
   }
-  return { records, index, questions: unansweredQuestions(projectDir, labels) };
+  return { records, index, questions: unansweredQuestions(projectDir, labels, config) };
 }
 
 const describeSubject = ({ records, index, questions }) => `${records.length} decision record(s), ${index.length} index row(s) and ${questions.length} unanswered question(s)`;

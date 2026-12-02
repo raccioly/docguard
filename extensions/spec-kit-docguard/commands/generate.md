@@ -35,7 +35,7 @@ place. Every `docguard …` command below means one of the two.
 
 ```bash
 docguard generate --spec src/billing            # preview the candidates
-docguard generate --spec src/billing --write    # create specs/NNN-as-built-src-billing/spec.md
+docguard generate --spec src/billing --write    # create specs/NNN-as-built-src-billing/spec.md (or under specKit.newSpecRoot)
 ```
 
 - DocGuard proposes one `FR-NNN` candidate per fact it can establish without an LLM: routes,

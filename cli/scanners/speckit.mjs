@@ -22,6 +22,7 @@
  * Zero NPM runtime dependencies — pure Node.js built-ins only.
  */
 
+import { MAX_ROOTS, newSpecRoot, specRootConfig, specRoots, truncatedSpecRootPatterns, unmatchedSpecRootPatterns } from '../shared-spec-roots.mjs';
 import { existsSync, readFileSync, readdirSync, statSync, copyFileSync, writeFileSync } from 'node:fs';
 import { resolve, join, relative, dirname, basename, extname } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -81,7 +82,7 @@ function safeWrite(filePath, content) {
  * Scan a specs directory for feature spec folders.
  * Returns array of { name, hasSpec, hasPlan, hasTasks, specPath, planPath, tasksPath }.
  */
-function scanSpecsDir(specsDir) {
+function scanSpecsDir(specsDir, rootRel = 'specs', configured = false) {
   const specs = [];
   if (!existsSync(specsDir)) return specs;
 
@@ -100,6 +101,11 @@ function scanSpecsDir(specsDir) {
       if (existsSync(specFile) || existsSync(planFile) || existsSync(tasksFile)) {
         specs.push({
           name: feature,
+          // docguard.spec-roots#FR-004: the feature folder's full path; `display` is what messages name
+          // (0.51.0 named every feature `specs/<name>`, so without the key that text is unchanged).
+          root: rootRel,
+          dir: `${rootRel}/${feature}`,
+          display: configured ? `${rootRel}/${feature}` : `specs/${feature}`,
           hasSpec: existsSync(specFile),
           hasPlan: existsSync(planFile),
           hasTasks: existsSync(tasksFile),
@@ -136,7 +142,7 @@ export function findConstitution(projectDir) {
  *
  * @returns {{ detected, specifyDir, specs[], constitution, constitutionPath, memory, source }}
  */
-export function detectSpecKit(projectDir) {
+export function detectSpecKit(projectDir, config = {}) {
   const result = {
     detected: false,
     specifyDir: false,
@@ -154,11 +160,6 @@ export function detectSpecKit(projectDir) {
     result.specifyDir = true;
     result.source = 'specify';
 
-    // Specs under .specify/specs/ (v3 standard path)
-    const v3Specs = scanSpecsDir(resolve(specifyDir, 'specs'));
-    if (v3Specs.length > 0) {
-      result.specs.push(...v3Specs);
-    }
 
     // Constitution at .specify/memory/constitution.md (v3 standard)
     const v3Constitution = resolve(specifyDir, 'memory', 'constitution.md');
@@ -174,14 +175,16 @@ export function detectSpecKit(projectDir) {
     }
   }
 
-  // ── 2. Legacy paths (fallback for pre-v3 or manual setups) ──
-  // Only check legacy if not already detected via .specify/
-  if (result.specs.length === 0) {
-    const legacySpecs = scanSpecsDir(resolve(projectDir, 'specs'));
-    if (legacySpecs.length > 0) {
+  // ── 2. Spec folders (docguard.spec-roots#FR-004) ──
+  // Without specKit.specRoots: `.specify/specs` when it holds a feature, otherwise
+  // `specs` (the 0.51.0 rule); with it, every configured root.
+  const rootConfig = specRootConfig(config);
+  for (const root of specRoots(projectDir, config, 'discovery')) {
+    const found = scanSpecsDir(root.abs, root.rel, rootConfig.configured);
+    if (found.length > 0) {
       result.detected = true;
       result.source = result.source || 'legacy';
-      result.specs.push(...legacySpecs);
+      result.specs.push(...found);
     }
   }
 
@@ -671,7 +674,7 @@ const SPECKIT_CDD_MAP = {
 export function generateFromSpecKit(projectDir, config, flags) {
   const results = { generated: [], skipped: [], errors: [] };
 
-  const speckit = detectSpecKit(projectDir);
+  const speckit = detectSpecKit(projectDir, config);
   if (!speckit.detected) {
     results.errors.push('No Spec Kit artifacts detected. Run `specify init` to initialize, or install via: uv tool install specify-cli --from git+https://github.com/github/spec-kit.git');
     return results;
@@ -787,7 +790,49 @@ export function validateSpecKitIntegration(projectDir, config) {
   const labels = labelContext(config);
   const notSupported = [];
 
-  const speckit = detectSpecKit(projectDir);
+  const speckit = detectSpecKit(projectDir, config);
+
+  // SPK017 and SPK018 (docguard.spec-roots#FR-007): an invalid specKit.specRoots or newSpecRoot falls back to the
+  // default rule, so it is reported rather than ignored; a pattern that matches no folder is a likely typo.
+  const rootConfig = specRootConfig(config);
+  if (config?.specKit?.specRoots !== undefined || config?.specKit?.newSpecRoot !== undefined) {
+    total++;
+    const before = findings.length;
+    for (const problem of rootConfig.problems) {
+      findings.push(mkFinding({
+        code: 'SPK017', validator: 'specKit', severity: 'warn', confidence: 'high', disposition: 'act',
+        message: `${problem}; Spec-Kit, the registry, traceability and the spec-first gate use the default spec roots until it is fixed`,
+        location: '.docguard.json',
+        suggestion: { kind: 'fix', text: 'Fix the key in .docguard.json, or remove it to use the default roots (specs and .specify/specs).' },
+      }));
+    }
+    for (const pattern of unmatchedSpecRootPatterns(projectDir, config)) {
+      findings.push(mkFinding({
+        code: 'SPK018', validator: 'specKit', severity: 'warn', confidence: 'high', disposition: 'act',
+        message: `specKit.specRoots pattern ${JSON.stringify(pattern)} matches no folder`,
+        location: '.docguard.json',
+        suggestion: { kind: 'fix', text: 'Correct the pattern (paths are relative to the project root; * stands for one folder name) or remove it.' },
+      }));
+    }
+    for (const pattern of truncatedSpecRootPatterns(projectDir, config)) {
+      findings.push(mkFinding({
+        code: 'SPK017', validator: 'specKit', severity: 'warn', confidence: 'high', disposition: 'act',
+        message: `specKit.specRoots pattern ${JSON.stringify(pattern)} matched more than ${MAX_ROOTS} folders; only the first ${MAX_ROOTS} in sorted order are read, so specs in the rest are not checked`,
+        location: '.docguard.json',
+        suggestion: { kind: 'fix', text: 'Narrow the pattern (name more of the path instead of *), or split the repository into fewer spec roots.' },
+      }));
+    }
+    const newRoot = newSpecRoot(projectDir, config);
+    if (newRoot.problem && !rootConfig.problems.length) {
+      findings.push(mkFinding({
+        code: 'SPK017', validator: 'specKit', severity: 'warn', confidence: 'high', disposition: 'act',
+        message: `${newRoot.problem}; \`generate --spec\` refuses to write until it is`,
+        location: '.docguard.json',
+        suggestion: { kind: 'fix', text: 'Set specKit.newSpecRoot to one of the folders specKit.specRoots matches.' },
+      }));
+    }
+    if (findings.length === before) passed++;
+  }
 
   // If no Spec Kit detected, suggest it
   if (!speckit.detected) {
@@ -835,7 +880,7 @@ export function validateSpecKitIntegration(projectDir, config) {
               code: 'SPK003',
               validator: 'specKit',
               severity: 'warn',
-              message: `specs/${spec.name}/spec.md: ${issue}`,
+              message: `${spec.display}/spec.md: ${issue}`,
               location: loc,
               suggestion: { kind: 'fix', text: 'Bring the spec up to the spec-kit spec-template.md shape (sections, FR-/SC- IDs)' },
             }));
@@ -846,7 +891,7 @@ export function validateSpecKitIntegration(projectDir, config) {
           code: 'SPK006',
           validator: 'specKit',
           severity: 'warn',
-          message: `specs/${spec.name}/spec.md: Could not read file`,
+          message: `${spec.display}/spec.md: Could not read file`,
           location: loc,
           suggestion: { kind: 'review', text: 'Check the file exists and is readable (permissions/encoding)' },
         }));
@@ -868,7 +913,7 @@ export function validateSpecKitIntegration(projectDir, config) {
               code: 'SPK004',
               validator: 'specKit',
               severity: 'warn',
-              message: `specs/${spec.name}/plan.md: ${issue}`,
+              message: `${spec.display}/plan.md: ${issue}`,
               location: loc,
               suggestion: { kind: 'fix', text: 'Add the missing section per spec-kit plan-template.md' },
             }));
@@ -879,7 +924,7 @@ export function validateSpecKitIntegration(projectDir, config) {
           code: 'SPK006',
           validator: 'specKit',
           severity: 'warn',
-          message: `specs/${spec.name}/plan.md: Could not read file`,
+          message: `${spec.display}/plan.md: Could not read file`,
           location: loc,
           suggestion: { kind: 'review', text: 'Check the file exists and is readable (permissions/encoding)' },
         }));
@@ -901,7 +946,7 @@ export function validateSpecKitIntegration(projectDir, config) {
               code: 'SPK005',
               validator: 'specKit',
               severity: 'warn',
-              message: `specs/${spec.name}/tasks.md: ${issue}`,
+              message: `${spec.display}/tasks.md: ${issue}`,
               location: loc,
               suggestion: { kind: 'fix', text: 'Add a phased breakdown with T-IDs per spec-kit tasks-template.md' },
             }));
@@ -912,7 +957,7 @@ export function validateSpecKitIntegration(projectDir, config) {
           code: 'SPK006',
           validator: 'specKit',
           severity: 'warn',
-          message: `specs/${spec.name}/tasks.md: Could not read file`,
+          message: `${spec.display}/tasks.md: Could not read file`,
           location: loc,
           suggestion: { kind: 'review', text: 'Check the file exists and is readable (permissions/encoding)' },
         }));
@@ -940,7 +985,7 @@ export function validateSpecKitIntegration(projectDir, config) {
         validator: 'specKit',
         severity: 'warn',
         confidence: 'low',
-        message: `specs/${r.spec.name}/tasks.md: ${label} with no implementation evidence — "${text}" (checked: ${ph.tiers.join(', ')})`,
+        message: `${r.spec.display}/tasks.md: ${label} with no implementation evidence — "${text}" (checked: ${ph.tiers.join(', ')})`,
         location: `${r.relPath}:${ph.line}`,
         suggestion: { kind: 'review', text: 'Uncheck the task or land the implementation it claims — a checked task with no artifact is memory corruption for agents' },
       }));
@@ -976,7 +1021,7 @@ export function validateSpecKitIntegration(projectDir, config) {
           // reader's call. (calibrated-finding-channels#FR-021)
           confidence: 'high',
           disposition: 'escalate',
-          message: `specs/${r.spec.name}/tasks.md: ${label} names ${u.paths.length === 1 ? 'a file' : 'files'} this feature never changed — ${paths} — "${text}"`,
+          message: `${r.spec.display}/tasks.md: ${label} names ${u.paths.length === 1 ? 'a file' : 'files'} this feature never changed — ${paths} — "${text}"`,
           location: `${r.relPath}:${u.line}`,
           suggestion: { kind: 'review', text: 'Do the work, correct the task text if it landed elsewhere, or uncheck the task — an existing file is not evidence that this task touched it' },
         }));
@@ -1091,21 +1136,21 @@ export function validateSpecKitIntegration(projectDir, config) {
 
   // ── Check: spec numbers are unique (docguard.agent-instruction-budget#FR-005) ──
   // Parallel agents each pick "the next number" from their own checkout.
-  const collisions = detectSpecNumberCollisions(projectDir);
+  const collisions = detectSpecNumberCollisions(projectDir, config);
   if (speckit.specs.length > 0) {
     total++;
     if (collisions.length === 0) passed++;
   }
-  for (const { number, dirs } of collisions) {
+  for (const { number, dirs, paths } of collisions) {
     findings.push(mkFinding({
       code: 'SPK012',
       validator: 'specKit',
       severity: 'warn',
       confidence: 'high',
       disposition: 'act',
-      message: `Spec number ${number} is used by ${dirs.length} feature directories: ${dirs.map(d => `specs/${d}`).join(', ')} — "spec ${number}" is now ambiguous`,
-      location: `specs/${dirs[1]}`,
-      suggestion: { kind: 'fix', text: `Renumber the later feature to the next free number (git mv specs/${dirs[1]} …) and update references to it` },
+      message: `Spec number ${number} is used by ${dirs.length} feature directories: ${paths.join(', ')} — "spec ${number}" is now ambiguous`,
+      location: paths[1],
+      suggestion: { kind: 'fix', text: `Renumber the later feature to the next free number (git mv ${paths[1]} …) and update references to it` },
     }));
   }
 
@@ -1126,24 +1171,29 @@ export function validateSpecKitIntegration(projectDir, config) {
  * @implements docguard.agent-instruction-budget#FR-005
  * @returns {{ number: string, dirs: string[] }[]}
  */
-export function detectSpecNumberCollisions(projectDir) {
-  const specsDir = resolve(projectDir, 'specs');
-  if (!existsSync(specsDir)) return [];
-  const byNumber = new Map();
-  let entries = [];
-  try { entries = readdirSync(specsDir, { withFileTypes: true }); } catch { return []; }
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-    const m = entry.name.match(/^(\d{1,4})-(?!\d{6}-)/);
-    if (!m || /^\d{8}-\d{6}-/.test(entry.name)) continue;
-    const key = String(Number(m[1]));
-    if (!byNumber.has(key)) byNumber.set(key, []);
-    byNumber.get(key).push(entry.name);
+export function detectSpecNumberCollisions(projectDir, config = {}) {
+  // docguard.spec-roots#FR-005: numbering restarts in every root, so numbers are compared within one root.
+  const collisions = [];
+  for (const root of specRoots(projectDir, config, 'legacy')) {
+    if (!existsSync(root.abs)) continue;
+    const byNumber = new Map();
+    let entries = [];
+    try { entries = readdirSync(root.abs, { withFileTypes: true }); } catch { continue; }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      const m = entry.name.match(/^(\d{1,4})-(?!\d{6}-)/);
+      if (!m || /^\d{8}-\d{6}-/.test(entry.name)) continue;
+      const key = String(Number(m[1]));
+      if (!byNumber.has(key)) byNumber.set(key, []);
+      byNumber.get(key).push(entry.name);
+    }
+    for (const [, dirs] of byNumber) {
+      if (dirs.length < 2) continue;
+      dirs.sort();
+      collisions.push({ number: dirs[0].split('-')[0], dirs, paths: dirs.map(d => `${root.rel}/${d}`) });
+    }
   }
-  return [...byNumber.entries()]
-    .filter(([, dirs]) => dirs.length > 1)
-    .map(([, dirs]) => ({ number: dirs[0].split('-')[0], dirs: dirs.sort() }))
-    .sort((a, b) => Number(a.number) - Number(b.number));
+  return collisions.sort((a, b) => Number(a.number) - Number(b.number) || a.paths[0].localeCompare(b.paths[0]));
 }
 
 // ──── Untouched-Claim Detection (SPK010/SPK011) ────

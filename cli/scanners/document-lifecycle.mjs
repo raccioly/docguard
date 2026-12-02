@@ -3,6 +3,7 @@
  * Signals identify review candidates; they never authorize deletion.
  */
 
+import { specRoots, underSpecRoot } from '../shared-spec-roots.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { gitMetadataStatus, runGit } from '../shared-git.mjs';
 import { dirname, resolve } from 'node:path';
@@ -86,6 +87,8 @@ export function scanDocumentLifecycle(projectDir, config = {}) {
   // spec 104 FR-014: the lifecycle label and the retired words of `docs.language`.
   const labels = labelContext(config);
   const verifiedLivingSpecs = readVerifiedLivingSpecPaths(projectDir);
+  // docguard.spec-roots#FR-004: spec folders under every configured root (top-level specs/ by default).
+  const roots = specRoots(projectDir, config);
   const markdown = inventory.files.filter(path => /\.md$/i.test(path));
   const candidates = [];
   const unreadable = [];
@@ -126,7 +129,7 @@ export function scanDocumentLifecycle(projectDir, config = {}) {
     // docguard.document-lifecycle#FR-002: a verified living spec is kept
     // current on purpose, so its artifacts saying "Complete" are not a
     // retirement question either (the completed-task rule below agrees).
-    const livingArtifact = path.startsWith('specs/') && verifiedLivingSpecs.has(`${dirname(path)}/spec.md`);
+    const livingArtifact = underSpecRoot(path, projectDir, config, roots) && verifiedLivingSpecs.has(`${dirname(path)}/spec.md`);
     if (normalizedStatus && COMPLETION_STATUSES.has(normalizedStatus) && !livingArtifact) {
       candidates.push({
         code: 'DLC002',
@@ -137,7 +140,7 @@ export function scanDocumentLifecycle(projectDir, config = {}) {
       });
       continue;
     }
-    if (path.startsWith('specs/') && /(?:^|\/)spec\.md$/i.test(path)) {
+    if (underSpecRoot(path, projectDir, config, roots) && /(?:^|\/)spec\.md$/i.test(path)) {
       const tasks = completedTaskSignal(projectDir, path, content, tracked);
       if (tasks && !verifiedLivingSpecs.has(path)) {
         candidates.push({

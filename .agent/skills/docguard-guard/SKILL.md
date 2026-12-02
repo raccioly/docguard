@@ -214,7 +214,7 @@ rewrite approved intent from current code automatically.
 DocGuard is a spec-kit extension. When this project has a `.specify/` directory:
 - Read `.specify/memory/constitution.md` for project principles that constrain documentation
 - Include Spec-Kit validator results in the triage
-- Cross-reference spec quality issues with `specs/*/spec.md` file paths
+- Cross-reference spec quality issues with the spec file paths the findings name (`specs/*/spec.md`, or the folders `specKit.specRoots` lists)
 - When specification issues found → suggest `/speckit.specify` or `/speckit.clarify`
 - When architecture gaps found → suggest `/speckit.plan`
 - When cross-artifact inconsistencies exceed 3 → suggest `/speckit.analyze`

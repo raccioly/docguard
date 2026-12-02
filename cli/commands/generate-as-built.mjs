@@ -14,6 +14,7 @@
  * @implements docguard.coverage-followups#FR-010
  */
 
+import { newSpecRoot } from '../shared-spec-roots.mjs';
 import { existsSync, rmdirSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { c } from '../shared.mjs';
@@ -46,12 +47,15 @@ export function runGenerateAsBuilt(projectDir, config, flags) {
   if (facts.length === 0) return fail(`No deterministic facts (routes, exports, environment variables, entities) found under ${area.rel}; nothing to anchor an as-built spec on.`);
 
   const slug = slugFor(area.rel);
-  const dirName = nextFeatureDir(projectDir, slug);
+  // docguard.spec-roots#FR-006: `specs/` unless specKit.newSpecRoot names one of the roots.
+  const target = newSpecRoot(projectDir, config);
+  if (target.problem) return fail(target.problem);
+  const dirName = nextFeatureDir(projectDir, slug, new Date(), target.rel);
   const specId = flags.id || defaultSpecId(config, projectDir, slug);
   if (!SPEC_ID_RE.test(specId)) return fail(`Invalid spec ID ${JSON.stringify(specId)} (lowercase letters, digits, dots, underscores, hyphens; 3-128 chars).`);
   const title = `As-built: ${area.rel}`;
   const content = renderAsBuiltSpec({ title, specId, areaRel: area.rel, facts, tests, dirName, date: new Date().toISOString().slice(0, 10), labels: labelContext(config) });
-  const specPath = `specs/${dirName}/spec.md`;
+  const specPath = `${target.rel}/${dirName}/spec.md`;
   // Which analyzer read the route and entity facts: a candidate the pattern
   // fallback could not see is missing, so the result says so
   // (docguard.python-extraction#FR-013).
