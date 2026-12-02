@@ -32,6 +32,7 @@ import { runGenerate } from './commands/generate.mjs';
 import { runHooks, runNudgeHook } from './commands/hooks.mjs';
 import { runBadge } from './commands/badge.mjs';
 import { runCI } from './commands/ci.mjs';
+import { runRatchet } from './commands/ratchet.mjs';
 import { runFix } from './commands/fix.mjs';
 import { runWatch } from './commands/watch.mjs';
 import { runDiagnose } from './commands/diagnose.mjs';
@@ -323,13 +324,29 @@ const COMMAND_HELP = {
   },
   ci: {
     summary: 'Pipeline gate: guard + score in one command (exit 1 on errors, threshold or --fail-on-warning).',
-    usage: 'docguard ci [--threshold <n>] [--fail-on-warning] [--fail-on-inconclusive]',
+    usage: 'docguard ci [--threshold <n>] [--fail-on-warning] [--fail-on-inconclusive] [--ratchet [file] [--base <ref> | --base-baseline <file>] [--exceptions <file>]]',
     flags: [
       ['--threshold <n>', 'Minimum score for CI pass'],
       ['--fail-on-warning', 'Fail CI on warnings'],
       ['--fail-on-inconclusive', 'Fail CI when any check could not decide (verdict inconclusive or blocked)'],
+      ['--ratchet [file]', 'Fail (exit 1) when the score, blocking findings or any validator\'s failures got worse than the ratchet file (default .docguard-ratchet.json); exit 2 when it cannot be compared'],
+      ['--base <ref>', 'With --ratchet: compare with the ratchet file as committed at <ref> (the previous commit on a push), and fail if the committed file was lowered'],
+      ['--base-baseline <file>', 'With --ratchet: compare with this ratchet file instead'],
+      ['--exceptions <file>', 'With --ratchet: accepted values with a reason (default .docguard-ratchet-exceptions.json when it exists)'],
     ],
-    examples: ['docguard ci'],
+    examples: ['docguard ci', 'docguard ci --ratchet', 'docguard ci --ratchet --base HEAD~1'],
+  },
+  ratchet: {
+    summary: 'Write or check the ratchet file: totals that may not get worse (score, blocking findings, failures per validator).',
+    usage: 'docguard ratchet --update [--ratchet <file>] | docguard ratchet [--ratchet <file>] [--base <ref> | --base-baseline <file>] [--exceptions <file>]',
+    flags: [
+      ['--update', 'Write the current totals to the ratchet file (default .docguard-ratchet.json); commit it'],
+      ['--ratchet <file>', 'The ratchet file'],
+      ['--base <ref>', 'Compare with the ratchet file as committed at <ref>'],
+      ['--base-baseline <file>', 'Compare with this ratchet file'],
+      ['--exceptions <file>', 'Accepted values with a reason'],
+    ],
+    examples: ['docguard ratchet --update', 'docguard ratchet --base origin/main'],
   },
   memory: {
     summary: 'Show what DocGuard remembers about the project.',
@@ -572,6 +589,13 @@ async function main() {
     } else if (args[i] === '--window' && args[i + 1]) {
       flags.window = args[i + 1];
       i++;
+    } else if (args[i] === '--ratchet' && (command === 'ci' || command === 'ratchet')) {
+      // `ci --ratchet [file]` (docguard.ratchet-gate#FR-001): the file is optional; default .docguard-ratchet.json.
+      flags.ratchet = args[i + 1] && !args[i + 1].startsWith('--') ? args[++i] : true;
+    } else if ((args[i] === '--base' || args[i] === '--base-baseline' || args[i] === '--exceptions') && args[i + 1] && (command === 'ci' || command === 'ratchet')) {
+      flags[args[i] === '--base' ? 'base' : args[i] === '--base-baseline' ? 'baseBaseline' : 'exceptions'] = args[++i];
+    } else if (args[i] === '--update' && command === 'ratchet') {
+      flags.update = true;
     } else if (args[i] === '--threshold' && args[i + 1]) {
       flags.threshold = args[i + 1];
       i++;
@@ -1109,6 +1133,9 @@ async function main() {
       break;
     case 'badge':
       await runInit(projectDir, config, { ...flags, with: ['badge'], skipPrompts: true });
+      break;
+    case 'ratchet':
+      runRatchet(projectDir, config, flags);
       break;
     case 'ci':
       // v0.33: restored as a first-class command. The v0.20 deprecation

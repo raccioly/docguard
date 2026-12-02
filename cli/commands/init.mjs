@@ -115,7 +115,7 @@ export function ratchetedWorkflow(template) {
   const gate = 'docguard ci --format json --threshold 70 --no-history';
   if (!template.includes(gate)) throw new Error('CI template no longer carries the expected `docguard ci` call; update ratchetedWorkflow.');
   return template.replace(gate, `${gate} --fail-on-warning`)
-    .replace('          # Exit 4 (strict enforcement', `          # Ratcheted gate: ${BASELINE_FILE} accepts today's findings, and --fail-on-warning fails a new one.\n          # Accept a finding on purpose with \`docguard guard --update-baseline\` and commit the file.\n          # Exit 4 (strict enforcement`);
+    .replace('          # Exit 4 (strict enforcement', `          # Warning gate: ${BASELINE_FILE} accepts today's findings, and --fail-on-warning fails a new one.\n          # Accept a finding on purpose with \`docguard guard --update-baseline\` and commit the file.\n          # Exit 4 (strict enforcement`);
 }
 
 function scaffoldCI(projectDir, flags, config = null) {

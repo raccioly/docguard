@@ -185,6 +185,16 @@ describe('documentation each spec requires', () => {
     ['docs/reference/findings.md', ['SPC009', 'SPR013']],
     ['CHANGELOG.md', ['docguard.agent-approvals', 'SPC009', 'SPR013', 'specs.approvers', 'Exit codes: unchanged. A project that sets nothing', 'SPR003']],
   ]));
+  // @req docguard.ratchet-gate#FR-008
+  it('115: the ratchet, the two baselines, ratchet.gate and the volatile marker, in the docs, glossary, schemas and CHANGELOG', () => describes([
+    ['docs/commands.md', ['ratchet --update', 'ci --ratchet --base HEAD~1']],
+    ['docs/configuration.md', ['`ratchet.gate`']],
+    ['docs-canonical/CI-RECIPES.md', ['The ratchet: totals that may not get worse', 'finding baseline']],
+    ['docs/GLOSSARY.md', ['| finding baseline |', '| ratchet file |']],
+    ['schemas/docguard-config.schema.json', ['"ratchet"', '"gate"']],
+    ['schemas/docguard-ci-result.schema.json', ['"ratchet"', '"volatileValidators"']],
+    ['CHANGELOG.md', ['docguard.ratchet-gate', 'ci --ratchet', 'Exit codes: unchanged without `--ratchet`']],
+  ]));
   // @req docguard.required-references#FR-007
   it('114: specFirst.references, existsCommand, SPR015 and the trace row, in the schemas, docs and CHANGELOG', () => describes([
     ['schemas/docguard-config.schema.json', ['"references"', '"existsCommand"', '"exemptWith"']],
@@ -319,6 +329,9 @@ describe('one-time measurements, recorded', () => {
   // @req docguard.agent-approvals#SC-002
   // @req docguard.agent-approvals#SC-003
   it('111: the suite, the A/B and the release-gate rehearsal', () => recorded('111-agent-approvals', ['SC-001', 'SC-002', 'SC-003']));
+  // @req docguard.ratchet-gate#SC-001
+  // @req docguard.ratchet-gate#SC-002
+  it('115: the suite and the A/B', () => recorded('115-ratchet-gate', ['SC-001', 'SC-002']));
   // @req docguard.required-references#SC-001
   // @req docguard.required-references#SC-002
   it('114: the suite and the A/B', () => recorded('114-required-references', ['SC-001', 'SC-002']));

@@ -962,7 +962,12 @@ npx docguard-cli ci --threshold 70               # Fail below score 70
 npx docguard-cli ci --threshold 80 --fail-on-warning  # Strict mode
 npx docguard-cli ci --format json                # JSON for GitHub Actions
 npx docguard-cli score --trend                   # Score history from past ci runs
+npx docguard-cli ratchet --update                # Write the ratchet file (totals); commit it
+npx docguard-cli ci --ratchet --base origin/main # Pull request: exit 1 when any total got worse
+npx docguard-cli ci --ratchet --base HEAD~1      # On a push: compare with the committed file before it
 ```
+
+`--ratchet [file]` compares this run's totals (score, blocking findings, and each validator's failures) with the ratchet file (default `.docguard-ratchet.json`, specs/115-ratchet-gate). The exit code is then 0 (nothing got worse), 1 (worse) or 2 (no file, an unknown `--base`, a malformed exceptions file, or a ratchet from another DocGuard version). `--base <ref>` reads the file as committed at that ref, and `--base-baseline <file>` another file; with either, a lowered ratchet file fails. Clock- and commit-dependent validators (each marked `volatile` in the JSON) are reported but not gated unless `ratchet.gate` lists them. `.docguard-ratchet-exceptions.json` (or `--exceptions <file>`) holds `{ target, accept, reason }`; each one used is printed. `docguard ratchet` compares the same way without the rest of `ci`. In CI always pass `--base`: without it the run compares with the ratchet file in the checkout, which the change itself can lower, and it prints a note saying so. A validator the ratchet records that no longer runs (turned off, or skipped) is worse unless an exception names it. `--ratchet` cannot be combined with `--threshold`, `--fail-on-warning` or `--fail-on-inconclusive` (exit 2): it is a gate on its own. `--base` must not start with `-`, and the ratchet, base and exceptions files must be inside the project. The finding baseline (`.docguard.baseline.json`) is a different file: it hides each known finding.
 
 ### `docguard hooks`
 
