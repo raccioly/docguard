@@ -170,6 +170,38 @@ export function canonicalOutcome(outcome) {
     successor: outcome.successor ?? null,
     ...(outcome.reanchoredFrom ? { reanchoredFrom: outcome.reanchoredFrom } : {}),
     ...(outcome.narrowedFrom ? { narrowedFrom: outcome.narrowedFrom } : {}),
+    ...(outcome.approvedBy ? { approvedBy: canonicalApprover(outcome.approvedBy) } : {}),
+  };
+}
+
+const APPROVER_KINDS = new Set(['person', 'agent']);
+const APPROVER_TEXT = /^[^\r\n]{1,100}$/;
+
+/**
+ * Who recorded an approval or a completion (docguard.agent-approvals#FR-001):
+ * a person or an agent, its role, and optionally its model and a tracked
+ * evidence file. Absent means a person; nothing writes that default.
+ * @implements docguard.agent-approvals#FR-001
+ */
+export function validApprover(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  if (Object.keys(value).some(key => !['kind', 'role', 'model', 'evidence'].includes(key))) return false;
+  if (!APPROVER_KINDS.has(value.kind)) return false;
+  if (value.role !== undefined && !(typeof value.role === 'string' && APPROVER_TEXT.test(value.role) && value.role.trim())) return false;
+  if (value.kind === 'agent' && value.role === undefined) return false;
+  if (value.model !== undefined && !(typeof value.model === 'string' && APPROVER_TEXT.test(value.model) && value.model.trim())) return false;
+  if (value.evidence !== undefined && !(typeof value.evidence === 'string' && value.evidence.length <= 500
+    && !value.evidence.startsWith('/') && !value.evidence.split('/').includes('..') && !/[\\\r\n]/.test(value.evidence) && value.evidence.trim())) return false;
+  return true;
+}
+
+/** The one key order an approver is written in, so a write equals its re-projection. */
+export function canonicalApprover(value) {
+  return {
+    kind: value.kind,
+    ...(value.role !== undefined ? { role: value.role } : {}),
+    ...(value.model !== undefined ? { model: value.model } : {}),
+    ...(value.evidence !== undefined ? { evidence: value.evidence } : {}),
   };
 }
 
@@ -348,11 +380,14 @@ function validatedControl(entry, issues) {
   rejectUnknownKeys(reviewed, new Set(['lifecycle', 'relations', 'scope', 'reconciliation']), `${entry.specId}.reviewed`, issues);
   if (!reviewed || typeof reviewed !== 'object' || Array.isArray(reviewed)) return fallback;
   const lifecycle = reviewed.lifecycle || {};
-  rejectUnknownKeys(lifecycle, new Set(['approval', 'delivery', 'context', 'retirementReason', 'storage', 'persistenceModel', 'origin']), `${entry.specId}.reviewed.lifecycle`, issues);
+  rejectUnknownKeys(lifecycle, new Set(['approval', 'delivery', 'context', 'retirementReason', 'storage', 'persistenceModel', 'origin', 'approvedBy']), `${entry.specId}.reviewed.lifecycle`, issues);
   // docguard.as-built-specs#FR-004: optional, and serialized only when set, so
   // every registry written before this field existed stays byte-identical.
   if (lifecycle.origin !== undefined && lifecycle.origin !== 'as_built') {
     issues.push({ code: 'SPR003', path: SPEC_REGISTRY_PATH, message: `Invalid lifecycle.origin for ${entry.specId || '<unknown spec>'}.` });
+  }
+  if (lifecycle.approvedBy !== undefined && !validApprover(lifecycle.approvedBy)) {
+    issues.push({ code: 'SPR003', path: SPEC_REGISTRY_PATH, message: `Invalid lifecycle.approvedBy for ${entry.specId || '<unknown spec>'}.` });
   }
   const checks = [
     ['approval', APPROVAL], ['delivery', DELIVERY], ['context', CONTEXT],
@@ -376,10 +411,11 @@ function validatedControl(entry, issues) {
   const outcomes = reconciliation.outcomes ?? [];
   if (!Array.isArray(outcomes) || outcomes.length > 20 || outcomes.some(outcome => {
     if (!outcome || typeof outcome !== 'object' || Array.isArray(outcome)) return true;
-    const allowed = new Set(['revision', 'reason', 'evidence', 'deviations', 'successor', 'reanchoredFrom', 'narrowedFrom']);
+    const allowed = new Set(['revision', 'reason', 'evidence', 'deviations', 'successor', 'reanchoredFrom', 'narrowedFrom', 'approvedBy']);
     return Object.keys(outcome).some(key => !allowed.has(key))
       || (outcome.reanchoredFrom !== undefined && !validReanchor(outcome.reanchoredFrom))
       || (outcome.narrowedFrom !== undefined && !validNarrowing(outcome.narrowedFrom))
+      || (outcome.approvedBy !== undefined && !validApprover(outcome.approvedBy))
       || !/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(outcome.revision || '')
       || typeof outcome.reason !== 'string' || !outcome.reason.trim() || outcome.reason.length > 500
       || !Array.isArray(outcome.evidence) || outcome.evidence.length > 100
@@ -400,6 +436,8 @@ function validatedControl(entry, issues) {
         storage: STORAGE.has(lifecycle.storage) ? lifecycle.storage : fallback.reviewed.lifecycle.storage,
         persistenceModel: PERSISTENCE.has(lifecycle.persistenceModel) ? lifecycle.persistenceModel : null,
         ...(lifecycle.origin === 'as_built' ? { origin: 'as_built' } : {}),
+        // docguard.agent-approvals#FR-001: serialized only when recorded.
+        ...(lifecycle.approvedBy !== undefined && validApprover(lifecycle.approvedBy) ? { approvedBy: canonicalApprover(lifecycle.approvedBy) } : {}),
       },
       relations: {
         extends: validateSpecIdArray(relations.extends ?? [], `${entry.specId}.relations.extends`, entry.specId, issues),

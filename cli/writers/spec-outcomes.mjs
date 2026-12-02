@@ -69,7 +69,12 @@ export function appendImplementationOutcome(content, outcome) {
   const skipped = narrowed
     ? ` Not reconciled: \`${narrowed.revision.slice(0, 12)}\`..\`${narrowed.since.slice(0, 12)}\` (${narrowed.skippedCommits} commit${narrowed.skippedCommits === 1 ? '' : 's'}) — ${clean(narrowed.reason)}`
     : '';
-  const line = `- \`${outcome.revision}\` — ${reason} Evidence: ${evidence}. Accepted deviations: ${deviations}. Successor: ${successor}.${skipped}${formatOutcomeBlobs(outcome.evidenceBlobs)}`;
+  // docguard.agent-approvals#FR-001: who recorded it, when a command was told.
+  const by = outcome.approvedBy;
+  const recorded = by
+    ? ` Recorded by: ${by.kind}${[by.role, by.model].filter(Boolean).length ? ` (${[by.role, by.model].filter(Boolean).map(clean).join(', ')})` : ''}${by.evidence ? `, review \`${by.evidence}\`` : ''}.`
+    : '';
+  const line = `- \`${outcome.revision}\` — ${reason} Evidence: ${evidence}. Accepted deviations: ${deviations}. Successor: ${successor}.${skipped}${recorded}${formatOutcomeBlobs(outcome.evidenceBlobs)}`;
   const block = `${START}\n## Implementation Outcomes\n\n${line}\n${END}`;
   const pattern = new RegExp(`${START.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\\s\\S]*?${END.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
   if (!pattern.test(content)) return `${content.trimEnd()}\n\n${block}\n`;

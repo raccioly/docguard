@@ -33,6 +33,20 @@
       "uniqueItems": true,
       "items": { "$ref": "#/definitions/specId" }
     },
+    "approver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "description": "Who recorded an approval or a completion (specs/111-agent-approvals). Absent means a person; it is written only when `--as` or `--role` is given. `specs.approvers` in .docguard.json decides which kinds each step accepts.",
+      "properties": {
+        "kind": { "enum": ["person", "agent"] },
+        "role": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[^\\r\\n]+$", "description": "Required for an agent, for example reviewer or maintainer." },
+        "model": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[^\\r\\n]+$" },
+        "evidence": { "type": "string", "minLength": 1, "maxLength": 500, "description": "A tracked, project-relative file that holds the review." }
+      },
+      "if": { "properties": { "kind": { "const": "agent" } } },
+      "then": { "required": ["kind", "role"] }
+    },
     "lifecycle": {
       "type": "object",
       "additionalProperties": false,
@@ -44,7 +58,8 @@
         "retirementReason": { "enum": [null, "completed", "superseded", "abandoned"] },
         "storage": { "enum": ["working_tree", "git_history"] },
         "persistenceModel": { "enum": [null, "flow_back", "flow_forward", "living"] },
-        "origin": { "enum": ["as_built"], "description": "Present only for an as-built specification (docguard generate --spec): it records existing behaviour. Omitted for forward specs." }
+        "origin": { "enum": ["as_built"], "description": "Present only for an as-built specification (docguard generate --spec): it records existing behaviour. Omitted for forward specs." },
+        "approvedBy": { "$ref": "#/definitions/approver", "description": "Who recorded the approval (`specs approve --as`). Absent means a person." }
       }
     },
     "reviewed": {
@@ -130,6 +145,7 @@
             }
           }
         },
+        "approvedBy": { "$ref": "#/definitions/approver", "description": "Who recorded this completion (`specs complete --as`, or an attested `specs reanchor`). Absent means a person." },
         "narrowedFrom": {
           "type": "object",
           "additionalProperties": false,

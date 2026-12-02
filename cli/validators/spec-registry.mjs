@@ -8,6 +8,7 @@ import { staleCompletions, describeFiles, STALE_COMMAND } from '../scanners/stal
 import { gitMetadataStatus, listTrackedFiles } from '../shared-git.mjs';
 import { contractFields } from '../shared-result-contract.mjs';
 import { parseLifecycleStatus } from '../scanners/lifecycle-status.mjs';
+import { approverPolicy } from '../scanners/spec-approvers.mjs';
 import { explainPaddedEmpty } from '../shared-project-evidence.mjs';
 
 /**
@@ -132,6 +133,38 @@ export function validateSpecRegistry(projectDir, config = {}) {
         command: `docguard specs approve --id ${spec.specId} --delivery implemented --write`,
       },
     }));
+  }
+  // SPR013 (docguard.agent-approvals#FR-005): a recorded approver the policy does not accept for its step,
+  // for example a hand-edited registry, or a policy narrowed after agents approved. A warning: the record is
+  // still what happened, so it is reviewed, never gated. A malformed policy is reported once, at the config.
+  const approvers = approverPolicy(config);
+  if (approvers.problem) {
+    findings.push(mkFinding({
+      code: 'SPR013', validator: 'specRegistry', severity: 'warn', confidence: 'high', disposition: 'act',
+      message: approvers.problem, location: '.docguard.json',
+      suggestion: { kind: 'fix', text: 'Fix specs.approvers, or remove it to accept a person only for every step. Until then `specs approve`, `specs complete` and an attested `specs reanchor` are blocked (SPC009).' },
+    }));
+  }
+  for (const spec of approvers.policy ? projection.registry.specs : []) {
+    const lifecycle = spec.reviewed?.lifecycle || {};
+    if (lifecycle.context && lifecycle.context !== 'current') continue;
+    const latest = (spec.reviewed?.reconciliation?.outcomes || []).at(-1);
+    const records = [['approve', lifecycle.approvedBy], ['complete', latest?.approvedBy]];
+    for (const [step, by] of records) {
+      const kind = by?.kind || 'person';
+      if (approvers.policy[step].includes(kind)) continue;
+      findings.push(mkFinding({
+        code: 'SPR013', validator: 'specRegistry', severity: 'warn', confidence: 'high', disposition: 'act',
+        message: `${spec.specId}: its ${step === 'approve' ? 'approval' : 'latest completion'} is recorded as ${kind === 'agent' ? 'an agent' : 'a person'}, but specs.approvers.${step} accepts ${approvers.policy[step].join(', ')}`,
+        location: spec.path,
+        suggestion: {
+          kind: 'fix',
+          text: step === 'approve'
+            ? `Have an accepted approver record it again: \`docguard specs approve --id ${spec.specId} --write\`. If the policy is what changed, confirm the earlier record still stands.`
+            : `Have an accepted approver close it again: \`docguard specs complete --id ${spec.specId} --reason "<what was reviewed>" --write\`. If the policy is what changed, confirm the earlier record still stands.`,
+        },
+      }));
+    }
   }
   // SPR007 (docguard.as-built-specs#FR-005): an as-built spec must keep
   // describing its source paths — code nobody accounted for, and cited facts

@@ -18,6 +18,8 @@ Code, links, quotes and the headings DocGuard requires are not checked. -->
 | check | | One test that a validator runs. `guard` counts checks as passed or not. |
 | agent | | An AI coding agent, such as Claude Code or Codex, that reads the docs and changes the code. |
 | spec | | A feature description under `specs/`, written with Spec Kit. |
+| person | | Someone who reviews and approves work, as opposed to an agent. A lifecycle record without an approver means a person. |
+| approver | | Who recorded a spec's approval or completion: a person or an agent, with a role. `specs.approvers` decides which kinds each step accepts. |
 | Spec Kit | | GitHub's spec-driven workflow. DocGuard is one of its extensions. |
 | guard | | The command that runs every validator and sets the exit code. |
 | strict | | The default enforcement mode: a validator that applies and checked nothing fails the run. |

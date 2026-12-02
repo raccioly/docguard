@@ -386,7 +386,7 @@ const COMMAND_HELP = {
       ['--check', 'Exit 2 when the committed registry is missing, stale, or inconsistent; planned lifecycle deferral requires a clean tracked registry'],
       ['--write', 'Refresh observed evidence while preserving reviewed lifecycle fields'],
       ['preflight', 'Brief prior specs, or gate a generated draft with --path'],
-      ['approve', 'Record a person\'s approval of a spec, and with --delivery its planned, in_progress or implemented state'],
+      ['approve', 'Record the approval of a spec, and with --delivery its planned, in_progress or implemented state; --as says whether a person or an agent approved'],
       ['complete', 'Plan or apply the implemented→verified evidence transaction'],
       ['require', 'Spec-first gate: a change to governed paths must name its spec or declare Spec-Exempt (exit 1 uncovered, 2 inconclusive)'],
       ['reanchor', 'Move recorded revisions a squash merge discarded (SPR008) to a commit on HEAD\'s history with byte-identical evidence'],
@@ -398,7 +398,11 @@ const COMMAND_HELP = {
       ['--stale', 'With complete: close again every spec whose evidence changed after its last review (SPR011), each keeping its canonical documents and persistence, in one transaction; writes nothing and lists every blocker when any spec is blocked. Takes no --id, --since, --canonical-doc, --persistence or --successor'],
       ['--persistence <model>', 'With approve or complete: living, flow_forward or flow_back. A verified living spec stays in active context (DLC002 is not raised for it)'],
       ['--delivery <state>', 'With approve: planned, in_progress or implemented (verified is recorded by complete)'],
-      ['--all --plan', 'With approve or complete: read-only; list every spec\'s next lifecycle step, the command that records it and what blocks it'],
+      ['--all --plan', 'With approve or complete: read-only; list every spec\'s next lifecycle step, the approvers it accepts, the command that records it and what blocks it'],
+      ['--as <person|agent>', 'With approve, complete or an attested reanchor: who records it (default person). specs.approvers in .docguard.json decides which kinds each step accepts; the default is person only'],
+      ['--role <text>', 'With --as: the approver\'s role, for example maintainer or reviewer (required for an agent)'],
+      ['--model <text>', 'With --as agent: the model that reviewed it'],
+      ['--evidence <path>', 'With --as: a tracked file in this project that holds the review'],
       ['--since <ref>', 'Reconciliation baseline: required when none is recorded; otherwise an older ref widens the review, and a newer one is accepted only when the recorded range exceeds the diff budgets even read in batches, and is recorded as narrowedFrom'],
       ['--reason <text>', 'Reviewed implementation outcome required for completion writes'],
       ['--deviation <text>', 'Accepted deviation to record; repeatable'],
@@ -587,6 +591,12 @@ async function main() {
       // v0.28 (field report #5): `docguard verify --semantic` extracts
       // documented numbers/enums/limits for the agent to check against code.
       flags.semantic = true;
+    } else if ((args[i] === '--as' || args[i] === '--role' || args[i] === '--model') && args[i + 1] && command === 'specs') {
+      // `specs approve|complete|reanchor --as <kind> --role <r> --model <m>` (docguard.agent-approvals#FR-003)
+      flags[args[i].slice(2)] = args[++i];
+    } else if (args[i] === '--evidence' && args[i + 1] && command === 'specs') {
+      // `specs approve|complete|reanchor --evidence <path>`: the approver's tracked review file.
+      flags.approverEvidence = args[++i];
     } else if (args[i] === '--evidence') {
       flags.evidence = true;
     } else if (args[i] === '--instructions') {

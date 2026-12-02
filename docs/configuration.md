@@ -433,6 +433,36 @@ to a governed path that neither names its spec nor declares an exemption.
 - `exemptKinds`: the kinds accepted in `Spec-Exempt: <kind> — <reason>`. The
   reason is required and must be at least 10 characters.
 
+## Who may approve — `specs.approvers`
+
+`specs approve` records a spec's approval and `specs complete` records its
+completion. `specs.approvers` decides who may record each step: a person, an
+agent, or both (`specs/111-agent-approvals`).
+
+```json
+{
+  "specs": {
+    "approvers": {
+      "approve": ["person"],
+      "complete": ["person", "agent"]
+    }
+  }
+}
+```
+
+- Absent, every step accepts a person only. That is what an approval meant
+  before this key existed.
+- `complete` covers `specs complete`, `specs complete --stale` and an attested
+  `specs reanchor --to <rev> --reason <text>`.
+- An agent says what it is: `--as agent --role <role>`, with an optional
+  `--model <model>` and `--evidence <path>` (a tracked file that holds the
+  review). The registry records it as `approvedBy`. A run without `--as` is a
+  person.
+- A step that does not accept the kind blocks the command (SPC009) and writes
+  nothing. An invalid value (an unknown step or kind, or an empty list) blocks
+  every command that records an approver until it is fixed. Guard reports it,
+  and any recorded approver the policy does not accept, as SPR013.
+
 ## Agent instruction budget — `agentInstructions`
 
 Agents stop reading instructions at a byte limit (Codex:
