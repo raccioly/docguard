@@ -1333,10 +1333,10 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "ec1b6d3ba33fdc37bc8d56da15e8f39b9613bb53",
+          "lastReviewedRevision": "02e9f2cb25b3aa9fd30bc5cb0c2fea1934852c0b",
           "outcomes": [
             {
-              "revision": "ec1b6d3ba33fdc37bc8d56da15e8f39b9613bb53",
+              "revision": "02e9f2cb25b3aa9fd30bc5cb0c2fea1934852c0b",
               "reason": "Issue 719 shipped in PR 721 (v0.51.0): config secret scan and analysis disclosure; SPR012 found the open record",
               "evidence": [
                 "cli/commands/guard.mjs",
@@ -1348,7 +1348,15 @@
                 "tests/program-verification.test.mjs"
               ],
               "deviations": [],
-              "successor": null
+              "successor": null,
+              "reanchoredFrom": {
+                "revision": "ec1b6d3ba33fdc37bc8d56da15e8f39b9613bb53",
+                "method": "attested",
+                "reason": "PR 727 squash: the review at ec1b6d3 landed in 02e9f2c; tests/program-verification.test.mjs only gained spec 110's checks after it",
+                "differing": [
+                  "tests/program-verification.test.mjs"
+                ]
+              }
             }
           ]
         }
@@ -1371,7 +1379,7 @@
         "artifacts": [
           {
             "path": "specs/108-analysis-disclosure/spec.md",
-            "digest": "sha256:86947433f968f27c2ffe6eec6f861be33fd8dcbea0490776b2a71e7ce62dc5db"
+            "digest": "sha256:125afc224b2d5926a638566816e60948c59aacc60bbb0c1d842b80996e2f255d"
           },
           {
             "path": "specs/108-analysis-disclosure/plan.md",
@@ -9187,10 +9195,10 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "ec1b6d3ba33fdc37bc8d56da15e8f39b9613bb53",
+          "lastReviewedRevision": "02e9f2cb25b3aa9fd30bc5cb0c2fea1934852c0b",
           "outcomes": [
             {
-              "revision": "ec1b6d3ba33fdc37bc8d56da15e8f39b9613bb53",
+              "revision": "02e9f2cb25b3aa9fd30bc5cb0c2fea1934852c0b",
               "reason": "Issues 711 to 717 shipped in PR 720 (v0.51.0): strict follows config, Apex entry, exitCode and outcome; SPR012 found the open record",
               "evidence": [
                 "cli/enforcement.mjs",
@@ -9204,7 +9212,15 @@
                 "tests/security-test-or-placeholder.test.mjs"
               ],
               "deviations": [],
-              "successor": null
+              "successor": null,
+              "reanchoredFrom": {
+                "revision": "ec1b6d3ba33fdc37bc8d56da15e8f39b9613bb53",
+                "method": "attested",
+                "reason": "PR 727 squash: the review at ec1b6d3 landed in 02e9f2c; tests/program-verification.test.mjs only gained spec 110's checks after it",
+                "differing": [
+                  "tests/program-verification.test.mjs"
+                ]
+              }
             }
           ]
         }
@@ -9236,7 +9252,7 @@
         "artifacts": [
           {
             "path": "specs/106-field-report-fixes/spec.md",
-            "digest": "sha256:92cdcfb7d940532720be0ff970b0e7325632e2c8429ab7b050c42e8d3fb25791"
+            "digest": "sha256:fa2306d4f7d2fe7d661ef955e12ade7e0fd6bacf0daa73953ec65d9c816d7c3f"
           },
           {
             "path": "specs/106-field-report-fixes/plan.md",
@@ -13233,10 +13249,10 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "ec1b6d3ba33fdc37bc8d56da15e8f39b9613bb53",
+          "lastReviewedRevision": "02e9f2cb25b3aa9fd30bc5cb0c2fea1934852c0b",
           "outcomes": [
             {
-              "revision": "ec1b6d3ba33fdc37bc8d56da15e8f39b9613bb53",
+              "revision": "02e9f2cb25b3aa9fd30bc5cb0c2fea1934852c0b",
               "reason": "Issue 718 shipped in PR 721 (v0.51.0): one language registry; SPR012 found the open record",
               "evidence": [
                 "cli/shared-languages.mjs",
@@ -13246,7 +13262,15 @@
                 "tests/program-verification.test.mjs"
               ],
               "deviations": [],
-              "successor": null
+              "successor": null,
+              "reanchoredFrom": {
+                "revision": "ec1b6d3ba33fdc37bc8d56da15e8f39b9613bb53",
+                "method": "attested",
+                "reason": "PR 727 squash: the review at ec1b6d3 landed in 02e9f2c; tests/program-verification.test.mjs only gained spec 110's checks after it",
+                "differing": [
+                  "tests/program-verification.test.mjs"
+                ]
+              }
             }
           ]
         }
@@ -13267,7 +13291,7 @@
         "artifacts": [
           {
             "path": "specs/107-language-registry/spec.md",
-            "digest": "sha256:0a9bf9e542b5022d94eb0c6a082710cc2bbca5d3c09ba971e76db698ab434e61"
+            "digest": "sha256:3026f9c935fac8654814a370f817a89f81e1d53d6fd37a0088cb69fbb739bbca"
           },
           {
             "path": "specs/107-language-registry/plan.md",
