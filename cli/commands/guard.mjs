@@ -1,4 +1,5 @@
 import { compactGuardResult } from '../shared-guard-json.mjs';
+import { isSpecArtifact, specRootConfig, specRoots } from '../shared-spec-roots.mjs';
 import { agentInstructionDocs } from '../shared-agent-instructions.mjs';
 import { fileKind, FILE_KINDS } from '../shared-file-kind.mjs';
 import { readSpecRegistry } from '../scanners/spec-registry.mjs';
@@ -374,6 +375,9 @@ function computeDocCoverage(projectDir, config) {
   // each tracked file. Keep individual check coverage separate.
   const docHomePrefixes = resolveDocDirs(projectDir, config).map(d => d.replace(/\/?$/, '/'));
   const all = collectMarkdown(projectDir);
+  // docguard.spec-roots#FR-004: a Markdown file in a feature folder of a spec root (top-level specs/ by default).
+  const featureRoots = specRootConfig(config).configured ? specRoots(projectDir, config) : null;
+  const specFeatureDoc = rel => (featureRoots ? isSpecArtifact(rel, projectDir, config, featureRoots) : SPEC_KIT_FEATURE_DOC_RE.test(rel));
   // The walker skips dot directories; the constitution usually lives in one.
   const constitution = findConstitution(projectDir);
   if (constitution && !all.includes(constitution.rel)) all.push(constitution.rel);
@@ -382,7 +386,7 @@ function computeDocCoverage(projectDir, config) {
   for (const rel of all) {
     if (isIgnored(rel) || DOCGUARD_OWN_DOC_RE.test(rel)) { ignored++; continue; }
     if (canonical.has(rel)) { canonicalCount++; continue; }
-    if (SPEC_KIT_FEATURE_DOC_RE.test(rel) || rel === constitution?.rel) { specKit++; continue; }
+    if (specFeatureDoc(rel) || rel === constitution?.rel) { specKit++; continue; }
     const inHome = docHomePrefixes.some(h => rel.startsWith(h));
     const atRoot = !rel.includes('/');
     if (inHome || atRoot || known.has(rel)) { tracked++; continue; }

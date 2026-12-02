@@ -686,7 +686,7 @@ export function runTraceFeatures(projectDir, config, flags) {
     console.log(`${c.dim}   Scoring per-feature spec adherence (spec-kit)...${c.reset}\n`);
   }
 
-  const speckit = detectSpecKit(projectDir);
+  const speckit = detectSpecKit(projectDir, config);
   if (!speckit.detected || speckit.specs.length === 0) {
     // Same empty-state contract as trace --reverse: JSON stays parseable with
     // an `error` field; text gets an actionable pointer.

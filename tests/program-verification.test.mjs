@@ -184,6 +184,14 @@ describe('documentation each spec requires', () => {
     ['extensions/spec-kit-docguard/commands/complete.md', ['--as agent --role <your role>']],
     ['docs/reference/findings.md', ['SPC009', 'SPR013']],
     ['CHANGELOG.md', ['docguard.agent-approvals', 'SPC009', 'SPR013', 'specs.approvers', 'Exit codes: unchanged. A project that sets nothing', 'SPR003']],
+  // @req docguard.spec-roots#FR-008
+  it('112: specKit.specRoots and newSpecRoot, SPK017 and SPK018, in the schema, docs, extension and CHANGELOG', () => describes([
+    ['schemas/docguard-config.schema.json', ['"specRoots"', '"newSpecRoot"']],
+    ['docs/configuration.md', ['`specKit.specRoots`', 'docs/features/*/specs', 'SPK017', 'SPK018']],
+    ['docs-canonical/ARCHITECTURE.md', ['shared-spec-roots.mjs']],
+    ['docs/reference/findings.md', ['SPK017', 'SPK018']],
+    ['extensions/spec-kit-docguard/skills/docguard-review/SKILL.md', ['specKit.specRoots']],
+    ['CHANGELOG.md', ['docguard.spec-roots', 'specKit.specRoots', 'SPK017', 'SPK018', 'Exit codes: unchanged. A project that does not set `specKit.specRoots`']],
   ]));
   // @req docguard.lifecycle-visibility#FR-008
   it('110: SPR012, blockedBy, the plan commands and the exit-code effect', () => describes([
@@ -292,6 +300,9 @@ describe('one-time measurements, recorded', () => {
   // @req docguard.agent-approvals#SC-002
   // @req docguard.agent-approvals#SC-003
   it('111: the suite, the A/B and the release-gate rehearsal', () => recorded('111-agent-approvals', ['SC-001', 'SC-002', 'SC-003']));
+  // @req docguard.spec-roots#SC-001
+  // @req docguard.spec-roots#SC-002
+  it('112: the suite and the A/B', () => recorded('112-spec-roots', ['SC-001', 'SC-002']));
   // @req docguard.lifecycle-visibility#SC-001
   // @req docguard.lifecycle-visibility#SC-002
   // @req docguard.lifecycle-visibility#SC-003

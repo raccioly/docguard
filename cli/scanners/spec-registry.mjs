@@ -734,7 +734,7 @@ export function projectSpecRegistry(projectDir, config = {}, options = {}) {
   if (existing.error) issues.push({ code: 'SPR003', path: SPEC_REGISTRY_PATH, message: existing.error });
   issues.push(...registryShapeIssues(existing.value));
   const existingById = new Map((existing.value?.specs || []).map(entry => [entry.specId, entry]));
-  const detected = detectSpecKit(projectDir);
+  const detected = detectSpecKit(projectDir, config);
   const files = projectFiles(projectDir);
   const patterns = requirementPatterns(config);
   const testReferences = scanTestFilesForReferences(projectDir, files, patterns);

@@ -25,6 +25,7 @@ import { resolve } from 'node:path';
 import { getDiffSnapshot } from '../shared-git.mjs';
 import { globMatch } from '../shared-ignore.mjs';
 import { parseSpecId, readSpecRegistry } from './spec-registry.mjs';
+import { specRootConfig, specRootOf, specRoots } from '../shared-spec-roots.mjs';
 
 export const DEFAULT_EXEMPT_KINDS = ['release', 'deps', 'typo', 'test-only'];
 const MIN_REASON = 10;
@@ -74,20 +75,27 @@ export function collectChange(projectDir, since) {
   return { status: 'ok', reason: null, base, paths, messages };
 }
 
-/** Existing spec directories and the spec IDs they (or the registry) declare. */
-export function specInventory(projectDir) {
+/**
+ * Existing spec directories (full project-relative paths) and the spec IDs they
+ * (or the registry) declare, under every spec root (docguard.spec-roots#FR-004).
+ */
+export function specInventory(projectDir, config = {}) {
   const dirs = new Set();
   const ids = new Map();
-  const specsRoot = resolve(projectDir, 'specs');
-  if (existsSync(specsRoot)) {
-    for (const entry of readdirSync(specsRoot, { withFileTypes: true })) {
+  const roots = specRoots(projectDir, config, 'legacy');
+  for (const root of roots) {
+    if (!existsSync(root.abs)) continue;
+    let entries = [];
+    try { entries = readdirSync(root.abs, { withFileTypes: true }); } catch { continue; }
+    for (const entry of entries) {
       if (!entry.isDirectory()) continue;
-      const specFile = resolve(specsRoot, entry.name, 'spec.md');
+      const specFile = resolve(root.abs, entry.name, 'spec.md');
       if (!existsSync(specFile)) continue;
-      dirs.add(entry.name);
+      const dir = `${root.rel}/${entry.name}`;
+      dirs.add(dir);
       try {
         const id = parseSpecId(readFileSync(specFile, 'utf8'));
-        if (id) ids.set(id.toLowerCase(), `specs/${entry.name}`);
+        if (id) ids.set(id.toLowerCase(), dir);
       } catch { /* unreadable spec: its directory still counts */ }
     }
   }
@@ -95,13 +103,15 @@ export function specInventory(projectDir) {
   for (const spec of registry.value?.specs || []) {
     if (spec?.specId && !ids.has(spec.specId.toLowerCase())) ids.set(spec.specId.toLowerCase(), spec.path || spec.specId);
   }
-  return { dirs, ids };
+  return { dirs, ids, roots: roots.map(root => root.rel), configured: specRootConfig(config).configured };
 }
 
-function isGoverned(path, config) {
+const escapeRe = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function isGoverned(path, config, roots = ['specs']) {
   const patterns = config?.specFirst?.paths;
   if (Array.isArray(patterns) && patterns.length > 0) return globMatch(path, patterns);
-  if (/\.md$/i.test(path) || path.startsWith('specs/')) return false;
+  if (/\.md$/i.test(path) || roots.some(root => path.startsWith(`${root}/`))) return false;
   if (DEFAULT_TEST_RE.test(path)) return false;
   if (Array.isArray(config?.testPatterns) && globMatch(path, config.testPatterns)) return false;
   return true;
@@ -117,7 +127,10 @@ function isGoverned(path, config) {
 export function classifySpecFirst({ paths, text, config, inventory }) {
   const allowedKinds = (Array.isArray(config?.specFirst?.exemptKinds) && config.specFirst.exemptKinds.length
     ? config.specFirst.exemptKinds : DEFAULT_EXEMPT_KINDS).map(k => String(k).toLowerCase());
-  const governed = paths.filter(p => isGoverned(p, config)).sort();
+  // An inventory built before spec roots names bare folder names under `specs/`.
+  const roots = inventory.roots || ['specs'];
+  const dirs = inventory.roots ? inventory.dirs : new Set([...inventory.dirs].map(d => (d.includes('/') ? d : `specs/${d}`)));
+  const governed = paths.filter(p => isGoverned(p, config, roots)).sort();
 
   const references = [];
   const unresolved = [];
@@ -131,12 +144,23 @@ export function classifySpecFirst({ paths, text, config, inventory }) {
   };
 
   for (const p of paths) {
-    const m = p.match(/^specs\/([^/]+)\//);
-    if (m && inventory.dirs.has(m[1])) add('edited', `specs/${m[1]}`, `specs/${m[1]}`);
+    const found = specRootOf(p, roots.map(rel => ({ rel })));
+    if (found && p.length > found.dir.length && dirs.has(found.dir)) add('edited', found.dir, found.dir);
   }
-  for (const m of text.matchAll(SPEC_PATH_RE)) {
-    const dir = m[1].replace(/[.]+$/, '');
-    add('path', `specs/${dir}`, inventory.dirs.has(dir) ? `specs/${dir}` : null);
+  if (!inventory.configured) {
+    for (const m of text.matchAll(SPEC_PATH_RE)) {
+      const dir = m[1].replace(/[.]+$/, '');
+      add('path', `specs/${dir}`, dirs.has(`specs/${dir}`) ? `specs/${dir}` : null);
+    }
+  } else {
+    // docguard.spec-roots#FR-004: a reference names the folder under one of the configured roots.
+    for (const root of roots) {
+      const re = new RegExp(`(?<![\\w./-])${escapeRe(root)}\\/([0-9]{3,}[a-z0-9._-]*)`, 'gi');
+      for (const m of text.matchAll(re)) {
+        const dir = `${root}/${m[1].replace(/[.]+$/, '')}`;
+        add('path', dir, dirs.has(dir) ? dir : null);
+      }
+    }
   }
   for (const m of text.matchAll(SPEC_ID_RE)) {
     const spec = inventory.ids.get(m[1].toLowerCase());
@@ -172,6 +196,6 @@ export function checkSpecFirst(projectDir, config, { since, messageText = '' } =
       governed: [], references: [], unresolved: [], exemption: null, invalidExemptions: [], allowedKinds: [] };
   }
   const text = `${messageText}\n${change.messages}`;
-  const result = classifySpecFirst({ paths: change.paths, text, config, inventory: specInventory(projectDir) });
+  const result = classifySpecFirst({ paths: change.paths, text, config, inventory: specInventory(projectDir, config) });
   return { command: 'specs require', since, base: change.base, reason: null, changed: change.paths.length, ...result };
 }

@@ -14,6 +14,7 @@
  *
  * @implements docguard.glossary-and-plain-writing#FR-001
  */
+import { specRootConfig, underSpecRoot } from './shared-spec-roots.mjs';
 import { closeSync, existsSync, openSync, readSync, readdirSync, statSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { aliasesFor, foldHeading, headingIds, idForEnglishLabel, labelContext, scanHeadingMarkers } from './shared-labels.mjs';
@@ -656,11 +657,11 @@ const DECISION_NAME_RE = /(?:^|[-_. ])adrs?(?:$|[-_. \d])|decision/i;
 const README_RE = /^README(?:\.[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]+)?)?\.md$/i;
 
 /** A record of history or intent, or a file DocGuard does not own: never rewritten to fit a glossary (Decision 6). */
-function leftOut(rel, config) {
+function leftOut(rel, config, inSpecRoot = () => false) {
   const segments = rel.split('/');
   const base = basename(rel);
   if (HISTORY_FILE_RE.test(base)) return true;
-  if (segments.slice(0, -1).some(s => s.toLowerCase() === 'specs')) return true;
+  if (segments.slice(0, -1).some(s => s.toLowerCase() === 'specs') || inSpecRoot(rel)) return true;
   // The decision-records validator's path rule: an ADR home folder, or a decision/ADR file name.
   if (DECISION_HOME_RE.test(rel) || DECISION_NAME_RE.test(base.replace(/\.md$/i, ''))) return true;
   if (agentInstructionKind(rel)) return true;
@@ -680,11 +681,13 @@ export function glossaryDocuments(projectDir, config = {}) {
   const root = resolve(projectDir);
   const glossary = glossaryPath(root, config);
   const ignored = loadIgnorePatterns(root);
+  // docguard.spec-roots#FR-004: a configured spec root is left out like any `specs` folder.
+  const inSpecRoot = specRootConfig(config).configured ? rel => underSpecRoot(rel, root, config) : () => false;
   const seen = new Map();
   const add = abs => {
     const rel = relPosix(root, abs);
     if (!rel || rel.startsWith('..') || seen.has(rel) || !/\.md$/i.test(rel)) return;
-    if (abs === glossary.abs || ignored(rel) || shouldIgnore(rel, config) || leftOut(rel, config)) return;
+    if (abs === glossary.abs || ignored(rel) || shouldIgnore(rel, config) || leftOut(rel, config, inSpecRoot)) return;
     seen.set(rel, { abs, rel });
   };
 

@@ -686,6 +686,19 @@ export const CODES = {
     suppress: null,
     defaultLevel: 'info',
   },
+  SPK017: {
+    validator: 'specKit',
+    title: 'Spec roots key invalid or unmatched',
+    help: '`specKit.specRoots` lists the folders that hold spec feature folders, as patterns relative to the project root where `*` stands for one folder name (specs/112-spec-roots). An invalid value (not a non-empty list, an absolute path, `..`, `**`, or a partial wildcard) or an invalid `specKit.newSpecRoot` falls back to the default roots (`specs`, `.specify/specs`) for every consumer until it is fixed, and `generate --spec` refuses to write. It never gates.',
+    suppress: null,
+  },
+  SPK018: {
+    validator: 'specKit',
+    title: 'Spec roots pattern matches no folder',
+    help: 'A valid `specKit.specRoots` pattern matches no folder, so no spec is read from it. This is usually a typo; paths are relative to the project root and `*` stands for one folder name (specs/112-spec-roots). Informational by default.',
+    suppress: null,
+    defaultLevel: 'info',
+  },
   SPK015: {
     validator: 'specKit',
     title: 'Spec Kit artifact names no upstream',

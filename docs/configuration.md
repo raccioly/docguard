@@ -566,6 +566,37 @@ Set `"pathScopedRules": false` to turn the check off. See
   existing path that no commit since the feature began changed. A named
   directory counts as changed when a file inside it changed.
 
+### Spec roots — `specKit.specRoots`
+
+A repository that keeps one `specs/` folder under each feature area lists the
+folders here, so every check reads them from the repository root
+(`specs/112-spec-roots`):
+
+```json
+{
+  "specKit": {
+    "specRoots": ["docs/features/*/specs"],
+    "newSpecRoot": "docs/features/billing/specs"
+  }
+}
+```
+
+- Patterns are relative to the project root. A segment may be `*`, which
+  stands for one folder name. Absolute paths, `..` and `**` are refused.
+- Absent, DocGuard reads `specs` and `.specify/specs` exactly as before.
+  Spec Kit discovery reads `.specify/specs` when it holds a feature, and
+  otherwise `specs`.
+- Set, Spec-Kit, the registry, traceability, `trace --features`, the
+  spec-first gate (`specs require`) and decision records all read exactly
+  these folders. Messages name each spec folder's full path.
+- Spec numbers restart in every root: SPK012 compares numbers within one root.
+- `newSpecRoot` is where `generate --spec` writes. Absent, it writes to
+  `specs/`. It must be one of the folders `specRoots` matches.
+- An invalid value is SPK017, and the checks use the default roots until it is
+  fixed. A pattern that matches no folder is SPK018 (info).
+- Spec IDs are not derived from the folder. Each spec still declares its own
+  `**Spec ID**` line.
+
 ## Doc dependency lock — `covers=` and `validators.docDependency`
 
 The Doc-Dependency validator is on by default but has nothing to check until a

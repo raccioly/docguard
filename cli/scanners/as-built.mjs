@@ -178,7 +178,7 @@ export function areaTests(projectDir, areaRel) {
 }
 
 /** Next free feature directory name, honouring Spec Kit's feature_numbering. */
-export function nextFeatureDir(projectDir, slug, now = new Date()) {
+export function nextFeatureDir(projectDir, slug, now = new Date(), rootRel = 'specs') {
   let numbering = 'sequential';
   try {
     const opts = JSON.parse(readFileSync(resolve(projectDir, '.specify', 'init-options.json'), 'utf8'));
@@ -190,7 +190,8 @@ export function nextFeatureDir(projectDir, slug, now = new Date()) {
     return `${stamp}-${slug}`;
   }
   let max = 0;
-  const specsDir = resolve(projectDir, 'specs');
+  // docguard.spec-roots#FR-006: numbered within the root the new spec is written to.
+  const specsDir = resolve(projectDir, rootRel);
   if (existsSync(specsDir)) {
     for (const entry of readdirSync(specsDir, { withFileTypes: true })) {
       const m = entry.isDirectory() && entry.name.match(/^(\d{1,4})-/);

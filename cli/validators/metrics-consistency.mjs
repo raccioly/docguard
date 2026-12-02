@@ -25,6 +25,7 @@
  * @implements docguard.spec-kit-artifact-coverage#FR-006
  */
 
+import { underSpecRoot } from '../shared-spec-roots.mjs';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve, join, relative, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -297,7 +298,7 @@ export function validateMetricsConsistency(projectDir, config, guardResults) {
   }
 
   // docguard.documented-quantities#FR-002 to FR-004: the Node.js minimum and command durations.
-  const quantities = checkQuantityClaims(projectDir, mdFiles, isIgnored);
+  const quantities = checkQuantityClaims(projectDir, mdFiles, isIgnored, config);
   findings.push(...quantities.findings);
   passed += quantities.passed;
   total += quantities.total;
@@ -486,7 +487,7 @@ function ciBudgets(projectDir, scripts) {
  * @implements docguard.documented-quantities#FR-003
  * @implements docguard.documented-quantities#FR-004
  */
-function checkQuantityClaims(projectDir, mdFiles, isIgnored) {
+function checkQuantityClaims(projectDir, mdFiles, isIgnored, config = {}) {
   const findings = [];
   let passed = 0, total = 0;
   let pkg = null;
@@ -498,7 +499,7 @@ function checkQuantityClaims(projectDir, mdFiles, isIgnored) {
   if (!engineMajor && budgets.size === 0) return { findings, passed, total };
   for (const mdFile of mdFiles) {
     const rel = relative(projectDir, mdFile).replace(/\\/g, '/');
-    if (rel.toLowerCase().includes('changelog') || /^specs\//.test(rel) || isIgnored(rel)) continue;
+    if (rel.toLowerCase().includes('changelog') || underSpecRoot(rel, projectDir, config) || isIgnored(rel)) continue;
     let content;
     try { content = readFileSync(mdFile, 'utf8'); } catch { continue; }
     let fence = null;

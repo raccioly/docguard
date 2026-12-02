@@ -10,6 +10,7 @@
  * @implements docguard.requirement-anchors#FR-014
  */
 
+import { specRoots } from '../shared-spec-roots.mjs';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { listCanonicalDocs } from '../shared-ignore.mjs';
@@ -66,10 +67,8 @@ export function getRequirementDocPaths(projectDir, config) {
   }
 
   // Spec Kit artifacts: .specify/specs/*/spec.md (v3+) and specs/*/spec.md (legacy)
-  const specKitDirs = [
-    resolve(projectDir, '.specify', 'specs'),  // v3+ standard
-    resolve(projectDir, 'specs'),               // legacy
-  ];
+  // docguard.spec-roots#FR-004: both default roots, or every configured one.
+  const specKitDirs = specRoots(projectDir, config, 'all').map(root => root.abs);
   for (const specsDir of specKitDirs) {
     if (existsSync(specsDir)) {
       try {
