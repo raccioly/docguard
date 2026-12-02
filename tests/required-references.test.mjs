@@ -49,7 +49,10 @@ function change(t, references, message) {
   git(dir, ['commit', '-qm', 'base']);
   put(dir, 'src/app.js', 'export const app = 2;\n');
   git(dir, ['add', '-A']);
-  git(dir, ['commit', '-qm', message]);
+  // Through a file: Linux caps one argument at 128 KiB (MAX_ARG_STRLEN), and some messages here are longer.
+  const messageFile = join(makeTempDir('dg-114-msg-', t), 'message.txt');
+  writeFileSync(messageFile, message);
+  git(dir, ['commit', '-q', '-F', messageFile]);
   return dir;
 }
 const require_ = (dir, ...extra) => run(dir, ['specs', 'require', '--since', 'HEAD~1', '--format', 'json', ...extra]);
