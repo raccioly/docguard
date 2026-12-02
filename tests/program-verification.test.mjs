@@ -171,6 +171,20 @@ describe('documentation each spec requires', () => {
     ['docs-canonical/TEST-SPEC.md', ['tests/dora-evidence.test.mjs']],
     ['CHANGELOG.md', ['docguard.dora-evidence']],
   ]));
+  // @req docguard.agent-approvals#FR-006
+  // @req docguard.agent-approvals#FR-007
+  it('111: approvedBy, specs.approvers, SPC009 and SPR013, in the schemas, docs, glossary and extension', () => describes([
+    ['schemas/docguard-specs.schema.json', ['"approvedBy"', '"approver"']],
+    ['schemas/docguard-config.schema.json', ['"approvers"', '"approverKinds"']],
+    ['docs-canonical/DATA-MODEL.md', ['lifecycle.approvedBy', 'outcomes[].approvedBy']],
+    ['docs-canonical/SECURITY.md', ['specs.approvers']],
+    ['docs/configuration.md', ['`specs.approvers`', '--as agent --role <role>']],
+    ['docs/commands.md', ['--as person|agent', 'SPC009']],
+    ['docs/GLOSSARY.md', ['| person |', '| approver |']],
+    ['extensions/spec-kit-docguard/commands/complete.md', ['--as agent --role <your role>']],
+    ['docs/reference/findings.md', ['SPC009', 'SPR013']],
+    ['CHANGELOG.md', ['docguard.agent-approvals', 'SPC009', 'SPR013', 'specs.approvers', 'Exit codes: unchanged. A project that sets nothing', 'SPR003']],
+  ]));
   // @req docguard.lifecycle-visibility#FR-008
   it('110: SPR012, blockedBy, the plan commands and the exit-code effect', () => describes([
     ['CHANGELOG.md', ['docguard.lifecycle-visibility', 'SPR012', '`blockedBy`', 'specs approve --all --plan', 'specs complete --all --plan', 'Exit codes: unchanged']],
@@ -274,6 +288,10 @@ describe('one-time measurements, recorded', () => {
   // @req docguard.analysis-disclosure#SC-001
   // @req docguard.analysis-disclosure#SC-002
   it('108: the suite and the A/B', () => recorded('108-analysis-disclosure', ['SC-001', 'SC-002']));
+  // @req docguard.agent-approvals#SC-001
+  // @req docguard.agent-approvals#SC-002
+  // @req docguard.agent-approvals#SC-003
+  it('111: the suite, the A/B and the release-gate rehearsal', () => recorded('111-agent-approvals', ['SC-001', 'SC-002', 'SC-003']));
   // @req docguard.lifecycle-visibility#SC-001
   // @req docguard.lifecycle-visibility#SC-002
   // @req docguard.lifecycle-visibility#SC-003

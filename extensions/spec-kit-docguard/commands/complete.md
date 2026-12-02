@@ -22,7 +22,13 @@ docguard specs complete --id <spec-id> --since <ref> --check --format json
 ```
 
    If SPC002 reports that the spec is not approved or its delivery is
-   `planned`, ask the maintainer to approve it. Never approve on your own:
+   `planned`, ask the maintainer to approve it. You are an agent: never run
+   `specs approve` or `specs complete` as if you were a person. Do it yourself
+   only when `specs.approvers` in `.docguard.json` accepts `agent` for that
+   step (`docguard specs approve --all --plan` and `specs complete --all --plan`
+   print what each step accepts), and then always add
+   `--as agent --role <your role> --model <your model>`. Otherwise the
+   maintainer runs it:
 
 ```bash
 docguard specs approve --id <spec-id> --delivery implemented --write
@@ -32,7 +38,9 @@ docguard specs approve --id <spec-id> --delivery implemented --write
    block completion. A possible implementation regression requires deciding
    whether to fix code, amend approved intent, or record an accepted deviation.
 7. When the evidence is complete, present the exact reviewed write command to
-   the maintainer. Apply it only when the maintainer supplies the rationale:
+   the maintainer. Apply it only when the maintainer supplies the rationale,
+   and add `--as agent --role <your role> --model <your model>` when you run
+   it yourself (SPC009 blocks it when the project does not accept agents):
 
 ```bash
 docguard specs complete --id <spec-id> --since <ref> --canonical-doc <doc> --write --reason "<reviewed outcome>"

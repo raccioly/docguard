@@ -970,6 +970,12 @@ export const CODES = {
     help: 'A spec says its work is done (its `**Status**:` line reads Complete, Completed, Delivered, Done or Implemented, or every task in its task list is checked) while `.docguard-specs.json` still records approval `draft` or delivery `planned`. The two disagree, so the lifecycle the project reports is wrong. Record what is true with `docguard specs approve --id <id> --delivery implemented --write`, then `docguard specs complete`; if the spec is not done, correct its status line or tasks. `docguard specs approve --all --plan` lists every spec in this state (specs/110-lifecycle-visibility).',
     suppress: null,
   },
+  SPR013: {
+    validator: 'specRegistry',
+    title: 'Recorded approver not accepted by the policy',
+    help: 'A spec\'s approval, or its latest completion, is recorded as a kind of approver (person or agent) that `specs.approvers` in `.docguard.json` does not accept for that step; or `specs.approvers` itself is invalid. A record without `approvedBy` reads as a person. This happens when the registry is edited by hand, or when the policy is narrowed after agents approved under a wider one. Have an accepted approver record the step again, or confirm the earlier record still stands. It never gates (specs/111-agent-approvals).',
+    suppress: null,
+  },
   SPR009: {
     validator: 'specRegistry',
     title: 'Asset path covers no file',
@@ -1305,6 +1311,11 @@ export const BLOCKER_CODES = { __proto__: null,
     command: 'docguard specs reanchor',
     title: 'Re-anchor target not established',
     help: 'Re-anchoring moves a recorded revision that a squash merge discarded (SPR008). It blocks when no commit on HEAD\'s first-parent history carries the reviewed evidence unchanged, when the old revision no longer resolves, or when `--to` names no commit on HEAD\'s history. Pass `--to <revision>` (a SHA, branch, tag or HEAD; the full SHA is recorded) with `--reason` to attest the anchor, and `--from <revision>` when one spec has dangling revisions from different merges.',
+  },
+  SPC009: {
+    command: 'docguard specs approve|complete|reanchor',
+    title: 'Approver not accepted',
+    help: '`specs.approvers` in `.docguard.json` decides which kinds of approver (person, agent) may record each step: `approve`, and `complete` (which includes `complete --stale` and an attested `reanchor`). Absent, every step accepts a person only. The command blocks, and writes nothing, when the step does not accept the kind given with `--as`, when `--as agent` has no `--role`, when `--role` or `--model` is not one line of 1-100 characters, when `--evidence` is not a tracked file in the project, or when `specs.approvers` is invalid (specs/111-agent-approvals).',
   },
 };
 

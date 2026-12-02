@@ -5,6 +5,13 @@
   "description": "Schema for the .docguard.json file that DocGuard reads at the root of every project. Add `\"$schema\": \"https://raccioly.github.io/docguard/schemas/docguard-config.schema.json\"` to your file to get autocomplete + validation in VS Code and other JSON-Schema-aware editors.",
   "type": "object",
   "definitions": {
+    "approverKinds": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["person", "agent"] },
+      "description": "The kinds of approver a lifecycle step accepts."
+    },
     "ignoreItem": {
       "description": "A glob pattern, or an object carrying waiver metadata (spec 084). An expired object entry applies to nothing.",
       "oneOf": [
@@ -518,6 +525,22 @@
           "additionalProperties": false
         }
       }
+    },
+    "specs": {
+      "type": "object",
+      "description": "Spec lifecycle settings (specs/111-agent-approvals).",
+      "properties": {
+        "approvers": {
+          "type": "object",
+          "description": "Which kinds of approver may record each lifecycle step. Absent: a person only, for every step. `complete` covers `specs complete`, `specs complete --stale` and an attested `specs reanchor`. An invalid value blocks every command that records an approver (SPC009) and is reported as SPR013.",
+          "properties": {
+            "approve": { "$ref": "#/definitions/approverKinds" },
+            "complete": { "$ref": "#/definitions/approverKinds" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
     },
     "specFirst": {
       "type": "object",

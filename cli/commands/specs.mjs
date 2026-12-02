@@ -37,6 +37,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseLifecycleStatus } from '../scanners/lifecycle-status.mjs';
+import { acceptedApprovers, checkApprover } from '../scanners/spec-approvers.mjs';
 import { commitFileTransaction } from '../writers/file-transaction.mjs';
 import { ensureStateDir } from '../writers/state-dir.mjs';
 import { appendImplementationOutcome, markSpecActive, readOutcomeBlobs, readSpecStatus, rewriteOutcomeRevision, writeOutcomeBlobs } from '../writers/spec-outcomes.mjs';
@@ -401,7 +402,7 @@ export function planSpecCompletion(projectDir, config, flags, options = {}) {
  * @implements docguard.completion-upkeep#FR-005
  * @implements docguard.completion-upkeep#FR-010
  */
-function prepareCompletion(projectDir, projection, plan, { reason, successorId = null, deviations = [], scopeChanged = false }) {
+function prepareCompletion(projectDir, projection, plan, { reason, successorId = null, deviations = [], scopeChanged = false, approvedBy = null }) {
   const spec = projection.registry.specs.find(entry => entry.specId === plan.specId);
   const specPath = resolve(projectDir, spec.path);
   const before = { delivery: spec.reviewed.lifecycle.delivery, status: readSpecStatus(readFileSync(specPath, 'utf8')) };
@@ -415,6 +416,7 @@ function prepareCompletion(projectDir, projection, plan, { reason, successorId =
     deviations: deviations.map(item => String(item).replace(/\s+/g, ' ').trim()).filter(Boolean),
     successor: successorId,
     ...(plan.narrowedFrom ? { narrowedFrom: plan.narrowedFrom } : {}),
+    ...(approvedBy ? { approvedBy } : {}),
   });
   if (outcome.deviations.length > 20 || outcome.deviations.some(item => item.length > 500)) {
     throw new Error('Completion accepts at most 20 deviations of 1-500 characters.');
@@ -478,7 +480,12 @@ function squashWarnings(projectDir, plan, blobsComplete) {
 
 export function completeSpec(projectDir, config, flags, options = {}) {
   if (flags.stale) return completeStale(projectDir, config, flags, options);
-  const plan = planSpecCompletion(projectDir, config, flags, options);
+  const planned = planSpecCompletion(projectDir, config, flags, options);
+  // docguard.agent-approvals#FR-003: the step's policy decides who may record it.
+  const approver = checkApprover(projectDir, config, 'complete', flags);
+  const plan = approver.blockers.length
+    ? { ...planned, status: 'BLOCKED', blockers: [...(planned.blockers || []), ...approver.blockers] }
+    : planned;
   if (plan.status !== 'READY') return { command: 'complete', ...plan, applied: false };
   if (!flags.write) return { command: 'complete', ...plan, applied: false };
   const reason = String(flags.reason || '').replace(/\s+/g, ' ').trim();
@@ -494,6 +501,7 @@ export function completeSpec(projectDir, config, flags, options = {}) {
   }
   const prepared = prepareCompletion(projectDir, projection, plan, {
     reason, successorId: flags.successor || null, deviations: flags.deviations || [], scopeChanged: scope.changed,
+    approvedBy: approver.approvedBy,
   });
   commitCompletions(projectDir, config, projection, [prepared], plan.revision);
   return { command: 'complete', ...plan, status: 'VERIFIED', applied: true, outcome: prepared.outcome, written: [prepared.written], warnings: squashWarnings(projectDir, plan, prepared.blobsComplete) };
@@ -513,6 +521,7 @@ export function completeStale(projectDir, config, flags, options = {}) {
     .concat(flags.canonicalDocs?.length ? ['canonical-doc'] : []);
   if (named.length) throw new Error(`--stale closes every spec that drifted and keeps each spec's recorded scope; it does not take ${named.map(key => `--${key}`).join(', ')}.`);
   const projection = projectSpecRegistry(projectDir, config);
+  const approver = checkApprover(projectDir, config, 'complete', flags);
   const stale = staleCompletions(projectDir, projection.registry, { workingTree: true });
   const stats = { specs: stale.length, guardRuns: 0, reconciliations: 0, bases: 0 };
   const base = { command: 'complete', mode: 'stale', revision: headRevision(projectDir), stats, applied: false };
@@ -537,14 +546,15 @@ export function completeStale(projectDir, config, flags, options = {}) {
       if (seen.has(blocker.message)) return false;
       seen.add(blocker.message);
       return true;
-    });
+    })
+    .concat(approver.blockers);
   const specs = plans.map(({ item, plan }) => ({ specId: item.specId, files: item.files, removed: item.removed, transition: plan.transition, since: plan.since, status: plan.status }));
   const result = { ...base, specs, blockers, anchorFindings: plans.flatMap(({ plan }) => plan.anchorFindings || []), guard: plans[0].plan.guard };
   if (blockers.length) return { ...result, status: 'BLOCKED' };
   if (!flags.write) return { ...result, status: 'READY' };
   const reason = String(flags.reason || '').replace(/\s+/g, ' ').trim();
   if (!reason || reason.length > 500) throw new Error('Completion --write requires --reason with 1-500 characters.');
-  const prepared = plans.map(({ plan }) => prepareCompletion(projectDir, projection, plan, { reason }));
+  const prepared = plans.map(({ plan }) => prepareCompletion(projectDir, projection, plan, { reason, approvedBy: approver.approvedBy }));
   const revision = plans[0].plan.revision;
   commitCompletions(projectDir, config, projection, prepared, revision);
   return {
@@ -623,6 +633,10 @@ export function reanchorSpec(projectDir, config, flags) {
       else blockers.push({ code: 'SPC008', message: `No commit on HEAD's first-parent history carries ${revision.slice(0, 12)}'s evidence unchanged; differing: ${differing.join(', ') || 'unknown'}. Pass --to <the merge commit that carried this review> with --reason to attest it; the differing files are recorded.` });
     }
   }
+  // docguard.agent-approvals#FR-003: an attested move records a judgment, so the
+  // complete step's policy applies; a blob-equal move records none.
+  const approver = moves.some(move => move.method === 'attested') ? checkApprover(projectDir, config, 'complete', flags) : { approvedBy: null, blockers: [] };
+  blockers.push(...approver.blockers);
   const result = { command: 'reanchor', specId: flags.id || null, status: blockers.length ? 'BLOCKED' : moves.length ? 'READY' : 'CURRENT', moves, blockers, applied: false };
   if (result.status !== 'READY' || !flags.write) return result;
 
@@ -632,7 +646,7 @@ export function reanchorSpec(projectDir, config, flags) {
     const hadBlobs = readOutcomeBlobs(specContent, move.from) !== null;
     if (rec.lastReviewedRevision === move.from) rec.lastReviewedRevision = move.to;
     rec.outcomes = rec.outcomes.map(outcome => (outcome.revision === move.from
-      ? { ...outcome, revision: move.to, reanchoredFrom: { revision: move.from, method: move.method, ...(move.reason ? { reason: move.reason } : {}), ...(move.differing?.length ? { differing: move.differing } : {}) } }
+      ? { ...outcome, revision: move.to, reanchoredFrom: { revision: move.from, method: move.method, ...(move.reason ? { reason: move.reason } : {}), ...(move.differing?.length ? { differing: move.differing } : {}) }, ...(move.method === 'attested' && approver.approvedBy ? { approvedBy: approver.approvedBy } : {}) }
       : outcome));
     specContent = rewriteOutcomeRevision(specContent, move.from, move.to);
     // docguard.completion-one-commit#FR-008: a record moved by blob equality gains the
@@ -686,6 +700,9 @@ export function approveSpec(projectDir, config, flags = {}) {
   if (spec && spec.reviewed.lifecycle.context !== 'current') blockers.push({ code: 'SPC001', message: `Spec ${spec.specId} is retired; only a current spec can be approved.` });
   const scope = spec ? applyReviewedScope(projectDir, spec, flags) : { problems: [], changed: false };
   blockers.push(...scope.problems);
+  // docguard.agent-approvals#FR-003: the step's policy decides who may record it.
+  const approver = checkApprover(projectDir, config, 'approve', flags);
+  blockers.push(...approver.blockers);
   const delivery = flags.delivery === undefined ? null : String(flags.delivery);
   if (delivery !== null && !APPROVABLE_DELIVERY.includes(delivery)) {
     blockers.push({ code: 'SPC002', message: `--delivery must be ${APPROVABLE_DELIVERY.join(', ')}; verified and released are recorded by \`docguard specs complete\`.` });
@@ -697,7 +714,12 @@ export function approveSpec(projectDir, config, flags = {}) {
   const from = spec ? { approval: spec.reviewed.lifecycle.approval, delivery: spec.reviewed.lifecycle.delivery } : null;
   const to = from ? { approval: 'approved', delivery: delivery && APPROVABLE_DELIVERY.includes(delivery) ? delivery : from.delivery } : null;
   const transition = from ? { approval: `${from.approval}→${to.approval}`, delivery: `${from.delivery}→${to.delivery}` } : null;
-  const unchanged = from && from.approval === to.approval && from.delivery === to.delivery && !scope.changed;
+  // A plain run is a person: it replaces a recorded agent, and leaves a recorded person as it is.
+  const recordedBy = spec?.reviewed.lifecycle.approvedBy;
+  const approverChanged = Boolean(spec && (approver.approvedBy
+    ? JSON.stringify(approver.approvedBy) !== JSON.stringify(recordedBy)
+    : recordedBy?.kind === 'agent'));
+  const unchanged = from && from.approval === to.approval && from.delivery === to.delivery && !scope.changed && !approverChanged;
   const result = {
     command: 'approve',
     specId: flags.id || null,
@@ -710,6 +732,8 @@ export function approveSpec(projectDir, config, flags = {}) {
 
   spec.reviewed.lifecycle.approval = to.approval;
   spec.reviewed.lifecycle.delivery = to.delivery;
+  if (approver.approvedBy) spec.reviewed.lifecycle.approvedBy = approver.approvedBy;
+  else if (recordedBy?.kind === 'agent') delete spec.reviewed.lifecycle.approvedBy;
   commitFileTransaction([
     { path: resolve(projectDir, SPEC_REGISTRY_PATH), content: `${JSON.stringify(projection.registry, null, 2)}\n` },
   ], {
@@ -724,10 +748,14 @@ export function approveSpec(projectDir, config, flags = {}) {
 function printAllPlan(result) {
   const verb = result.command === 'approve' ? 'approval' : 'completion';
   console.log(`Spec ${verb} plan (--all, read-only): ${result.specs.length} spec(s)`);
+  // docguard.agent-approvals#FR-004: the kinds specs.approvers accepts for this step.
+  console.log(`  This step accepts: ${result.approvers?.length ? result.approvers.join(', ') : 'nobody (specs.approvers in .docguard.json is invalid)'}`);
+  const agents = result.approvers?.includes('agent');
   for (const item of result.specs) {
     if (result.command === 'approve') {
       console.log(`  ${item.specId}: ${item.from.approval}/${item.from.delivery} → approved/${item.delivery} (${item.status})`);
       console.log(`    ${item.command}`);
+      if (agents) console.log(`    ${item.command.replace(/ --write$/, ' --as agent --role <role> --model <model> --write')}`);
     } else {
       console.log(`  ${item.specId}: ${item.transition || 'no transition'} (${item.status})`);
     }
@@ -910,6 +938,7 @@ function supportedDelivery(projectDir, spec) {
 export function approveAllPlan(projectDir, config, flags = {}) {
   if (flags.write) throw new Error('`specs approve --all --plan` is read-only; approve each spec with `docguard specs approve --id <id> --write`.');
   const projection = projectSpecRegistry(projectDir, config);
+  const approvers = acceptedApprovers(config, 'approve');
   const specs = projection.registry.specs
     .filter(spec => (spec.reviewed?.lifecycle?.context || 'current') === 'current')
     .filter(spec => spec.reviewed?.lifecycle?.approval === 'draft' || spec.reviewed?.lifecycle?.delivery === 'planned')
@@ -923,11 +952,13 @@ export function approveAllPlan(projectDir, config, flags = {}) {
         from: { approval: spec.reviewed.lifecycle.approval, delivery: current },
         delivery,
         command: `docguard specs approve --id ${spec.specId}${delivery !== current && !['verified', 'released'].includes(delivery) ? ` --delivery ${delivery}` : ''} --write`,
+        // docguard.agent-approvals#FR-004: who this step accepts.
+        approvers,
         status: plan.status,
         blockers: plan.blockers,
       };
     });
-  return { command: 'approve', mode: 'all-plan', status: specs.some(s => s.status === 'BLOCKED') ? 'BLOCKED' : 'READY', specs, lifecycle: lifecycleSummary(projection.registry), applied: false };
+  return { command: 'approve', mode: 'all-plan', approvers, status: specs.some(s => s.status === 'BLOCKED') ? 'BLOCKED' : 'READY', specs, lifecycle: lifecycleSummary(projection.registry), applied: false };
 }
 
 /**
@@ -938,19 +969,20 @@ export function approveAllPlan(projectDir, config, flags = {}) {
 export function completeAllPlan(projectDir, config, flags = {}, options = {}) {
   if (flags.write) throw new Error('`specs complete --all --plan` is read-only; complete each spec with `docguard specs complete --id <id> --since <ref> --reason "<text>" --write`.');
   const projection = projectSpecRegistry(projectDir, config);
+  const approvers = acceptedApprovers(config, 'complete');
   const members = projection.registry.specs
     .filter(spec => (spec.reviewed?.lifecycle?.context || 'current') === 'current')
     .filter(spec => spec.reviewed?.lifecycle?.approval === 'approved' && !['verified', 'released'].includes(spec.reviewed?.lifecycle?.delivery));
   const stats = { specs: members.length, guardRuns: 0, reconciliations: 0 };
-  if (!members.length) return { command: 'complete', mode: 'all-plan', status: 'CURRENT', specs: [], stats, lifecycle: lifecycleSummary(projection.registry), applied: false };
+  if (!members.length) return { command: 'complete', mode: 'all-plan', approvers, status: 'CURRENT', specs: [], stats, lifecycle: lifecycleSummary(projection.registry), applied: false };
   const guardResult = options.guardResult || runGuardInternal(projectDir, config);
   stats.guardRuns = options.guardResult ? 0 : 1;
   const shared = { reconcile: new Map(), anchorStatus: null, stats, projection, batchSpecIds: new Set(members.map(spec => spec.specId)) };
   const specs = members.map(spec => {
     const plan = planSpecCompletion(projectDir, config, { id: spec.specId, since: flags.since }, { ...options, guardResult, shared });
-    return { specId: spec.specId, path: spec.path, status: plan.status, transition: plan.transition, since: plan.since, blockers: plan.blockers };
+    return { specId: spec.specId, path: spec.path, approvers, status: plan.status, transition: plan.transition, since: plan.since, blockers: plan.blockers };
   });
-  return { command: 'complete', mode: 'all-plan', status: specs.some(s => s.status === 'BLOCKED') ? 'BLOCKED' : 'READY', specs, stats, lifecycle: lifecycleSummary(projection.registry), applied: false };
+  return { command: 'complete', mode: 'all-plan', approvers, status: specs.some(s => s.status === 'BLOCKED') ? 'BLOCKED' : 'READY', specs, stats, lifecycle: lifecycleSummary(projection.registry), applied: false };
 }
 
 export function runSpecs(projectDir, config, flags = {}) {
