@@ -58,5 +58,5 @@
 
 ## Verification Notes
 
-- **SC-001**: recorded on the final commit.
-- **SC-002**: recorded after the A/B.
+- **SC-001**: The full suite passed by exit code on 2026-12-02: 6077 tests, 6076 passed, 0 failed, 1 skipped. `tests/required-references.test.mjs` has 5 tests; on the base code the file cannot load, because `cli/scanners/spec-references.mjs` does not exist there.
+- **SC-002**: A hermetic A/B against v0.51.0 over DocGuard and 26 local projects: no exit code or outcome changed. The only finding changes are spec 110's SPR012 (1, 6 and 20 on three projects), which is already on main; nothing comes from this spec.

@@ -18659,7 +18659,7 @@
         "artifacts": [
           {
             "path": "specs/114-required-references/spec.md",
-            "digest": "sha256:90c7c39cb024e18381d0ca350f3c812c545a338f123e8cbd10be32e4fb805581"
+            "digest": "sha256:e558bd17aff18b2bcb87d7eb6beac1d3f732bb78395ce7bf1cd17ab066fc8122"
           },
           {
             "path": "specs/114-required-references/plan.md",
@@ -18667,11 +18667,11 @@
           },
           {
             "path": "specs/114-required-references/tasks.md",
-            "digest": "sha256:bc12fffefb60d2cc73c639c4e2ddeb1f4d57c304ef18c8ac8fa2243940d2633e"
+            "digest": "sha256:0f6fd1bb58e35877678b54259c7f9c612be46b796f3deddee753b34ec0d6a00c"
           }
         ],
         "taskCompletion": {
-          "checked": 5,
+          "checked": 6,
           "total": 7
         },
         "implementationEvidence": [
