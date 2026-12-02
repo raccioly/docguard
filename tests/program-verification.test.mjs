@@ -171,6 +171,11 @@ describe('documentation each spec requires', () => {
     ['docs-canonical/TEST-SPEC.md', ['tests/dora-evidence.test.mjs']],
     ['CHANGELOG.md', ['docguard.dora-evidence']],
   ]));
+  // @req docguard.lifecycle-visibility#FR-008
+  it('110: SPR012, blockedBy, the plan commands and the exit-code effect', () => describes([
+    ['CHANGELOG.md', ['docguard.lifecycle-visibility', 'SPR012', '`blockedBy`', 'specs approve --all --plan', 'specs complete --all --plan', 'Exit codes: unchanged']],
+    ['docs-canonical/CI-RECIPES.md', ['warnings, not gated']],
+  ]));
 });
 
 describe('criteria measured on this repository', () => {
@@ -269,4 +274,8 @@ describe('one-time measurements, recorded', () => {
   // @req docguard.analysis-disclosure#SC-001
   // @req docguard.analysis-disclosure#SC-002
   it('108: the suite and the A/B', () => recorded('108-analysis-disclosure', ['SC-001', 'SC-002']));
+  // @req docguard.lifecycle-visibility#SC-001
+  // @req docguard.lifecycle-visibility#SC-002
+  // @req docguard.lifecycle-visibility#SC-003
+  it('110: the suite, the A/B and the release-gate rehearsal', () => recorded('110-lifecycle-visibility', ['SC-001', 'SC-002', 'SC-003']));
 });

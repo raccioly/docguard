@@ -74,6 +74,6 @@
 
 ## Verification Notes
 
-- **SC-001**: recorded on the final commit.
-- **SC-002**: recorded after the A/B.
-- **SC-003**: recorded after the rehearsal.
+- **SC-001**: The full suite passed by exit code on 2026-12-02: 6036 tests, 6035 passed, 0 failed, 1 skipped.
+- **SC-002**: A hermetic A/B against v0.51.0 over DocGuard and 25 local projects: no exit code or outcome changed. The only new findings are SPR012: 3 on DocGuard, 1, 6 and 20 on three local projects. Each one was reviewed by shape: a spec with a Complete status line or with every task checked, whose registry entry is draft or planned. All are true. The 3 on DocGuard were specs 106, 107 and 108, which shipped in v0.51.0 but were never closed; this change closes them.
+- **SC-003**: The release-gate rehearsal against v0.51.0 passed: `tools/release-ab.mjs` PASS over 26 corpus directories (every finding change named in [Unreleased]), `tools/budget.mjs ab` PASS, and `benchmarks/run.mjs` against the released baseline PASS.

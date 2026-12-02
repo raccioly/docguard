@@ -13916,8 +13916,8 @@
       "path": "specs/110-lifecycle-visibility/spec.md",
       "reviewed": {
         "lifecycle": {
-          "approval": "draft",
-          "delivery": "planned",
+          "approval": "approved",
+          "delivery": "implemented",
           "context": "current",
           "retirementReason": null,
           "storage": "working_tree",
@@ -13957,7 +13957,7 @@
         "artifacts": [
           {
             "path": "specs/110-lifecycle-visibility/spec.md",
-            "digest": "sha256:f845a36e2a29276b845bc064e13d32dabe3212abd679c7b6173b3665d5c8ec14"
+            "digest": "sha256:877233ba641b94c828ef07d02b15ee1d23048c1fbdc24eba76e328d37c05ae74"
           },
           {
             "path": "specs/110-lifecycle-visibility/plan.md",
@@ -13965,11 +13965,11 @@
           },
           {
             "path": "specs/110-lifecycle-visibility/tasks.md",
-            "digest": "sha256:6ae11cc09d871597e2e6497b60ac1f5cf74ca78dbf190c63f0704bc9977f4f99"
+            "digest": "sha256:4a57623ad705058374d8de0a83c21a54ca7e0d4e7e123cfaa6f5bb457bbc0368"
           }
         ],
         "taskCompletion": {
-          "checked": 8,
+          "checked": 10,
           "total": 10
         },
         "implementationEvidence": [
@@ -14054,6 +14054,21 @@
             "requirementId": "FR-007",
             "file": "tests/lifecycle-visibility.test.mjs",
             "line": 11
+          },
+          {
+            "requirementId": "SC-001",
+            "file": "tests/program-verification.test.mjs",
+            "line": 272
+          },
+          {
+            "requirementId": "SC-002",
+            "file": "tests/program-verification.test.mjs",
+            "line": 273
+          },
+          {
+            "requirementId": "SC-003",
+            "file": "tests/program-verification.test.mjs",
+            "line": 274
           }
         ]
       }

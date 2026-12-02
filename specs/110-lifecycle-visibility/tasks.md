@@ -19,5 +19,5 @@
 ## Phase 3: Verification
 
 - [x] T008 FR-008: CHANGELOG and docs.
-- [ ] T009 Full suite, hermetic A/B against v0.51.0, release-gate rehearsal.
-- [ ] T010 Scrub check, pull request, CI.
+- [x] T009 Full suite, hermetic A/B against v0.51.0, release-gate rehearsal.
+- [x] T010 Scrub check, pull request, CI.
