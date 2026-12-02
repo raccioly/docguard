@@ -62,5 +62,5 @@
 ## Verification Notes
 
 - **SC-001**: The full suite passed by exit code on 2026-12-02: 6059 tests, 6058 passed, 0 failed, 1 skipped. `tests/spec-roots.test.mjs` has 7 tests; 5 failed on the base code (the other two are the 0.51.0 control and the default rules).
-- **SC-002**: A hermetic A/B against v0.51.0 over DocGuard and 26 local projects (one has both `.specify/specs` and `specs`): no exit code or outcome changed. The only finding changes are spec 110's SPR012 (1, 6 and 20 on three projects), already in v0.51.0's successor; nothing comes from this spec. The A/B ran on e2e7694; the later commit changes only tests, skill copies and wildcard expansion, which runs only with the key set.
+- **SC-002**: A hermetic A/B against v0.51.0 over DocGuard and 26 local projects (one has both `.specify/specs` and `specs`): no exit code or outcome changed. The only finding changes are spec 110's SPR012 (1, 6 and 20 on three projects), which is already on main; nothing comes from this spec. The A/B ran on e2e7694; the later commit changes only tests, skill copies and wildcard expansion, which runs only with the key set.
 - **SC-003**: recorded by `tests/spec-roots.test.mjs`.
