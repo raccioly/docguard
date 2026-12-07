@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-07
+
 ### Added
 
 - **The ratchet gate (spec 115, `docguard.ratchet-gate`, issue 731).** New `docguard ci --ratchet [file]` and `docguard ratchet --update`: the score, the blocking findings and each validator's failures (total minus passed) may not get worse than the committed ratchet file (`.docguard-ratchet.json`), with no second analysis. With `--ratchet` the exit code is 0 (nothing worse), 1 (worse) or 2 (cannot compare). `--base <ref>` reads the ratchet file as committed at a ref, so a push compares with the commit before it, and a lowered ratchet file fails. Validators that depend on the clock (freshness, generated-staleness, suppressions) or on the last commit (diff-suspicion) carry `volatile` in the `ci` JSON and are reported, not gated, unless `ratchet.gate` lists them. `.docguard-ratchet-exceptions.json` holds reasoned exceptions, printed on every run. A ratchet from another DocGuard version needs `ratchet --update`. A validator the ratchet records that no longer runs is worse unless an exception names it. In CI, pass `--base <target branch ref>`: the bare form compares with the checkout's own ratchet file and prints that it is not protected. `--ratchet` with `--threshold`, `--fail-on-warning` or `--fail-on-inconclusive` is refused (exit 2); `--base` may not start with `-`, and ratchet files stay inside the project. The glossary now names the two files: the finding baseline (`.docguard.baseline.json`) and the ratchet file; spec 110's text and the `init --with ci` workflow comment say "warning gate" for the first, so "ratchet" means only the second.
@@ -36,6 +38,17 @@ Exit codes: unchanged. SPR012 is a new warning: a project with a spec that says 
 ### Changed
 
 - **GitHub Actions pins bumped (Dependabot group, each SHA checked against its official tag).** `sigstore/cosign-installer` 4.1.2 to 4.1.4 (Cosign 3.1.5), `google/osv-scanner-action` reusable workflows 2.7.0 to 2.7.1, and `raccioly/websec-validator` 0.22.3 to 0.25.0 (the action inputs are unchanged). The release-readiness test pins the new cosign-installer SHA.
+
+### Commits
+
+- feat(ci): the ratchet gate (spec 115) (#736)
+- feat(specs): required references and the trace row (spec 114) (#735)
+- feat(specs): spec IDs from the folder (spec 113) (#734)
+- feat(specs): configurable spec roots (spec 112) (#733)
+- feat(specs): agent approvals (spec 111) (#732)
+- feat(specs): lifecycle visibility and the warning gate (spec 110) (#727)
+- chore(deps): bump the all-actions group with 4 updates (#726)
+- chore(deps): bump @babel/parser (#725)
 
 ## [0.51.0] - 2026-11-28
 
