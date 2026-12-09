@@ -9408,7 +9408,7 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "6ab896050c85c3a192be03cc1027a36adf6c3cb8",
+          "lastReviewedRevision": "e0a48367b74fbe379667afa8ed18724d43e51754",
           "outcomes": [
             {
               "revision": "02e9f2cb25b3aa9fd30bc5cb0c2fea1934852c0b",
@@ -9438,6 +9438,28 @@
             {
               "revision": "6ab896050c85c3a192be03cc1027a36adf6c3cb8",
               "reason": "Reviewed each changed evidence file: decision-records, shared-glossary and metrics-consistency (spec 112 spec roots), docs-coverage (spec 115 ratchet files), enforcement.mjs and the amended spec 106 test (spec 116, product secrets fail by default). The recorded behavior holds; spec 116 amends spec 106 FR-001 for SEC001-SEC006",
+              "evidence": [
+                "cli/enforcement.mjs",
+                "cli/scanners/requirement-evidence.mjs",
+                "cli/shared-languages.mjs",
+                "cli/validators/security.mjs",
+                "cli/validators/test-spec.mjs",
+                "docs-canonical/ARCHITECTURE.md",
+                "tests/field-report-fixes.test.mjs",
+                "tests/program-verification.test.mjs",
+                "tests/security-test-or-placeholder.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "maintainer-agent",
+                "model": "claude-opus-5-5"
+              }
+            },
+            {
+              "revision": "e0a48367b74fbe379667afa8ed18724d43e51754",
+              "reason": "Reviewed the security.mjs change of spec 116 FR-005 (context on SEC005/SEC006, -test file names, repeated-character provider keys, keywords inside strings) and the SEC001 help; spec 106's recorded behavior holds, amended by spec 116 for SEC001-SEC006",
               "evidence": [
                 "cli/enforcement.mjs",
                 "cli/scanners/requirement-evidence.mjs",
@@ -9487,7 +9509,7 @@
         "artifacts": [
           {
             "path": "specs/106-field-report-fixes/spec.md",
-            "digest": "sha256:40335d70e7ea20a23561b3736689e987662e55fa98fcbd11ca3539d395d50405"
+            "digest": "sha256:0b1cc9dc336795539115d44b524a2ab6f5a0b32a5322de522f0d54f70ab48cf0"
           },
           {
             "path": "specs/106-field-report-fixes/plan.md",
