@@ -6327,7 +6327,7 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "9c0f0556facd40156eb7e64d3144ab92c45f8025",
+          "lastReviewedRevision": "6ab896050c85c3a192be03cc1027a36adf6c3cb8",
           "outcomes": [
             {
               "revision": "053ecd8c466840a3c00a1a733f5f17ee2c388a12",
@@ -6544,6 +6544,65 @@
               ],
               "deviations": [],
               "successor": null
+            },
+            {
+              "revision": "6ab896050c85c3a192be03cc1027a36adf6c3cb8",
+              "reason": "Reviewed each changed evidence file: decision-records, shared-glossary and metrics-consistency (spec 112 spec roots), docs-coverage (spec 115 ratchet files), enforcement.mjs and the amended spec 106 test (spec 116, product secrets fail by default). The recorded behavior holds; spec 116 amends spec 106 FR-001 for SEC001-SEC006",
+              "evidence": [
+                "cli/authoring-contract.mjs",
+                "cli/config.mjs",
+                "cli/scanners/as-built.mjs",
+                "cli/scanners/lifecycle-status.mjs",
+                "cli/scanners/speckit.mjs",
+                "cli/shared-doc-language.mjs",
+                "cli/shared-labels.mjs",
+                "cli/shared-prose-words.mjs",
+                "cli/shared-requirement-ids.mjs",
+                "cli/shared-scaffold.mjs",
+                "cli/shared.mjs",
+                "cli/validators/changelog.mjs",
+                "cli/validators/decision-records.mjs",
+                "cli/validators/doc-quality.mjs",
+                "cli/validators/docs-coverage.mjs",
+                "cli/validators/environment.mjs",
+                "cli/validators/structure.mjs",
+                "cli/validators/test-spec.mjs",
+                "cli/writers/generate-io.mjs",
+                "cli/writers/mechanical.mjs",
+                "cli/writers/sections.mjs",
+                "docs-canonical/ARCHITECTURE.md",
+                "docs-canonical/TEST-SPEC.md",
+                "tests/config.test.mjs",
+                "tests/document-languages-changelog.test.mjs",
+                "tests/document-languages-compat.test.mjs",
+                "tests/document-languages-decisions.test.mjs",
+                "tests/document-languages-english-identity-stage2.test.mjs",
+                "tests/document-languages-english-identity.test.mjs",
+                "tests/document-languages-explain.test.mjs",
+                "tests/document-languages-fixtures.test.mjs",
+                "tests/document-languages-generate.test.mjs",
+                "tests/document-languages-labels-review.test.mjs",
+                "tests/document-languages-metrics-wordlists.test.mjs",
+                "tests/document-languages-metrics.test.mjs",
+                "tests/document-languages-naming.test.mjs",
+                "tests/document-languages-nfc.test.mjs",
+                "tests/document-languages-r1-coverage.test.mjs",
+                "tests/document-languages-registry.test.mjs",
+                "tests/document-languages-requirements.test.mjs",
+                "tests/document-languages-sections.test.mjs",
+                "tests/document-languages-speckit.test.mjs",
+                "tests/document-languages-strict.test.mjs",
+                "tests/document-languages-structure.test.mjs",
+                "tests/document-languages-verification.test.mjs",
+                "tests/document-languages-writers.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "maintainer-agent",
+                "model": "claude-opus-5-5"
+              }
             }
           ]
         }
@@ -6589,7 +6648,7 @@
         "artifacts": [
           {
             "path": "specs/104-document-languages/spec.md",
-            "digest": "sha256:446a743ef9933ca25010c6231244ab98647f2c7e87d3ff1414718b1f43b8881b"
+            "digest": "sha256:8855ce946989c5064b740c2b0dfabfe1587ec5556cadd895b5c296f2364b314d"
           },
           {
             "path": "specs/104-document-languages/plan.md",
@@ -7596,7 +7655,7 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "9c0f0556facd40156eb7e64d3144ab92c45f8025",
+          "lastReviewedRevision": "6ab896050c85c3a192be03cc1027a36adf6c3cb8",
           "outcomes": [
             {
               "revision": "f240a8e1d14c9bfa41a6068e690d655625906a46",
@@ -7623,6 +7682,24 @@
               ],
               "deviations": [],
               "successor": null
+            },
+            {
+              "revision": "6ab896050c85c3a192be03cc1027a36adf6c3cb8",
+              "reason": "Reviewed each changed evidence file: decision-records, shared-glossary and metrics-consistency (spec 112 spec roots), docs-coverage (spec 115 ratchet files), enforcement.mjs and the amended spec 106 test (spec 116, product secrets fail by default). The recorded behavior holds; spec 116 amends spec 106 FR-001 for SEC001-SEC006",
+              "evidence": [
+                "cli/scanners/semantic-claims.mjs",
+                "cli/validators/metrics-consistency.mjs",
+                "docs-canonical/DATA-MODEL.md",
+                "tests/documented-quantities.test.mjs",
+                "tests/program-verification.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "maintainer-agent",
+                "model": "claude-opus-5-5"
+              }
             }
           ]
         }
@@ -7642,7 +7719,7 @@
         "artifacts": [
           {
             "path": "specs/109-documented-quantities/spec.md",
-            "digest": "sha256:bbe4bf395ca5287c2ccb2b0081355d89fe46aa9e81f4bde88f3d22b25d39dcad"
+            "digest": "sha256:16eef8203364fb3708a8a680fa161274a7e0b214b0b56c7e194f6191db3883c2"
           },
           {
             "path": "specs/109-documented-quantities/plan.md",
@@ -9331,7 +9408,7 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "02e9f2cb25b3aa9fd30bc5cb0c2fea1934852c0b",
+          "lastReviewedRevision": "6ab896050c85c3a192be03cc1027a36adf6c3cb8",
           "outcomes": [
             {
               "revision": "02e9f2cb25b3aa9fd30bc5cb0c2fea1934852c0b",
@@ -9356,6 +9433,28 @@
                 "differing": [
                   "tests/program-verification.test.mjs"
                 ]
+              }
+            },
+            {
+              "revision": "6ab896050c85c3a192be03cc1027a36adf6c3cb8",
+              "reason": "Reviewed each changed evidence file: decision-records, shared-glossary and metrics-consistency (spec 112 spec roots), docs-coverage (spec 115 ratchet files), enforcement.mjs and the amended spec 106 test (spec 116, product secrets fail by default). The recorded behavior holds; spec 116 amends spec 106 FR-001 for SEC001-SEC006",
+              "evidence": [
+                "cli/enforcement.mjs",
+                "cli/scanners/requirement-evidence.mjs",
+                "cli/shared-languages.mjs",
+                "cli/validators/security.mjs",
+                "cli/validators/test-spec.mjs",
+                "docs-canonical/ARCHITECTURE.md",
+                "tests/field-report-fixes.test.mjs",
+                "tests/program-verification.test.mjs",
+                "tests/security-test-or-placeholder.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "maintainer-agent",
+                "model": "claude-opus-5-5"
               }
             }
           ]
@@ -9388,7 +9487,7 @@
         "artifacts": [
           {
             "path": "specs/106-field-report-fixes/spec.md",
-            "digest": "sha256:fa2306d4f7d2fe7d661ef955e12ade7e0fd6bacf0daa73953ec65d9c816d7c3f"
+            "digest": "sha256:40335d70e7ea20a23561b3736689e987662e55fa98fcbd11ca3539d395d50405"
           },
           {
             "path": "specs/106-field-report-fixes/plan.md",
@@ -10659,7 +10758,7 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "ec1b6d3ba33fdc37bc8d56da15e8f39b9613bb53",
+          "lastReviewedRevision": "6ab896050c85c3a192be03cc1027a36adf6c3cb8",
           "outcomes": [
             {
               "revision": "7db0ae5fa8809ddbd40c6b23d69a1d4ca5ae06b4",
@@ -10780,6 +10879,35 @@
               ],
               "deviations": [],
               "successor": null
+            },
+            {
+              "revision": "6ab896050c85c3a192be03cc1027a36adf6c3cb8",
+              "reason": "Reviewed each changed evidence file: decision-records, shared-glossary and metrics-consistency (spec 112 spec roots), docs-coverage (spec 115 ratchet files), enforcement.mjs and the amended spec 106 test (spec 116, product secrets fail by default). The recorded behavior holds; spec 116 amends spec 106 FR-001 for SEC001-SEC006",
+              "evidence": [
+                "cli/commands/fix.mjs",
+                "cli/commands/init.mjs",
+                "cli/config.mjs",
+                "cli/shared-glossary.mjs",
+                "cli/shared-sentences.mjs",
+                "cli/validators/doc-quality.mjs",
+                "cli/validators/glossary.mjs",
+                "docs-canonical/ARCHITECTURE.md",
+                "docs-canonical/DATA-MODEL.md",
+                "tests/doc-quality-plain-writing.test.mjs",
+                "tests/glossary-compat.test.mjs",
+                "tests/glossary-init.test.mjs",
+                "tests/glossary-match.test.mjs",
+                "tests/glossary-parse.test.mjs",
+                "tests/glossary-validator.test.mjs",
+                "tests/glossary-verification.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "maintainer-agent",
+                "model": "claude-opus-5-5"
+              }
             }
           ]
         }
@@ -10826,7 +10954,7 @@
         "artifacts": [
           {
             "path": "specs/105-glossary-and-plain-writing/spec.md",
-            "digest": "sha256:6abfc87fe62b4243763df9a5776de4c164a73633aa5e8f850ee2947daed754b7"
+            "digest": "sha256:49906c940dde236423312c1a41d12c566bad23ce201e014b9f94c33102c91577"
           },
           {
             "path": "specs/105-glossary-and-plain-writing/plan.md",
@@ -14066,7 +14194,7 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "6e8cd27d01a7fe6c0b4e9e46be9f9eeb1aab6e90",
+          "lastReviewedRevision": "6ab896050c85c3a192be03cc1027a36adf6c3cb8",
           "outcomes": [
             {
               "revision": "6e8cd27d01a7fe6c0b4e9e46be9f9eeb1aab6e90",
@@ -14082,6 +14210,26 @@
               ],
               "deviations": [],
               "successor": null
+            },
+            {
+              "revision": "6ab896050c85c3a192be03cc1027a36adf6c3cb8",
+              "reason": "Reviewed each changed evidence file: decision-records, shared-glossary and metrics-consistency (spec 112 spec roots), docs-coverage (spec 115 ratchet files), enforcement.mjs and the amended spec 106 test (spec 116, product secrets fail by default). The recorded behavior holds; spec 116 amends spec 106 FR-001 for SEC001-SEC006",
+              "evidence": [
+                "cli/commands/init.mjs",
+                "cli/commands/specs.mjs",
+                "cli/enforcement.mjs",
+                "cli/validators/spec-registry.mjs",
+                "docs-canonical/CI-RECIPES.md",
+                "tests/lifecycle-visibility.test.mjs",
+                "tests/program-verification.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "maintainer-agent",
+                "model": "claude-opus-5-5"
+              }
             }
           ]
         }
@@ -14105,7 +14253,7 @@
         "artifacts": [
           {
             "path": "specs/110-lifecycle-visibility/spec.md",
-            "digest": "sha256:d29dda442f258b6a38c26a3ecb840d6c9c625fe0b52fc4ec928234f503fbd22f"
+            "digest": "sha256:857b3cf072931428d6f9f6509fdec07c2cb218836dd81e658ec4d6e34c85b5f1"
           },
           {
             "path": "specs/110-lifecycle-visibility/plan.md",
