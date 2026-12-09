@@ -171,7 +171,11 @@ describe('T020 FR-008: closed list and demotion', () => {
     const err = code => ({ code, severity: 'error' });
     const level = (config, finding, key) => resolveFindingEnforcement(config, finding, key, ctx).level;
     assert.equal(level({}, err('STR001'), 'structure'), 'error', 'a closed-list code stays an error');
-    assert.equal(level({}, err('SEC001'), 'security'), 'warn', 'a Security intrinsic error is a warning');
+    assert.equal(level({}, err('SEC001'), 'security'), 'error', 'a product-code secret fails by default (specs/116-product-secrets-fail)');
+    assert.equal(level({}, { ...err('SEC001'), context: 'test-path' }, 'security'), 'warn', 'a secret in a test path stays a warning');
+    assert.equal(level({}, err('SEC010'), 'security'), 'warn', 'any other Security intrinsic error is a warning');
+    const optOut = strictFindingContext({ gating: ['GAT001'], enforcement: { mode: 'strict', productSecrets: 'warn' } });
+    assert.equal(resolveFindingEnforcement({}, err('SEC001'), 'security', optOut).level, 'warn', 'productSecrets "warn" opts out');
     assert.equal(level({}, err('ARC001'), 'architecture'), 'warn', 'an Architecture intrinsic error is a warning');
     assert.equal(level({}, err('GAT001'), 'security'), 'error', 'a gating code is an error');
     assert.equal(level({}, { code: 'GAT001', severity: 'warn' }, 'docsSync'), 'error', 'a gating code fails even from a warning');
@@ -186,12 +190,16 @@ describe('T020 FR-008: closed list and demotion', () => {
     assert.equal(resolveFindingEnforcement({}, { code: 'SEC001', severity: 'error' }, 'security').level, 'error');
   });
 
-  it('e2e: a secret in a product file is a warning under the strict default (exit 2), an error under standard with Security on (exit 1)', () => {
+  // Amended by specs/116-product-secrets-fail: the strict default fails a product secret; productSecrets "warn" is the opt-out.
+  it('e2e: a secret in a product file fails under the strict default (exit 1), is a warning with the opt-out (exit 2), and fails under standard with Security on (exit 1)', () => {
     const strictRun = guardJson(project(LEAK, base({ enforcement: HELD })));
     const sec = strictRun.json.findings.filter(f => /^SEC00/.test(f.code));
     assert.ok(sec.length > 0, 'the fixture produces a Security finding');
-    assert.ok(sec.every(f => f.effectiveSeverity === 'warn'), 'demoted');
-    assert.equal(strictRun.status, 2);
+    assert.ok(sec.filter(f => f.severity === 'error').every(f => f.effectiveSeverity === 'error'), 'a product secret fails');
+    assert.equal(strictRun.status, 1);
+    const optOut = guardJson(project(LEAK, base({ enforcement: { ...HELD, productSecrets: 'warn' } })));
+    assert.ok(optOut.json.findings.filter(f => /^SEC00/.test(f.code)).every(f => f.effectiveSeverity === 'warn'), 'opted out');
+    assert.equal(optOut.status, 2);
     const standardRun = guardJson(project(LEAK, base({ enforcement: 'standard', validators: only('security') })));
     assert.equal(standardRun.status, 1);
   });

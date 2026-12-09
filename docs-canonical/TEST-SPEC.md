@@ -191,7 +191,7 @@ All test files live in `tests/` and match the glob `tests/*.test.mjs` — the te
 | `.github/scripts/sync-release-version.mjs`, `cli/release-pr-policy.mjs`, the CI runtime budget | `tests/release-cut-green.test.mjs`, `tests/release-version-sync.test.mjs` | ✅ |
 | `tools/suite-runtime-budget.mjs` (CI runtime budget: TAP reading, speed factor, per-test ceiling, reference build) and the CI step that runs it | `tests/suite-runtime-budget.test.mjs`, `tests/ci-reproducibility.test.mjs`, `tests/release-cut-green.test.mjs` | ✅ |
 | `tools/generate-docs-reference.mjs`, `docs/` site navigation and links | `tests/user-docs.test.mjs` | ✅ |
-| `.github/scripts/jules-policy.mjs`, `.github/scripts/jules-triage.mjs`, `.jules/preflight.mjs`, `.jules/setup.sh`, the Jules branch of `auto-merge.yml` | `tests/jules-policy.test.mjs` | ✅ |
+| `.github/scripts/jules-policy.mjs`, `.jules/preflight.mjs`, `.jules/setup.sh`, the Jules branch of `auto-merge.yml` | `tests/jules-policy.test.mjs` | ✅ |
 | `.github/workflows/*.yml` permissions, checkout credentials and the release job layout | `tests/workflow-permissions.test.mjs` | ✅ |
 
 Completion tests cover initial `implemented → verified` delivery, evidence and

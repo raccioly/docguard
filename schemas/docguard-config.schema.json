@@ -184,14 +184,15 @@
       "uniqueItems": true
     },
     "enforcement": {
-      "description": "How strictly guard judges the project (specs/097-strict-by-default). `strict`: every validator that applies must examine something, or guard exits 4. `standard`: the behavior before this key existed. Absent: strict, the default. `profile` never selects it. The object form adds `asOf`, a release line (`major.minor`) that holds checks added after it as pending.",
+      "description": "How strictly guard judges the project (specs/097-strict-by-default). `strict`: every validator that applies must examine something, or guard exits 4. `standard`: the behavior before this key existed. Absent: strict, the default. `profile` never selects it. The object form adds `asOf`, a release line (`major.minor`) that holds checks added after it as pending, and `productSecrets`, the explicit opt-out that makes a product-code secret a warning under strict.",
       "oneOf": [
         { "type": "string", "enum": ["strict", "standard"] },
         {
           "type": "object",
           "properties": {
             "mode": { "type": "string", "enum": ["strict", "standard"] },
-            "asOf": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$", "description": "Release line, for example \"0.49\"." }
+            "asOf": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$", "description": "Release line, for example \"0.49\"." },
+            "productSecrets": { "type": "string", "enum": ["fail", "warn"], "description": "Under strict, a possible secret in product code (SEC001 to SEC006) fails by default (fail). warn is the explicit opt-out; every run then reports the count (specs/116-product-secrets-fail)." }
           },
           "required": ["mode"],
           "additionalProperties": false

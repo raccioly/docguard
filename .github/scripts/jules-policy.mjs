@@ -6,10 +6,12 @@
  * Spec: specs/067-jules-policy (docguard.jules-policy). Ported from
  * raccioly/testguard#207 and narrowed: here only new test modules merge alone.
  *
- * Pure: no network, no filesystem, no clock. Three consumers pass it data:
+ * Pure: no network, no filesystem, no clock. Two consumers pass it data:
  *   .jules/preflight.mjs                 before Jules works (cooperative)
- *   .github/scripts/jules-triage.mjs     when a Jules PR opens (authoritative)
  *   .github/workflows/auto-merge.yml     after CI is green on a Jules PR
+ * The server-side triage workflow that also called it was removed on 2026-12-09:
+ * Actions policy blocks pull_request_target, and the Jules routines were retired
+ * on 2026-10-11.
  *
  * The default is HOLD. The merge rule is an allowlist; anything it does not
  * recognise goes to a maintainer. A wrongly held PR costs a click; a wrongly

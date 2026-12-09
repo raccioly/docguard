@@ -185,6 +185,14 @@ describe('documentation each spec requires', () => {
     ['docs/reference/findings.md', ['SPC009', 'SPR013']],
     ['CHANGELOG.md', ['docguard.agent-approvals', 'SPC009', 'SPR013', 'specs.approvers', 'Exit codes: unchanged. A project that sets nothing', 'SPR003']],
   ]));
+  // @req docguard.product-secrets-fail#FR-004
+  it('116: product secrets fail by default and the productSecrets opt-out, in the schema, docs and CHANGELOG', () => describes([
+    ['schemas/docguard-config.schema.json', ['"productSecrets"']],
+    ['docs/configuration.md', ['"productSecrets": "warn"', 'fails under strict by default']],
+    ['docs/upgrading-to-strict.md', ['productSecrets']],
+    ['docs-canonical/SECURITY.md', ['specs/116-product-secrets-fail']],
+    ['CHANGELOG.md', ['docguard.product-secrets-fail', 'Exit codes: changed. A strict project with a possible secret in product code']],
+  ]));
   // @req docguard.ratchet-gate#FR-008
   it('115: the ratchet, the two baselines, ratchet.gate and the volatile marker, in the docs, glossary, schemas and CHANGELOG', () => describes([
     ['docs/commands.md', ['ratchet --update', 'ci --ratchet --base HEAD~1']],
@@ -329,6 +337,9 @@ describe('one-time measurements, recorded', () => {
   // @req docguard.agent-approvals#SC-002
   // @req docguard.agent-approvals#SC-003
   it('111: the suite, the A/B and the release-gate rehearsal', () => recorded('111-agent-approvals', ['SC-001', 'SC-002', 'SC-003']));
+  // @req docguard.product-secrets-fail#SC-001
+  // @req docguard.product-secrets-fail#SC-002
+  it('116: the suite and the A/B', () => recorded('116-product-secrets-fail', ['SC-001', 'SC-002']));
   // @req docguard.ratchet-gate#SC-001
   // @req docguard.ratchet-gate#SC-002
   it('115: the suite and the A/B', () => recorded('115-ratchet-gate', ['SC-001', 'SC-002']));

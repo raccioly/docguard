@@ -118,9 +118,12 @@ stay errors, the same as under `standard`; a finding in a test path stays a
 warning, because a test path never fails a strict build. From 0.48.0 to 0.50.0 strict demoted
 them even then; this was fixed in issue 711.
 
-When strict demotes a possible secret in product code, guard prints the count
-and the two ways to make it fail. `--format json` carries the count as
-`strict.demotedProductSecrets`.
+A possible secret in product code (SEC001 to SEC006) is the exception: it fails
+under strict by default, even when `security` is not turned on (since the
+release after 0.52.0, `specs/116-product-secrets-fail`). If a project needs time,
+it opts out explicitly with `"enforcement": { "mode": "strict",
+"productSecrets": "warn" }`; guard then prints the count on every run, and
+`--format json` carries it as `strict.demotedProductSecrets`.
 
 ## Roll it out in stages with `asOf`
 

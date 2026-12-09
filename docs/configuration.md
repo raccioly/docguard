@@ -92,9 +92,17 @@ from `profile`, which only says what kind of project this is:
 - **`standard`**: the behavior before the default changed. No exit code changes.
 - **Absent**: `strict`. A project that has not chosen a mode is checked in full. `profile` never selects the mode: the stored value `profile: "standard"` is a project shape, not a choice of strictness. Every run states the mode and where it came from on the first line of its summary. `--format json` carries `enforcement: { mode, asOf, source }` (`source` is `default` or `config`). If your build turned red after upgrading, see [Upgrading to Strict](upgrading-to-strict.md).
 
-Under `strict`, `--format json` also carries `strict: { evaluated, unexamined[], couldNotRead[], blocking[], gating[], pending[], waived[], ignoredDisabled[], baselined, demotedProductSecrets }`. `ignoredDisabled` lists the `validators.<key>: false` entries strict did not honor (keys only in the compact form). `demotedProductSecrets` counts the possible secrets in product code that strict reports as warnings (see below).
+Under `strict`, `--format json` also carries `strict: { evaluated, unexamined[], couldNotRead[], blocking[], gating[], pending[], waived[], ignoredDisabled[], baselined, demotedProductSecrets }`. `ignoredDisabled` lists the `validators.<key>: false` entries strict did not honor (keys only in the compact form). `demotedProductSecrets` counts the possible secrets in product code that strict reports as warnings because the project opted out (see below).
 
-Under `strict`, the errors of `security` and `architecture` are warnings, because the defaults before 0.48 did not run these two validators. This applies only when the project did not turn the validator on. With `"validators": { "security": true }`, or a profile that turns it on (`enterprise`), the validator's errors stay errors, as under `standard`, except in a test path, which never fails a strict build. When strict demotes a possible secret in product code, the text output says how many and how to make them fail.
+Under `strict`, the errors of `security` and `architecture` are warnings, because the defaults before 0.48 did not run these two validators. This applies only when the project did not turn the validator on. With `"validators": { "security": true }`, or a profile that turns it on (`enterprise`), the validator's errors stay errors, as under `standard`, except in a test path, which never fails a strict build.
+
+One exception: a possible secret in product code (SEC001 to SEC006) fails under strict by default, whether or not `security` is turned on (`specs/116-product-secrets-fail`). A secret in a test path stays a warning. To make product secrets warnings, opt out explicitly:
+
+```json
+{ "enforcement": { "mode": "strict", "productSecrets": "warn" } }
+```
+
+Then every run says how many there are and how to make them fail again. `"findingSeverity"` for one SEC code still sets that code's level exactly.
 
 Every `--format json` result of `guard` carries `exitCode` (the process exit code) and `outcome` (`pass`, `warnings`, `errors`, `not-initialized`, `unexamined` or `undecided`). Gate on these two fields. `errors` and `warnings` count findings at their intrinsic severity; `effectiveErrors` and `effectiveWarnings` are the counts after enforcement. `ci --format json` carries `exitCode` and `outcome` (`pass`, `warnings`, `blocked`). The schemas are `schemas/docguard-guard-result.schema.json` and `schemas/docguard-ci-result.schema.json`.
 

@@ -60,9 +60,12 @@ export function resolveEnforcement(config) {
     if (raw.asOf !== undefined && (typeof raw.asOf !== 'string' || !AS_OF_RE.test(raw.asOf))) {
       throw new Error(`enforcement.asOf must be "<major>.<minor>" (for example "0.49"), got ${JSON.stringify(raw.asOf)}`);
     }
-    return { mode: raw.mode, asOf: raw.asOf ?? null, source: 'config' };
+    if (raw.productSecrets !== undefined && !PRODUCT_SECRET_LEVELS.includes(raw.productSecrets)) {
+      throw new Error(`enforcement.productSecrets must be "fail" or "warn", got ${JSON.stringify(raw.productSecrets)}`);
+    }
+    return { mode: raw.mode, asOf: raw.asOf ?? null, source: 'config', ...(raw.productSecrets ? { productSecrets: raw.productSecrets } : {}) };
   }
-  throw new Error('enforcement must be "strict", "standard", or { "mode": ..., "asOf": ... }');
+  throw new Error('enforcement must be "strict", "standard", or { "mode": ..., "asOf": ..., "productSecrets": ... }');
 }
 
 /** One line for the first line of the summary (FR-016). */
@@ -82,6 +85,15 @@ export function modeLine(enforcement) {
  * `reviewed-exact`; the source decides that per link.
  */
 export const V047_ERROR_CODES = Object.freeze(['ANC001', 'ANC003', 'ANC005', 'API004', 'DLK005', 'DRF001', 'DRF002', 'EVD001', 'EVD002', 'OWN007', 'REQ001', 'STR001', 'STR002']);
+
+/**
+ * Possible secrets (SEC001 to SEC006). Under strict, one in product code fails by default
+ * (specs/116-product-secrets-fail, the maintainer's rule of 2026-11-12: strict is the default,
+ * opt-out, not opt-in); `"enforcement": { "mode": "strict", "productSecrets": "warn" }` opts out.
+ * One in a test path stays a warning (spec 097).
+ */
+export const PRODUCT_SECRET_CODE = /^SEC00[1-6]$/;
+export const PRODUCT_SECRET_LEVELS = Object.freeze(['fail', 'warn']);
 
 /** Validators the 0.47.0 defaults left off: strict turns them on, and their intrinsic errors start as warnings. */
 export const OFF_BY_DEFAULT_VALIDATORS = Object.freeze(['security', 'architecture']);
@@ -108,6 +120,7 @@ export function demotedValidators(config) {
  * returned in `pendingCodes` so the report can say so (FR-013).
  *
  * @param {{ gating?: Iterable<string>, additions?: object, enforcement?: object, runningVersion?: string }} [input]
+ * @implements docguard.product-secrets-fail#FR-002
  */
 export function strictFindingContext({ gating = [], additions = STRICT_ADDITIONS, enforcement = null, runningVersion = null, config = null } = {}) {
   const asOf = enforcement?.asOf ?? null;
@@ -118,7 +131,9 @@ export function strictFindingContext({ gating = [], additions = STRICT_ADDITIONS
     if (asOf && line && compareLines(line, asOf) > 0) pendingCodes.push(code);
     else active.add(code);
   }
-  return { closed: new Set(V047_ERROR_CODES), offByDefault: demotedValidators(config), testPathOnly: new Set(OFF_BY_DEFAULT_VALIDATORS), gating: active, pendingCodes: pendingCodes.sort(), runningVersion };
+  return { closed: new Set(V047_ERROR_CODES), offByDefault: demotedValidators(config), testPathOnly: new Set(OFF_BY_DEFAULT_VALIDATORS), gating: active, pendingCodes: pendingCodes.sort(), runningVersion,
+    // docguard.product-secrets-fail#FR-001: a product-code secret fails unless the project opted out.
+    productSecrets: enforcement?.productSecrets || 'fail' };
 }
 
 /**
@@ -425,8 +440,8 @@ export function strictSummaryLines(strict) {
   // docguard.field-report-fixes#FR-002: a demoted product secret is said, not only counted.
   const secrets = strict?.demotedProductSecrets || 0;
   if (secrets > 0) {
-    lines.push(`${secrets} possible secret${secrets === 1 ? '' : 's'} in product code ${secrets === 1 ? 'is a warning' : 'are warnings'} under strict, because "security" is not turned on in .docguard.json.`);
-    lines.push('  Make them fail with "validators": { "security": true }, or set "findingSeverity" for SEC001 to SEC006.');
+    lines.push(`${secrets} possible secret${secrets === 1 ? '' : 's'} in product code ${secrets === 1 ? 'is a warning' : 'are warnings'} under strict, because "enforcement" sets "productSecrets": "warn" in .docguard.json.`);
+    lines.push('  Remove "productSecrets" to make them fail, which is the default.');
   }
   const pending = strict?.pending || [];
   if (pending.length > 0) {

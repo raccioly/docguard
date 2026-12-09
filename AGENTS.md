@@ -199,7 +199,12 @@ extensions/spec-kit-docguard/
   not change those evidence files after your last `specs complete`; if it did,
   merge the base in and run `specs complete` again before merging. Run
   `docguard specs reanchor` only for a record guard reports as SPR008
-  (`specs/101-completion-one-commit`). Adding the `@implements`/`@req` tags for
+  (`specs/101-completion-one-commit`).
+- **Who records each step here** (`specs.approvers` in `.docguard.json`, decided
+  by the maintainer on 2026-12-09): approval is a person's only; an agent may
+  record completion. An agent runs `specs complete` (and `complete --stale`, and
+  an attested `reanchor`) with `--as agent --role <role> --model <model>`, and
+  never runs `specs approve`. Adding the `@implements`/`@req` tags for
   the spec being completed does not need a commit of its own: run `specs --write`
   after tagging and `complete` accepts those edits (any other edit still blocks).
 - **A change to a closed spec's evidence closes the spec again, in the same pull
@@ -274,10 +279,12 @@ extensions/spec-kit-docguard/
   **Never ask a question:** take the pessimistic in-scope option, or end the
   task with a summary and no PR.
 - **One PR per routine target**, titled `[jules:<routine>] <target> — …`.
-  `.github/scripts/jules-policy.mjs` (via `jules-triage.yml`) closes a PR that
-  is empty, a duplicate of an open PR, work declined in the last 60 days, over
-  the five-PR queue, or off its routine's contract. It never closes a PR for
-  its subject: a security or performance fix reaches a maintainer.
+  `.github/scripts/jules-policy.mjs` (through `node .jules/preflight.mjs`,
+  before a routine works) stops work that would be empty, a duplicate of an
+  open PR, work declined in the last 60 days, over the five-PR queue, or off
+  its routine's contract. It never stops work for its subject: a security or
+  performance fix reaches a maintainer. (The routines were retired on
+  2026-10-11; the server-side triage workflow was removed on 2026-12-09.)
 - **Only new test files merge alone.** `auto-merge.yml` merges a green Jules PR
   only when every file is a newly added `tests/<name>.test.mjs`, pinned to the
   head CI verified. Edited tests, fixtures, any Markdown (instruction and

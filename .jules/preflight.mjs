@@ -10,9 +10,10 @@
  *
  * Reads this repository's pull requests from the public GitHub API (no token
  * needed; GITHUB_TOKEN is sent when present). It fails closed: if the queue
- * cannot be read, the answer is STOP, never a guess. Server-side triage
- * (.github/workflows/jules-triage.yml) enforces the same policy after the
- * fact; this exists so the work is not done in the first place.
+ * cannot be read, the answer is STOP, never a guess. It is now the only place
+ * the triage policy runs: the server-side triage workflow was removed on
+ * 2026-12-09 (Actions policy blocks pull_request_target, and the routines
+ * were retired on 2026-10-11).
  *
  * Maintenance tooling, not part of the package (`files` in package.json does
  * not ship `.jules/`): the CLI makes no network calls, and nothing under cli/

@@ -28,6 +28,7 @@ function put(root, rel, body) {
   writeFileSync(abs, body);
 }
 
+// @req docguard.product-secrets-fail#FR-005
 describe('security synthetic values and context', () => {
   let dir;
   beforeEach(() => {
@@ -135,9 +136,25 @@ describe('security synthetic values and context', () => {
       assert.equal(found.find(f => f.location.startsWith('src/prose')).context, 'product');
     });
 
-    it('SEC005 and SEC006 carry no context', () => {
+    // Amended by specs/116-product-secrets-fail: every possible-secret code says where it sits.
+    it('SEC005 and SEC006 carry context too', () => {
       put(dir, 'src/k.js', 'const a = "AKIAIOSFODNN7REALKEY";\nconst s = "sk_live_12345678901234567890";\n');
-      for (const f of sec(validateSecurity(dir, {}))) assert.equal(f.context, undefined);
+      put(dir, 'tests/k.test.js', 'const s = "sk_live_12345678901234567890";\n');
+      const found = sec(validateSecurity(dir, {}));
+      assert.deepEqual(found.map(f => `${f.code}:${f.location.split(':')[0]}:${f.context}`).sort(),
+        ['SEC005:src/k.js:product', 'SEC006:src/k.js:product', 'SEC006:tests/k.test.js:test-path']);
+    });
+
+    it('a provider key whose body is one repeated character, a -test file, and a keyword inside a string are not product failures', () => {
+      put(dir, 'src/doc.js', '// `sk_live_aaaaaaaaaaaaaaaaaaaa` is the placeholder the docs use\n');
+      put(dir, 'scripts/build-env.node-test.mjs', 'const env = { password: "Tr0ub4dor&3xyz" };\n');
+      put(dir, 'src/mail.ts', "const body = ['Use this single-use link to choose a new password:', resetUrl.toString(), ''].join('\\n');\n");
+      const found = sec(validateSecurity(dir, {}));
+      assert.equal(found.some(f => f.location.startsWith('src/doc.js')), false, 'repeated-character body is a placeholder');
+      assert.equal(found.find(f => f.location.startsWith('scripts/build-env.node-test.mjs'))?.context, 'test-path');
+      const mail = found.find(f => f.location.startsWith('src/mail.ts'));
+      assert.equal(mail?.severity, 'warn');
+      assert.match(mail.message, /inside a string literal/);
     });
 
     it('is not test-path when the project includes non-product paths', () => {

@@ -32,7 +32,6 @@ import {
   bugHuntTargets, contractReason, dupKey, helpSubcommands, isJules, isoWeek, mergeVerdict,
   noiseReason, parseTag, pickTarget, tagTitle, triage, untestedExports,
 } from '../.github/scripts/jules-policy.mjs';
-import { run as runTriage } from '../.github/scripts/jules-triage.mjs';
 import { FIXTURE_GIT } from './helpers/git.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -286,120 +285,16 @@ describe('no comment or reason names the agent (FR-007)', () => {
   });
 
   it('in the workflows and scripts that write comments', () => {
-    for (const path of ['.github/workflows/auto-merge.yml', '.github/workflows/jules-triage.yml', '.github/scripts/jules-triage.mjs', '.github/scripts/jules-policy.mjs']) {
+    for (const path of ['.github/workflows/auto-merge.yml', '.github/scripts/jules-policy.mjs']) {
       assert.doesNotMatch(read(path), HANDLE, path);
     }
   });
 });
 
-/** An in-memory GitHub with the paging behaviour of the REST API. */
-function fakeGithub({ pulls, files = {} }) {
-  const calls = [];
-  const writes = { comments: [], labels: [], closed: [] };
-  const page = (items, { per_page = 30, page: n = 1 }) => items.slice((n - 1) * per_page, n * per_page);
-  const rest = {
-    pulls: {
-      get: async ({ pull_number }) => ({ data: pulls.find((p) => p.number === pull_number) }),
-      list: async (params) => {
-        calls.push(['pulls.list', params.state, params.page ?? 1]);
-        let items = pulls.filter((p) => p.state === params.state);
-        if (params.sort === 'updated') items = [...items].sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
-        return { data: page(items, params) };
-      },
-      listFiles: async (params) => {
-        calls.push(['pulls.listFiles', params.pull_number, params.page ?? 1]);
-        return { data: page(files[params.pull_number] ?? [], params) };
-      },
-      update: async ({ pull_number, state }) => { writes.closed.push([pull_number, state]); return { data: {} }; },
-    },
-    issues: {
-      createLabel: async () => ({ data: {} }),
-      addLabels: async ({ issue_number, labels }) => { writes.labels.push([issue_number, ...labels]); return { data: {} }; },
-      createComment: async ({ issue_number, body }) => { writes.comments.push([issue_number, body]); return { data: {} }; },
-    },
-  };
-  const paginate = async (method, params, mapFn) => {
-    const out = [];
-    let stop = false;
-    for (let n = 1; ; n++) {
-      const response = await method({ ...params, page: n });
-      out.push(...(mapFn ? mapFn(response, () => { stop = true; }) : response.data));
-      if (stop || response.data.length < (params.per_page ?? 30)) return out;
-    }
-  };
-  return { github: { rest, paginate }, calls, writes };
-}
-
+// The triage workflow and its API glue (.github/workflows/jules-triage.yml, .github/scripts/jules-triage.mjs)
+// were removed on 2026-12-09: Actions policy blocks pull_request_target, and the Jules routines were retired
+// on 2026-10-11. The policy functions they called stay, tested above, for .jules/preflight.mjs.
 const JULES = { login: 'google-labs-jules[bot]' };
-const HUMAN = { login: 'raccioly' };
-const pull = (number, { user = JULES, state = 'open', title = `pr ${number}`, labels = [], merged_at = null, closed_at = null, updated_at = NOW } = {}) =>
-  ({ number, user, state, title, labels, merged_at, closed_at, updated_at });
-const runOn = (number, gh) => runTriage({
-  github: gh.github,
-  context: { repo: { owner: 'raccioly', repo: 'docguard' }, payload: { pull_request: { number } } },
-  core: { info() {}, notice() {} },
-  now: NOW,
-});
-
-describe('the triage glue (FR-004, FR-005, FR-007)', () => {
-  it('reads open Jules PRs past the first page, so the queue cap holds', async () => {
-    const humans = Array.from({ length: 150 }, (_, i) => pull(1000 + i, { user: HUMAN }));
-    const jules = Array.from({ length: QUEUE_CAP }, (_, i) => pull(2000 + i, { title: `[jules:docs-drift] c${i}` }));
-    const gh = fakeGithub({ pulls: [...humans, ...jules, pull(3000, { title: 'test: one more' })], files: { 3000: [added('tests/one-more.test.mjs')] } });
-    await runOn(3000, gh);
-    assert.deepEqual(gh.writes.closed, [[3000, 'closed']]);
-    assert.deepEqual(gh.writes.labels, [[3000, LABELS.queueFull]]);
-    assert.ok(gh.calls.some(([m, state, n]) => m === 'pulls.list' && state === 'open' && n === 2));
-  });
-
-  it('finds a decline past the first page of closed PRs, and stops paging at the window', async () => {
-    const closed = Array.from({ length: 400 }, (_, i) => {
-      const at = daysAgo(i < 200 ? 1 + i * 0.25 : DECLINE_WINDOW_DAYS + 1 + i);
-      return pull(4000 + i, { user: i === 150 ? JULES : HUMAN, state: 'closed', title: i === 150 ? '[jules:test-gaps] cli/a.mjs — x' : `c${i}`, closed_at: at, updated_at: at });
-    });
-    const gh = fakeGithub({ pulls: [...closed, pull(5000, { title: '[jules:test-gaps] cli/a.mjs — again' })], files: { 5000: [added('tests/a-again.test.mjs')] } });
-    await runOn(5000, gh);
-    assert.deepEqual(gh.writes.labels, [[5000, LABELS.declined]]);
-    assert.match(gh.writes.comments[0][1], /#4150/);
-    const closedPages = gh.calls.filter(([m, state]) => m === 'pulls.list' && state === 'closed').map(([, , n]) => n);
-    assert.deepEqual(closedPages, [1, 2, 3]);
-  });
-
-  it('reads every page of a PR file list', async () => {
-    const shared = Array.from({ length: 100 }, (_, i) => added(`tests/t${i}.test.mjs`));
-    const gh = fakeGithub({
-      pulls: [pull(10, { title: 'older' }), pull(11, { title: 'newer' })],
-      files: { 10: [...shared, added('tests/only-in-10.test.mjs')], 11: [...shared, added('tests/only-in-11.test.mjs')] },
-    });
-    await runOn(11, gh);
-    assert.deepEqual(gh.writes.closed, []);
-    assert.ok(gh.calls.some(([m, n, p]) => m === 'pulls.listFiles' && n === 11 && p === 2));
-  });
-
-  it('comments with a marker and never mentions the agent; ignores a human PR', async () => {
-    const gh = fakeGithub({ pulls: [pull(20, { title: 'chore: verify test stability' }), pull(21, { user: HUMAN })] });
-    await runOn(20, gh);
-    await runOn(21, gh);
-    assert.equal(gh.writes.comments.length, 1);
-    const [[number, body]] = gh.writes.comments;
-    assert.equal(number, 20);
-    assert.match(body, /<!-- docguard-jules:triage -->/);
-    assert.doesNotMatch(body, HANDLE);
-    assert.deepEqual(gh.writes.closed, [[20, 'closed']]);
-  });
-});
-
-describe('the triage workflow only runs the script (FR-004 – FR-007)', () => {
-  const wf = read('.github/workflows/jules-triage.yml');
-  it('checks out the default branch without credentials and never the PR head', () => {
-    assert.match(wf, /pull_request_target:/);
-    assert.match(wf, /ref: \$\{\{ github\.event\.repository\.default_branch \}\}\n\s+persist-credentials: false/);
-    assert.doesNotMatch(wf, /pull_request\.head|head\.ref|head\.sha/);
-    assert.match(wf, /\.github\/scripts\/jules-triage\.mjs/);
-    assert.match(wf, /concurrency:/);
-    for (const [, sha] of wf.matchAll(/uses:\s*[^@\s]+@(\S+)/g)) assert.match(sha, /^[a-f0-9]{40}$/);
-  });
-});
 
 describe('what a routine works on (FR-009, FR-010)', () => {
   const candidates = ['a', 'b', 'c', 'd'];
