@@ -6,6 +6,7 @@
  * @implements docguard.adoption-workflow-integrity#FR-008
  */
 
+import { PRODUCT_SECRET_CODE } from './enforcement.mjs';
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -92,6 +93,15 @@ export function resolveFindingEnforcement(config, finding, validatorKey, strictC
     if (gating) return { level: 'error', source: 'gating', key: code };
     if (finding?.severity === 'error') {
       if (code && strictContext.closed.has(code)) return { level: 'error', source: 'intrinsic', key: code };
+      // @implements docguard.product-secrets-fail#FR-001
+      // docguard.product-secrets-fail#FR-001: a possible secret in product code fails under strict by default;
+      // "enforcement": { "productSecrets": "warn" } opts out (it is then counted as demoted, and said). A project
+      // that turned "security" on keeps the intrinsic error below, whatever productSecrets says.
+      if (code && PRODUCT_SECRET_CODE.test(code) && finding?.context !== 'test-path' && strictContext.offByDefault.has(validatorKey)) {
+        return strictContext.productSecrets === 'warn'
+          ? { level: 'warn', source: 'strict-demoted', key: code }
+          : { level: 'error', source: 'strict-product-secret', key: code };
+      }
       if (strictContext.offByDefault.has(validatorKey)) return { level: 'warn', source: 'strict-demoted', key: code };
       // docguard.field-report-fixes#FR-001: a project that turned the validator on keeps its errors, except in a
       // test path, which never fails a strict build (spec 097).

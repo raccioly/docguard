@@ -12,6 +12,8 @@
 
 **Input**: "Narrow auto-merge to new test files only, replace Jules triage with a tested policy script, add `.jules/`, and retire the old Jules notes."
 
+**Amended 2026-12-09**: the server-side triage workflow (`.github/workflows/jules-triage.yml`) and its API glue (`.github/scripts/jules-triage.mjs`) were removed, as the maintainer decided: Actions policy blocks `pull_request_target`, so the workflow failed at startup on every pull request, and the Jules routines it served were retired on 2026-10-11. FR-003 to FR-007 still hold for the policy in `.github/scripts/jules-policy.mjs`, which `.jules/preflight.mjs` runs before a routine works; nothing closes a Jules pull request after it opens.
+
 ## Problem
 
 Jules found real defects here: new tests (#324, #337, #339, #421, #451, #516) and fixes (#334, #453 → #464). The automation around it is unsafe and noisy:

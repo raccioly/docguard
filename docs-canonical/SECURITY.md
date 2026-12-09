@@ -35,7 +35,7 @@ A line marked `docguard:volatile` is outside requirement-anchor change detection
 
 ## Secrets Management
 
-Core CLI analysis requires no API credential. Source scanners inspect usage patterns; environment values must not be included in generated public feedback. The optional HTTP MCP API key is supplied by its operator. Keep deployment credentials outside repository content and restrict access to process arguments and logs appropriately.
+A possible secret in product code (SEC001 to SEC006) fails `guard` and `ci` under the default strict enforcement; a project opts out only explicitly, with `"enforcement": { "mode": "strict", "productSecrets": "warn" }`, and every run then reports the count (`specs/116-product-secrets-fail`). A secret in a test path stays a warning. Core CLI analysis requires no API credential. Source scanners inspect usage patterns; environment values must not be included in generated public feedback. The optional HTTP MCP API key is supplied by its operator. Keep deployment credentials outside repository content and restrict access to process arguments and logs appropriately.
 
 Evidence verification reads only repository-relative regular files. It rejects
 absolute paths, traversal, backslashes, NUL, `.local`, `.env*`, and symlinks;

@@ -3,6 +3,12 @@
   "version": "0.6",
   "profile": "enterprise",
   "enforcement": "strict",
+  "specs": {
+    "approvers": {
+      "approve": ["person"],
+      "complete": ["person", "agent"]
+    }
+  },
   "projectType": "cli",
   "requiredFiles": {
     "canonical": [

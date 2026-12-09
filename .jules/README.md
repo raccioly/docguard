@@ -10,7 +10,7 @@ file". The policy and its reasons are in `specs/067-jules-policy/`.
 | `RULES.md` | Rules every routine follows. |
 | `routines/*.md` | One file per scheduled routine. |
 | `preflight.mjs` | Step 0 of each routine. Picks this week's target, or answers STOP. |
-| `../.github/scripts/jules-policy.mjs` | The policy behind preflight, triage and auto-merge. Unit-tested in `tests/jules-policy.test.mjs`. |
+| `../.github/scripts/jules-policy.mjs` | The policy behind preflight and auto-merge. Unit-tested in `tests/jules-policy.test.mjs`. |
 
 Nothing here ships: `.jules/` is not in the npm package's `files`.
 
@@ -46,9 +46,9 @@ the following.
 
 **Global settings**
 
-- **Reactive Mode on**, so Jules acts only on comments that tag it. Triage
-  and auto-merge never tag it.
-- **Commit authoring: Jules.** Triage and auto-merge identify Jules PRs by the
+- **Reactive Mode on**, so Jules acts only on comments that tag it.
+  Auto-merge never tags it.
+- **Commit authoring: Jules.** Auto-merge identifies Jules PRs by the
   `google-labs-jules[bot]` author.
 - When a task finishes, use **Publish PR**, not "Publish branch". A PR you
   open yourself is authored by you, and the policy treats it as a person's.
@@ -82,7 +82,12 @@ same before its checks.
 
 ## What happens to a Jules PR
 
-1. **Triage** (`.github/workflows/jules-triage.yml`, when it opens) closes it
+The Jules routines were retired on 2026-10-11, and the server-side triage
+workflow was removed on 2026-12-09 (Actions policy blocks
+`pull_request_target`). The triage policy below now runs only in
+`node .jules/preflight.mjs`, before a routine works.
+
+1. **Triage** (in preflight) stops the work, or a maintainer closes the PR,
    if it is:
    - noise: an empty PR, a "nothing to change" report, a count sync in the
      docs, or a change only to `.jules/`;
@@ -94,9 +99,8 @@ same before its checks.
    - work declined within 60 days;
    - over the queue cap: five already waiting.
 
-   It never closes a PR for what it is about, so a security or speed fix that
-   is none of the above stays open for you. Otherwise it labels the PR
-   `jules-automerge-eligible` or `jules-review`.
+   It never stops work for what it is about, so a security or speed fix that
+   is none of the above reaches you.
 2. **CI** runs the full matrix.
 3. **Auto-merge** (`.github/workflows/auto-merge.yml`, after green CI)
    compares the exact head commit CI verified with its base and merges only

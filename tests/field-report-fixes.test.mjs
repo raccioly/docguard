@@ -89,15 +89,20 @@ describe('issue 711: strict keeps the errors of a validator the project turned o
     }
   });
 
-  it('without the key the errors are warnings, and the text output says so', (t) => {
+  // Amended by specs/116-product-secrets-fail: without the key a product secret fails by default.
+  it('without the key the errors still fail; only "productSecrets": "warn" makes them warnings, and the text says so', (t) => {
     const dir = tree(t, { 'package.json': '{"name":"demo","version":"1.0.0"}\n', 'src/main/java/demo/LegacyClient.java': JAVA_SECRET });
     init(dir);
     setConfig(dir, c => { delete c.validators.security; delete c.enforcement; });
+    const strict = guard(dir);
+    assert.equal(strict.status, 1);
+    assert.equal(codes(strict.data, ['SEC001', 'SEC004']).every(f => f.effectiveSeverity === 'error' && f.enforcement.source === 'strict-product-secret'), true);
+    setConfig(dir, c => { c.enforcement = { mode: 'strict', productSecrets: 'warn' }; });
     const { data } = guard(dir);
     assert.equal(codes(data, ['SEC001', 'SEC004']).every(f => f.effectiveSeverity === 'warn'), true);
     assert.equal(data.strict.demotedProductSecrets, 2);
     const text = run(dir, ['guard']).stdout;
-    assert.match(text, /2 possible secrets in product code are warnings under strict/);
+    assert.match(text, /2 possible secrets in product code are warnings under strict, because "enforcement" sets "productSecrets": "warn"/);
   });
 });
 
