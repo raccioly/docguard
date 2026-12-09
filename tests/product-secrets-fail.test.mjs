@@ -7,6 +7,7 @@
  * @req docguard.product-secrets-fail#FR-002
  * @req docguard.product-secrets-fail#FR-003
  * @req docguard.product-secrets-fail#FR-004
+ * @req docguard.product-secrets-fail#FR-005
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';

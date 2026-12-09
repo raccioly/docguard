@@ -86,7 +86,8 @@ export function isSyntheticValue(value) {
 }
 
 /** File names the validator already treats as test files (fixture-password evidence, below). */
-const TEST_FILE_NAME = /(?:^|\/)__tests?__\/|\.(?:test|spec)\.[cm]?[jt]sx?$/;
+// `name.test.js`, `name.spec.ts`, and `name-test.mjs` / `name_test.js` (docguard.product-secrets-fail#FR-005).
+const TEST_FILE_NAME = /(?:^|\/)__tests?__\/|\.(?:test|spec)\.[cm]?[jt]sx?$|[_-]test\.[cm]?[jt]sx?$/;
 
 /**
  * Storybook stories hold demo values the way tests hold fixtures
@@ -109,6 +110,9 @@ export function secretContext(relPath, config = {}) {
 }
 
 const CONTEXT_CODES = new Set(['SEC001', 'SEC002', 'SEC003', 'SEC004']);
+// Every possible-secret code says where it sits, so strict can fail it in product code and never in a test path
+// (docguard.product-secrets-fail#FR-001). The non-credential shape check stays with CONTEXT_CODES.
+const SECRET_CODES = new Set(['SEC001', 'SEC002', 'SEC003', 'SEC004', 'SEC005', 'SEC006']);
 
 /**
  * The secret access keys AWS publishes in its documentation, the pairs of
@@ -129,7 +133,10 @@ const AWS_DOCUMENTATION_SECRETS = new Set([
 function isSafePlaceholder(line, matchStr, label) {
   if (label === 'AWS Access Key ID') return matchStr === 'AKIAIOSFODNN7EXAMPLE';
   if (AWS_DOCUMENTATION_SECRETS.has(quotedValue(matchStr))) return true;
-  if (label === 'API secret key (Stripe/OpenAI pattern)') return false;
+  // A provider prefix with a body of one repeated character (`sk_live_aaaaaaaaaaaaaaaaaaaa`) is a placeholder,
+  // not a key (docguard.product-secrets-fail#FR-005): a real key body never is.
+  // Only a body of one repeated character: a word such as `dummy` never clears a provider-signature key.
+  if (label === 'API secret key (Stripe/OpenAI pattern)') return /^(.)\1+$/s.test(matchStr.replace(/^(?:sk-|sk_live_|sk_test_)/, ''));
   const value = quotedValue(matchStr);
   if (value === 'password123') return true;
   if (isSyntheticValue(value)) return true;
@@ -286,6 +293,25 @@ function matchedKey(content, index, matchStr) {
   let start = index;
   while (start > 0 && /[\p{L}\p{N}_$]/u.test(content[start - 1])) start--;
   return content.slice(start, index) + (matchStr.match(/^[A-Za-z]+/) || [''])[0];
+}
+
+/**
+ * Whether the matched keyword sits inside a string literal on its line: the quote the value opens with is
+ * preceded, on the same line, by an odd number of the same unescaped quote. `{ password: 'x…' }` has none
+ * before the keyword; `'…a new password:', url, '…'` has one.
+ * @implements docguard.product-secrets-fail#FR-005
+ */
+function keywordInsideString(content, index, matchStr) {
+  const quote = (matchStr.match(/['"]/) || [])[0];
+  if (!quote) return false;
+  const lineStart = content.lastIndexOf('\n', index - 1) + 1;
+  const before = content.slice(lineStart, index);
+  let count = 0;
+  for (let i = 0; i < before.length; i++) {
+    if (before[i] === '\\') { i++; continue; }
+    if (before[i] === quote) count++;
+  }
+  return count % 2 === 1;
 }
 
 /** Pull the first quoted literal out of a matched secret expression. */
@@ -608,7 +634,7 @@ export function validateSecurity(projectDir, config) {
           if (fixture?.classification === 'safe') continue;
           if (fixture?.classification === 'probable') {
             findings.push(mkFinding({
-              ...(CONTEXT_CODES.has(code) ? { context } : {}),
+              ...(SECRET_CODES.has(code) ? { context } : {}),
               code, validator: 'security', severity: 'warn', confidence: 'low',
               message: `${location}: possible ${label}, but the same redacted value is used as test input and expected output`,
               location,
@@ -651,6 +677,20 @@ export function validateSecurity(projectDir, config) {
           }));
           continue;
         }
+        // The keyword inside a string literal ("…choose a new password:', url, '") is prose, and the "value" is the
+        // code between two strings, not a literal (docguard.product-secrets-fail#FR-005): a low-confidence warning.
+        if (keywordInsideString(content, match.index, match[0])) {
+          findings.push(mkFinding({
+            ...(SECRET_CODES.has(code) ? { context } : {}),
+            code, validator: 'security', severity: 'warn', confidence: 'low',
+            message: `${location}: possible ${label}, but the keyword sits inside a string literal (likely message text, not an assignment)`,
+            location,
+            suggestion: { kind: 'suppress', text: 'If this is message text and not a secret, suppress it inline.', pragma: `// docguard:ignore ${code} — message text, not a credential` },
+            reportable: true,
+            redactedContext: `${label} pattern fired on a keyword inside a string literal. Literal omitted.`,
+          }));
+          continue;
+        }
         const isProse = looksLikeProse(value);
 
         if (isProse) {
@@ -658,7 +698,7 @@ export function validateSecurity(projectDir, config) {
           // blocking error. Still surfaced (no false-green), still suppressible,
           // and now reportable via `docguard feedback`.
           findings.push(mkFinding({
-              ...(CONTEXT_CODES.has(code) ? { context } : {}),
+              ...(SECRET_CODES.has(code) ? { context } : {}),
             code, validator: 'security', severity: 'warn', confidence: 'low',
             message: `${location}: possible ${label} — but the value reads like natural-language text (likely UI copy / a validation message, not a credential)`,
             location,
@@ -673,7 +713,7 @@ export function validateSecurity(projectDir, config) {
         } else {
           realSecretCount++;
           findings.push(mkFinding({
-              ...(CONTEXT_CODES.has(code) ? { context } : {}),
+              ...(SECRET_CODES.has(code) ? { context } : {}),
             code, validator: 'security', severity: 'error', confidence: 'high',
             message: `${location}: possible ${label} found`,
             location,

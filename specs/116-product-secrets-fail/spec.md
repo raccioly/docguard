@@ -37,6 +37,7 @@ Under the default strict enforcement, a possible secret in product code (SEC001 
 - **FR-001**: Under strict, an SEC001 to SEC006 finding with intrinsic severity `error`, not in a test path, in a project that did not turn `security` on, resolves to `error` (`enforcement.source: strict-product-secret`).
 - **FR-002**: `"enforcement": { "mode": "strict", "productSecrets": "warn" }` is the explicit opt-out: such a finding resolves to `warn` (`strict-demoted`), is counted in `strict.demotedProductSecrets`, and the text output names the key and the way back. `productSecrets` takes `fail` (the default) or `warn`; any other value is refused.
 - **FR-003**: Unchanged: a finding in a test path stays a warning; a project that turned `security` on keeps its intrinsic errors; `findingSeverity` for one code sets its level exactly; `standard` is unchanged.
+- **FR-005**: Before a product secret can fail a build, the false-positive shapes the A/B found are not product failures: every SEC001 to SEC006 finding carries `context` (SEC005 and SEC006 had none, so a test file counted as product); a file named `name-test.js` or `name_test.mjs` is a test path; a provider key whose body is one repeated character (`sk_live_aaaa…`) is a placeholder; and a keyword inside a string literal (message text) is a low-confidence warning.
 - **FR-004**: The config schema, `docs/configuration.md`, `docs/upgrading-to-strict.md`, `docs-canonical/SECURITY.md` and the CHANGELOG (with an `Exit codes:` line) describe the change.
 
 ## Success Criteria
