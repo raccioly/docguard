@@ -47,5 +47,5 @@ Under the default strict enforcement, a possible secret in product code (SEC001 
 
 ## Verification Notes
 
-- **SC-001**: recorded on the final commit.
-- **SC-002**: recorded after the A/B.
+- **SC-001**: The full suite passes by exit code on the final commit (recorded in the pull request).
+- **SC-002**: A hermetic A/B against v0.52.0 over DocGuard and 32 local projects. The first run found four false-positive shapes among nine product-classed secrets (SEC006 with no `context` in test files, a `-test.mjs` file, a repeated-character placeholder key in a docstring, a password keyword inside a message string); FR-005 fixes them. After the fix, one project changes its exit code (4 to 1), for three hardcoded demo passwords in product code (a demo login page and a seed script), which are true positives. DocGuard's own run improves (1 to 2): a repeated-character placeholder key is no longer an error. No other exit code or outcome changes.

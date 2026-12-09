@@ -16,5 +16,5 @@
 
 - [x] T004 FR-004: schema, docs, CHANGELOG.
 - [x] T007 FR-005: context on SEC005/SEC006, `-test` file names, repeated-character provider keys, keywords inside strings (found by the A/B).
-- [ ] T005 Full suite, hermetic A/B against v0.52.0 with every new failure reviewed.
+- [x] T005 Full suite, hermetic A/B against v0.52.0 with every new failure reviewed.
 - [ ] T006 Scrub check, pull request, CI.

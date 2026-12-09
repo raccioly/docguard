@@ -16621,7 +16621,7 @@
         "artifacts": [
           {
             "path": "specs/116-product-secrets-fail/spec.md",
-            "digest": "sha256:0fbea9b9b791cb3153fc8e39415c4de00191e122f184db20bba26e68b468a94b"
+            "digest": "sha256:bfd0e249f05b6c58a54d0f3c1ec57c9a8c1f71e9ea2e3c30fd0a16141bda2141"
           },
           {
             "path": "specs/116-product-secrets-fail/plan.md",
@@ -16629,11 +16629,11 @@
           },
           {
             "path": "specs/116-product-secrets-fail/tasks.md",
-            "digest": "sha256:a0f37414f011f6f8cf00744c155466506a2287998ccc415185130dae1de1770c"
+            "digest": "sha256:82fd19f966126078388d476b642d199daeaedbde611cc5ff9d7eeaf28d22acea"
           }
         ],
         "taskCompletion": {
-          "checked": 5,
+          "checked": 6,
           "total": 7
         },
         "implementationEvidence": [
