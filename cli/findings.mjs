@@ -34,7 +34,7 @@
  *
  * @typedef {Object} Finding
  * @property {string}      code          Stable code, e.g. 'SEC001' (see CODES).
- * @property {'product'|'test-path'} [context]  Where the evidence sits; set by Security for SEC001-SEC004 only.
+ * @property {'product'|'test-path'|'demo'} [context]  Where the evidence sits; set by Security for SEC001-SEC006 (`demo`: a demo-named value in a demo, seed, fixture, example or sample path, specs/117).
  * @property {string}      validator     Owning validator key.
  * @property {'error'|'warn'} severity    Does CI block? (intrinsic; policy may reweight)
  * @property {'high'|'low'} confidence   How sure the detector is of its OBSERVATION.
@@ -101,7 +101,7 @@ export const CODES = {
   SEC001: {
     validator: 'security',
     title: 'Hardcoded password',
-    help: 'A `password`/`passwd`/`pwd` assignment with a quoted literal value (8+ chars). A password label is skipped: a capitalised word for "password" in a common language (`Password`, `Contraseña`, `Mot de passe`, `パスワード`), a short letter-only phrase containing one (`Confirm Password`), or the key\'s own words, unless the key is an all-caps constant such as `DB_PASSWORD`. Other natural-language UI copy or validation messages are flagged low-confidence; suppress inline if the value is not a credential. A value that names itself a placeholder (`placeholder`, `synthetic`, `not-a-real`, `notreal`, `dummy`, `changeme`, `change-me`, or one repeated character) is not reported. Every SEC001-SEC006 finding carries `context: product` or `test-path`. Under strict, one in product code fails by default (opt out by setting `productSecrets` to `warn` in the object form of `enforcement`), and one in a `test-path` is a warning and never gating.',
+    help: 'A `password`/`passwd`/`pwd` assignment with a quoted literal value (8+ chars). A password label is skipped: a capitalised word for "password" in a common language (`Password`, `Contraseña`, `Mot de passe`, `パスワード`), a short letter-only phrase containing one (`Confirm Password`), or the key\'s own words, unless the key is an all-caps constant such as `DB_PASSWORD`. Other natural-language UI copy or validation messages are flagged low-confidence; suppress inline if the value is not a credential. A value that names itself a placeholder (`placeholder`, `synthetic`, `not-a-real`, `notreal`, `dummy`, `changeme`, `change-me`, or one repeated character) is not reported. Every SEC001-SEC006 finding carries `context: product`, `test-path` or `demo`; `demo` (a warning) means both the value and the file say demo or sample data, such as `demo-studio` in `demo/seed.mjs`. Under strict, one in product code fails by default (opt out by setting `productSecrets` to `warn` in the object form of `enforcement`), and one in a `test-path` is a warning and never gating.',
     suppress: '// docguard:ignore SEC001 — UI copy, not a credential',
   },
   SEC002: {
@@ -863,6 +863,12 @@ export const CODES = {
     help: 'Every line of the code this tag anchors carries a `docguard:volatile` marker, so its fingerprint is a placeholder and the link can never turn suspect. A marker is for a release-managed value inside code that implements the requirement, not for the code itself. Anchor the tag to that code, or remove the marker. Reported by `docguard anchors` only, never by guard.',
     suppress: null,
   },
+  ANC012: {
+    validator: 'requirementAnchors',
+    title: 'Requirement tags in a language anchors does not read',
+    help: 'A tracked code file carries an `@implements` or `@req` tag, but its language has no lexer in the anchor scanner, so the tag is not linked or checked (specs/117-field-report-740-741). Before this finding, such a file was skipped with no word. Move the tag to a file in a language the scanner reads, or ask for the language in an issue.',
+    suppress: null,
+  },
   OWN001: {
     validator: 'docOwnership',
     title: 'Source directory with no owning doc section',
@@ -1487,7 +1493,7 @@ export function mkFinding(f) {
     // Present only when a detector classifies where the evidence sits (Security
     // SEC001-SEC004: 'product' | 'test-path', spec 097 FR-010). Findings without
     // one are byte-identical to before. It never changes the level.
-    ...(f.context === 'product' || f.context === 'test-path' ? { context: f.context } : {}),
+    ...(f.context === 'product' || f.context === 'test-path' || f.context === 'demo' ? { context: f.context } : {}),
     // docguard.recorded-document-reviews: only freshness findings carry these.
     ...(typeof f.documentRole === 'string' ? { documentRole: f.documentRole } : {}),
     ...(f.staleness && typeof f.staleness === 'object' ? { staleness: f.staleness } : {}),

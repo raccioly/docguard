@@ -31,7 +31,7 @@ import { mkFinding, resultFromFindings } from '../findings.mjs';
 import {
   applicableFor, HARNESSES, instructionScopes, MAX_INSTRUCTION_FILES, resolveClaudeImports, safeProjectPath,
 } from '../scanners/instruction-scopes.mjs';
-import { extractInstructionPointers, safePointerPath } from '../scanners/instruction-audit.mjs';
+import { extractInstructionPointers, FILE_NAME_SEGMENT_RE, safePointerPath } from '../scanners/instruction-audit.mjs';
 import { readFrontmatter } from '../scanners/frontmatter.mjs';
 import { DEFAULT_INSTRUCTION_BUDGET } from '../scanners/agent-instructions.mjs';
 import { buildIgnoreFilter, loadDocguardIgnore, walkFiles, relPosix } from '../shared-ignore.mjs';
@@ -65,6 +65,7 @@ export function applies(projectDir, config = {}) {
   return { applies: run.applies.applies, evidence: run.applies.evidence };
 }
 
+/** @implements docguard.field-report-740-741#FR-003 */
 export function validatePathScopedRules(projectDir, config = {}) {
   const tracked = listTrackedFiles(projectDir);
   const ignored = buildIgnoreFilter([...(config.ignore || []), ...loadDocguardIgnore(projectDir)]);
@@ -149,6 +150,13 @@ export function validatePathScopedRules(projectDir, config = {}) {
     for (let i = f.indexOf('/'); i !== -1; i = f.indexOf('/', i + 1)) dirSet.add(f.slice(0, i));
   }
   const exists = p => fileSet.has(p) || dirSet.has(p);
+  // docguard.field-report-740-741#FR-003: a sub-folder path ("`Resources/bridge.py` inside the bundle") names the tail
+  // of a tracked path, at a segment boundary.
+  const tails = new Set();
+  for (const f of allFiles) for (let i = f.indexOf('/'); i !== -1; i = f.indexOf('/', i + 1)) tails.add(f.slice(i + 1));
+  // docguard.field-report-740-741#FR-002: "A/B" shorthand (`DESIGN.md/dry_run.py`) names two files, not a path:
+  // a segment before the last that carries a file extension.
+  const shorthand = p => p.split('/').slice(0, -1).some(seg => FILE_NAME_SEGMENT_RE.test(seg));
   const unresolved = [];
   const pointerFiles = [...new Map(pointerSources.filter(e => !e.generated && e.scope !== 'not-loaded').map(e => [e.file, e])).values()];
   for (const e of pointerFiles) {
@@ -167,6 +175,7 @@ export function validatePathScopedRules(projectDir, config = {}) {
       total++;
       if ((local !== null && exists(local)) || (rooted && exists(rooted))) continue;
       if (local === null && rooted === null) continue; // escapes the project: not ours to check
+      if (rooted && (tails.has(rooted) || shorthand(rooted))) continue;
       unresolved.push({ e, line, path, candidate: local ?? rooted });
     }
   }

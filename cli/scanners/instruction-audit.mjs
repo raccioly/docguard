@@ -123,14 +123,26 @@ export function extractInstructionRules(projectDir, config = {}) {
 
 // A cited path: any code file (specs/107-language-registry) or a document, config, script or web asset.
 const PATH_EXTS = codeExtensionAlternation(['.md', '.json', '.yaml', '.yml', '.sh', '.toml', '.txt', '.css', '.html']);
-// Backticked token: no spaces, lexes as a relative path with a known extension.
-const PATH_LIKE_RE = new RegExp(`\\.(?:${PATH_EXTS})$`, 'i');
-// Bare (unbackticked) token: requires a directory separator for precision.
-const BARE_PATH_RE = new RegExp(`(?:^|[\\s("'])([\\w.-]+\\/[\\w./-]+\\.(?:${PATH_EXTS}))\\b`, 'gi');
+// A backup copy keeps its source's extension and adds a suffix (`x.py.bak`, `x.py~`): still a pointer, with the
+// suffix (docguard.field-report-740-741#FR-001).
+const BACKUP_SUFFIX = '(?:\\.(?:bak|orig|old|tmp|swp|rej|backup)|~)';
+// Backticked token: no spaces, lexes as a relative path with a known extension (and optional backup suffix).
+const PATH_LIKE_RE = new RegExp(`\\.(?:${PATH_EXTS})${BACKUP_SUFFIX}?$`, 'i');
+// Bare (unbackticked) token: requires a directory separator for precision. The whole token is taken, then tested:
+// a token whose last extension is unknown (`x.py.gz`) is not a pointer, and is never cut back to `x.py`.
+/**
+ * A single path segment that is a file name with a pointer extension (`DESIGN.md`, `dry_run.py`).
+ * @implements docguard.field-report-740-741#FR-002
+ */
+export const FILE_NAME_SEGMENT_RE = new RegExp(`^[^/]+\\.(?:${PATH_EXTS})$`, 'i');
+const BARE_TOKEN_RE = /(?:^|[\s("'])([\w.~-]+\/[\w./~-]+)/g;
 const BACKTICK_RE = /`([^`]+)`/g;
 const DOCGUARD_CMD_RE = /\bdocguard\s+([a-z][a-z0-9-]*)\b/g;
 
-/** File-path candidates referenced by a rule (anchors/line refs stripped). */
+/**
+ * File-path candidates referenced by a rule (anchors/line refs stripped).
+ * @implements docguard.field-report-740-741#FR-001
+ */
 export function pathCandidates(text) {
   const found = new Set();
   BACKTICK_RE.lastIndex = 0;
@@ -143,8 +155,12 @@ export function pathCandidates(text) {
     if (/^https?:\/\//i.test(tok)) continue;
     if (!tok.includes(' ') && PATH_LIKE_RE.test(tok)) found.add(tok);
   }
-  BARE_PATH_RE.lastIndex = 0;
-  while ((m = BARE_PATH_RE.exec(text)) !== null) found.add(m[1].replace(/[#:].*$/, ''));
+  BARE_TOKEN_RE.lastIndex = 0;
+  while ((m = BARE_TOKEN_RE.exec(text)) !== null) {
+    // Sentence punctuation after the token is not part of it ("…fix.py.bak." ends the sentence).
+    const tok = m[1].replace(/[#:].*$/, '').replace(/[.,;!?]+$/, '');
+    if (PATH_LIKE_RE.test(tok)) found.add(tok);
+  }
   return [...found];
 }
 

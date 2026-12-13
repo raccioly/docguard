@@ -28,24 +28,30 @@
  * added here reaches every such scanner. A scanner tied to one parser (Spring routes, JPA, env reads)
  * keeps its own list, keyed to what that parser reads (tests/language-registry.test.mjs lists them).
  */
+// `structure: true`: DocGuard reads declarations from the language (routes, entities, exports; specs/117,
+// docguard.field-report-740-741#FR-009). Guard names every tracked code language without it.
 export const LANGUAGES = Object.freeze([
-  { id: 'javascript', name: 'JavaScript', kind: 'code', ast: true, comments: 'slash', lexer: 'js', extensions: ['.js', '.mjs', '.cjs', '.jsx'] },
-  { id: 'typescript', name: 'TypeScript', kind: 'code', ast: true, comments: 'slash', lexer: 'ts', extensions: ['.ts', '.tsx', '.mts', '.cts'] },
-  { id: 'python', name: 'Python', kind: 'code', ast: true, comments: 'hash', lexer: 'python', extensions: ['.py', '.pyi'] },
-  { id: 'go', name: 'Go', kind: 'code', comments: 'slash', lexer: 'go', extensions: ['.go'] },
-  { id: 'java', name: 'Java', kind: 'code', comments: 'slash', lexer: 'java', extensions: ['.java'] },
-  { id: 'kotlin', name: 'Kotlin', kind: 'code', comments: 'slash', lexer: 'kotlin', extensions: ['.kt', '.kts'] },
-  { id: 'ruby', name: 'Ruby', kind: 'code', comments: 'hash', lexer: 'ruby', extensions: ['.rb', '.rake', '.gemspec'] },
-  { id: 'rust', name: 'Rust', kind: 'code', comments: 'slash', lexer: 'rust', extensions: ['.rs'] },
-  { id: 'php', name: 'PHP', kind: 'code', comments: 'both', lexer: 'php', extensions: ['.php'] },
-  { id: 'csharp', name: 'C#', kind: 'code', comments: 'slash', lexer: 'csharp', extensions: ['.cs'] },
+  { id: 'javascript', name: 'JavaScript', kind: 'code', structure: true, ast: true, comments: 'slash', lexer: 'js', extensions: ['.js', '.mjs', '.cjs', '.jsx'] },
+  { id: 'typescript', name: 'TypeScript', kind: 'code', structure: true, ast: true, comments: 'slash', lexer: 'ts', extensions: ['.ts', '.tsx', '.mts', '.cts'] },
+  { id: 'python', name: 'Python', kind: 'code', structure: true, ast: true, comments: 'hash', lexer: 'python', extensions: ['.py', '.pyi'] },
+  { id: 'go', name: 'Go', kind: 'code', structure: true, comments: 'slash', lexer: 'go', extensions: ['.go'] },
+  { id: 'java', name: 'Java', kind: 'code', structure: true, comments: 'slash', lexer: 'java', extensions: ['.java'] },
+  { id: 'kotlin', name: 'Kotlin', kind: 'code', structure: true, comments: 'slash', lexer: 'kotlin', extensions: ['.kt', '.kts'] },
+  { id: 'ruby', name: 'Ruby', kind: 'code', structure: true, comments: 'hash', lexer: 'ruby', extensions: ['.rb', '.rake', '.gemspec'] },
+  { id: 'rust', name: 'Rust', kind: 'code', structure: true, comments: 'slash', lexer: 'rust', extensions: ['.rs'] },
+  { id: 'php', name: 'PHP', kind: 'code', structure: true, comments: 'both', lexer: 'php', extensions: ['.php'] },
+  { id: 'csharp', name: 'C#', kind: 'code', structure: true, comments: 'slash', lexer: 'csharp', extensions: ['.cs'] },
   { id: 'swift', name: 'Swift', kind: 'code', comments: 'slash', lexer: 'swift', extensions: ['.swift'] },
   { id: 'scala', name: 'Scala', kind: 'code', comments: 'slash', lexer: null, extensions: ['.scala'] },
   { id: 'elixir', name: 'Elixir', kind: 'code', comments: 'hash', lexer: null, extensions: ['.ex', '.exs'] },
   { id: 'dart', name: 'Dart', kind: 'code', comments: 'slash', lexer: null, extensions: ['.dart'] },
   { id: 'c', name: 'C', kind: 'code', comments: 'slash', lexer: 'c', extensions: ['.c', '.h'] },
   { id: 'cpp', name: 'C++', kind: 'code', comments: 'slash', lexer: 'cpp', extensions: ['.cc', '.cpp', '.cxx', '.hpp', '.hh', '.hxx', '.c++', '.ipp', '.inl'] },
-  { id: 'objective-c', name: 'Objective-C', kind: 'code', comments: 'slash', lexer: null, extensions: ['.m', '.mm'] },
+  // @implements docguard.field-report-740-741#FR-006
+  // docguard.field-report-740-741#FR-006: Objective-C is C with messages and Objective-C++ is C++ with them; their
+  // comments and strings lex as their base language, so `@implements` tags in `.m` and `.mm` files are read.
+  { id: 'objective-c', name: 'Objective-C', kind: 'code', comments: 'slash', lexer: 'c', extensions: ['.m'] },
+  { id: 'objective-cpp', name: 'Objective-C++', kind: 'code', comments: 'slash', lexer: 'cpp', extensions: ['.mm'] },
   { id: 'lua', name: 'Lua', kind: 'code', comments: null, lexer: null, extensions: ['.lua'] },
   { id: 'clojure', name: 'Clojure', kind: 'code', comments: null, lexer: null, extensions: ['.clj'] },
   { id: 'haskell', name: 'Haskell', kind: 'code', comments: null, lexer: null, extensions: ['.hs'] },

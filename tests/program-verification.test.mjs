@@ -185,6 +185,13 @@ describe('documentation each spec requires', () => {
     ['docs/reference/findings.md', ['SPC009', 'SPR013']],
     ['CHANGELOG.md', ['docguard.agent-approvals', 'SPC009', 'SPR013', 'specs.approvers', 'Exit codes: unchanged. A project that sets nothing', 'SPR003']],
   ]));
+  // @req docguard.field-report-740-741#FR-010
+  it('117: the field report fixes, in the CHANGELOG, ARCHITECTURE, findings reference and schema', () => describes([
+    ['CHANGELOG.md', ['docguard.field-report-740-741', 'ANC012', 'context: demo', '`declarations`']],
+    ['docs-canonical/ARCHITECTURE.md', ['`structure` when DocGuard reads its declarations']],
+    ['docs/reference/findings.md', ['ANC012']],
+    ['schemas/docguard-guard-result.schema.json', ['"declarations"']],
+  ]));
   // @req docguard.product-secrets-fail#FR-004
   it('116: product secrets fail by default and the productSecrets opt-out, in the schema, docs and CHANGELOG', () => describes([
     ['schemas/docguard-config.schema.json', ['"productSecrets"']],
@@ -337,6 +344,10 @@ describe('one-time measurements, recorded', () => {
   // @req docguard.agent-approvals#SC-002
   // @req docguard.agent-approvals#SC-003
   it('111: the suite, the A/B and the release-gate rehearsal', () => recorded('111-agent-approvals', ['SC-001', 'SC-002', 'SC-003']));
+  // @req docguard.field-report-740-741#SC-001
+  // @req docguard.field-report-740-741#SC-002
+  // @req docguard.field-report-740-741#SC-003
+  it('117: the failing tests, the suite and the A/B', () => recorded('117-field-report-740-741', ['SC-001', 'SC-002', 'SC-003']));
   // @req docguard.product-secrets-fail#SC-001
   // @req docguard.product-secrets-fail#SC-002
   it('116: the suite and the A/B', () => recorded('116-product-secrets-fail', ['SC-001', 'SC-002']));

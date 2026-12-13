@@ -228,21 +228,22 @@ describe('env reads in every supported language (FR-003)', () => {
 });
 
 describe('a language with no env patterns is partial, never a pass (FR-004)', () => {
-  const swift = () => ({ ...DOCS, 'src/App.swift': 'let k = ProcessInfo.processInfo.environment["SWIFT_KEY"]\n', 'src/main.go': 'package main\n' });
+  // Swift gained an env pattern in specs/117-field-report-740-741; Dart has none yet.
+  const swift = () => ({ ...DOCS, 'src/app.dart': "final k = Platform.environment['DART_KEY'];\n", 'src/main.go': 'package main\n' });
 
   it('Environment names the language and the count', t => {
     const dir = project(t, swift());
     const result = validateEnvironment(dir, {});
     assert.equal(result.applicability?.status, 'partial');
-    assert.match(result.applicability.reason, /1 Swift file/);
-    assert.deepEqual(grepEnvUsage(dir, {}).unscanned, [{ language: 'Swift', files: 1 }]);
+    assert.match(result.applicability.reason, /1 Dart file/);
+    assert.deepEqual(grepEnvUsage(dir, {}).unscanned, [{ language: 'Dart', files: 1 }]);
   });
 
   it('diff prints the same limitation, and its JSON carries it', t => {
     const dir = project(t, swift());
     const env = JSON.parse(run(dir, ['diff', '--format', 'json'])).find(r => r.title === 'Environment Variables');
-    assert.match(env.limitation, /Swift/);
-    assert.match(run(dir, ['diff']), /Swift/);
+    assert.match(env.limitation, /Dart/);
+    assert.match(run(dir, ['diff']), /Dart/);
   });
 
   it('a project whose languages all have patterns stays checked', t => {

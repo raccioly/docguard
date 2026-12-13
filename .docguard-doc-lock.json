@@ -23,13 +23,13 @@
           "tier": "ast"
         },
         "cli/findings.mjs#mkFinding": {
-          "fingerprint": "sha256:7c7a31069ae89304d12576101c5b1cfba54f1a74984e5ecdebbb3f4427e3495c",
+          "fingerprint": "sha256:fd5ea8359568f140a2478db09deb052d02f90d26d9cf7ff0cfb19ee658a2d445",
           "tier": "ast"
         }
       },
-      "reason": "Checked the spec 104 paragraph against cli/shared-labels.mjs, cli/shared.mjs sectionState and docs/languages.md",
-      "reviewedAt": "2026-11-17",
-      "reviewedRevision": "ca64ed24829bf94b4733cf673b43dcba212de41b"
+      "reason": "spec 117: the context row lists SEC001-SEC006 and the demo value, matching mkFinding in cli/findings.mjs",
+      "reviewedAt": "2026-12-13",
+      "reviewedRevision": "804fcd8e809c0c0827e15e735ebe221eed72c40b"
     },
     "docs-canonical/DATA-MODEL.md#spec-registry": {
       "dependencies": {

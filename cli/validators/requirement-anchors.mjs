@@ -50,6 +50,8 @@ const CODES = {
   ANC007: { severity: 'warn', disposition: 'act' },
   ANC008: { severity: 'warn', disposition: 'act' },
   ANC010: { severity: 'warn', disposition: 'escalate' },
+  // docguard.field-report-740-741#FR-007: a tagged file in a language with no lexer.
+  ANC012: { severity: 'warn', disposition: 'act' },
 };
 
 function suggestionFor(projectDir, p) {

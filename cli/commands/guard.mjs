@@ -197,11 +197,14 @@ import { languageFor } from '../shared-languages.mjs';
  * list cannot drift from what the checks do: `secrets` is the secret scan, `traceability` the
  * requirement-tag scan. Visibility only: it never changes a finding or the exit code.
  * @implements docguard.analysis-disclosure#FR-002
+ * @implements docguard.field-report-740-741#FR-009
  * @returns {{ language: string, name: string, files: number, missing: string[], example: string }[]}
  */
 export function computeUnanalyzed(projectDir, config = {}) {
-  const CAPS = { secrets: scansForSecrets, traceability: readsRequirementTags };
-  const RELEVANT = { code: ['secrets', 'traceability'], dsl: ['secrets', 'traceability'], flow: ['secrets', 'traceability'], config: ['secrets'], markup: ['secrets'], metadata: ['secrets'] };
+  // docguard.field-report-740-741#FR-009: `declarations` names the code languages whose declarations DocGuard does not
+  // read, so documented symbols, entities and values in them are not verified (an empty result is not a clean one).
+  const CAPS = { secrets: scansForSecrets, traceability: readsRequirementTags, declarations: rel => languageFor(rel)?.structure === true };
+  const RELEVANT = { code: ['secrets', 'traceability', 'declarations'], dsl: ['secrets', 'traceability'], flow: ['secrets', 'traceability'], config: ['secrets'], markup: ['secrets'], metadata: ['secrets'] };
   const byLang = new Map();
   walkFiles(projectDir, (full) => {
     const rel = relPosix(projectDir, full);
@@ -1331,6 +1334,8 @@ export function runGuard(projectDir, config, flags) {
   for (const line of data.strict ? strictSummaryLines(data.strict) : []) console.log(`  ${c.dim}${line}${c.reset}`);
   if (data.unanalyzed?.length) {
     console.log(`  ${c.dim}Not analyzed by DocGuard: ${data.unanalyzed.map(u => `${u.name} (${u.files} file${u.files === 1 ? '' : 's'}: ${u.missing.join(', ')})`).join('; ')}${c.reset}`);
+    const undeclared = data.unanalyzed.filter(u => u.missing.includes('declarations')).map(u => u.name);
+    if (undeclared.length) console.log(`  ${c.dim}Documented symbols and values in ${undeclared.join(', ')} code are not verified: DocGuard does not read their declarations.${c.reset}`);
   }
 
   if (data.status === 'PASS') {

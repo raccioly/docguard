@@ -13,6 +13,7 @@
  * @implements docguard.analysis-disclosure#FR-003
  */
 
+import { fileKind } from '../shared-file-kind.mjs';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve, join, extname } from 'node:path';
 import { shouldIgnore, relPosix, isNonProductPath, walkFiles as sharedWalkFiles } from '../shared-ignore.mjs';
@@ -312,6 +313,29 @@ function keywordInsideString(content, index, matchStr) {
     if (before[i] === quote) count++;
   }
   return count % 2 === 1;
+}
+
+const DEMO_VALUE_WORDS = new Set(['demo', 'sample', 'test']);
+// Fixture, example and sample folders come from the shared file-kind classifier; these are the demo-data words it
+// does not cover (a `demo/` folder, a `seed` script).
+const DEMO_PATH_WORDS = new Set(['demo', 'demos', 'seed', 'seeds']);
+const words = text => String(text).replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w => w.toLowerCase());
+
+/**
+ * A value whose own text says demo, sample or test, as a whole word (`demo-studio`, `sampleUser1`).
+ * @implements docguard.field-report-740-741#FR-004
+ */
+export function isDemoValue(value) {
+  return words(value).some(w => DEMO_VALUE_WORDS.has(w));
+}
+
+/** A path whose folders, or file-name words, say demo or seed, or that the file-kind classifier calls a fixture (`demo/seed.mjs`, `examples/app.js`). */
+export function isDemoPath(relPath) {
+  const path = String(relPath).replace(/\\/g, '/');
+  if (fileKind(path, {}).kind === 'fixture') return true;
+  const parts = path.split('/');
+  const base = parts.pop().replace(/\.[^.]+$/, '');
+  return parts.some(p => DEMO_PATH_WORDS.has(p.toLowerCase())) || words(base).some(w => DEMO_PATH_WORDS.has(w));
 }
 
 /** Pull the first quoted literal out of a matched secret expression. */
@@ -688,6 +712,21 @@ export function validateSecurity(projectDir, config) {
             suggestion: { kind: 'suppress', text: 'If this is message text and not a secret, suppress it inline.', pragma: `// docguard:ignore ${code} — message text, not a credential` },
             reportable: true,
             redactedContext: `${label} pattern fired on a keyword inside a string literal. Literal omitted.`,
+          }));
+          continue;
+        }
+        // docguard.field-report-740-741#FR-004: both the value and its place say demo (`'demo-studio'` in
+        // `demo/seed.mjs`): a review signal, not a failure. Either alone stays an error, so a real credential in a
+        // seed script, or a "demo" password in product code, still fails.
+        if (CONTEXT_CODES.has(code) && isDemoValue(value) && isDemoPath(relPath)) {
+          findings.push(mkFinding({
+            context: 'demo',
+            code, validator: 'security', severity: 'warn', confidence: 'low',
+            message: `${location}: possible ${label}, but both the value and the file say demo or sample data; confirm it is not a real credential`,
+            location,
+            suggestion: { kind: 'suppress', text: 'If this is demo or sample data, suppress it inline with the reason; if the account exists anywhere real, move the value to configuration.', pragma: `// docguard:ignore ${code} — demo data, not a credential` },
+            reportable: true,
+            redactedContext: `${label} pattern fired on a demo-named value in a demo, seed, fixture, example or sample path. Literal omitted.`,
           }));
           continue;
         }

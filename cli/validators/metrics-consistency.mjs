@@ -728,6 +728,7 @@ export function isTestSuiteBound(line) {
  * evidence: transition arrows/from-to wording, historical metadata, and
  * release-history headings. Ambiguous prose remains visible, but a count that
  * appears in both contexts is never handed to the mechanical replace-all fix.
+ * @implements docguard.field-report-740-741#FR-005
  */
 function isHistoricalMetricContext(content, index) {
   const lineStart = content.lastIndexOf('\n', index) + 1;
@@ -740,12 +741,22 @@ function isHistoricalMetricContext(content, index) {
   if (/\b(?:previously|formerly|historically|back then|at launch|in (?:release|version|v)\s*\d|during (?:the )?(?:release|upgrade|migration))\b/i.test(line)) return true;
 
   const before = content.slice(0, lineStart);
-  const headings = [...before.matchAll(/^#{1,6}\s+(.+)$/gm)];
-  const heading = headings.at(-1)?.[1] || '';
-  if (/\b(?:change\s*log|release (?:notes|history)|version history|migration history|what changed)\b/i.test(heading)) return true;
-  // A section pinned to a version ("Results — v0.32.0", "R5 (released in
-  // v0.40.0)", "v0.40.0 candidate") describes that version, not today's tree.
-  if (/\bv\d+\.\d+(?:\.\d+)?\b|\breleased in\b|\bcandidate\b/i.test(heading)) return true;
+  const headings = [...before.matchAll(/^(#{1,6})\s+(.+)$/gm)].map(m => ({ level: m[1].length, text: m[2] }));
+  // The section the line is in, and the sections that contain it: the nearest heading, then each earlier heading of
+  // a higher level. A dated or record section stays history down through its subsections, and ends at the next
+  // heading of its own or a higher level (docguard.field-report-740-741#FR-005).
+  const chain = [];
+  for (let i = headings.length - 1, level = 7; i >= 0; i--) {
+    if (headings[i].level < level) { chain.push(headings[i].text); level = headings[i].level; }
+  }
+  for (const heading of chain) {
+    if (/\b(?:change\s*log|release (?:notes|history)|version history|migration history|what changed|history|hand-?off|session (?:log|notes))\b/i.test(heading)) return true;
+    // A section pinned to a version ("Results — v0.32.0", "R5 (released in
+    // v0.40.0)", "v0.40.0 candidate") describes that version, not today's tree.
+    if (/\bv\d+\.\d+(?:\.\d+)?\b|\breleased in\b|\bcandidate\b/i.test(heading)) return true;
+    // A section pinned to a date ("Handoff (2026-12-01)") records that day.
+    if (/(?:^|[^\d])\d{4}-\d{2}-\d{2}(?:[^\d]|$)/.test(heading)) return true;
+  }
 
   const prefix = content.slice(0, Math.min(content.length, 4096));
   return /<!--\s*docguard:status\s+(?:historical|superseded|deprecated|archived)\s*-->/i.test(prefix);

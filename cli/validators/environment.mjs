@@ -249,7 +249,7 @@ export function validateEnvironment(projectDir, config) {
     // (docguard.fallback-language-coverage#FR-004).
     if (codeUsed.unscanned?.length) {
       const total = codeUsed.unscanned.reduce((sum, item) => sum + item.files, 0);
-      gaps.push(`Env reads are matched by pattern in JS/TS, Python, Go, Java, Kotlin, Ruby, PHP, C# and Rust, and in Spring config files; ${describeLanguageCounts(codeUsed.unscanned)} ${total === 1 ? 'has' : 'have'} no env patterns, so a variable read there is not seen and cannot be checked against ${envDoc}.`);
+      gaps.push(`Env reads are matched by pattern in JS/TS, Python, Go, Java, Kotlin, Ruby, PHP, C#, Rust, C, C++, Objective-C, Objective-C++ and Swift, and in Spring config files; ${describeLanguageCounts(codeUsed.unscanned)} ${total === 1 ? 'has' : 'have'} no env patterns, so a variable read there is not seen and cannot be checked against ${envDoc}.`);
     }
     if (gaps.length) applicability = { status: 'partial', reason: gaps.join(' ') };
 

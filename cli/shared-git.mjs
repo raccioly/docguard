@@ -11,6 +11,7 @@
  * @implements docguard.adoption-workflow-integrity#FR-004
  */
 
+import { CODE_EXTENSIONS } from './shared-languages.mjs';
 import { execFileSync, execSync, spawnSync } from 'node:child_process';
 import { existsSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
@@ -534,11 +535,10 @@ export function fileContentAtRev(dir, rev, filePath) {
   }
 }
 
-// Default source globs for symbol-existence grep (any-language).
-export const CODE_GLOBS = [
-  '*.ts', '*.tsx', '*.js', '*.jsx', '*.mjs', '*.cjs', '*.py', '*.go', '*.rs',
-  '*.java', '*.kt', '*.rb', '*.php', '*.cs', '*.swift', '*.scala', '*.dart', '*.c', '*.cpp', '*.h',
-];
+// Default source globs for symbol-existence grep (any-language): every code extension the one language registry
+// lists, so a symbol defined in a `.hpp`, `.mm` or `.kts` file is found.
+// @implements docguard.field-report-740-741#FR-008
+export const CODE_GLOBS = Object.freeze([...CODE_EXTENSIONS].sort().map(ext => `*${ext}`));
 
 /**
  * True if `symbol` appears as a whole word in the source tree AS OF `rev`.
