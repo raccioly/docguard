@@ -73,7 +73,7 @@ describe('REF003 with the tier on (FR-001 to FR-003)', { skip: SKIP }, () => {
     const [finding] = wrong.findings.filter(f => f.code === 'REF003');
     assert.equal(finding.severity, 'warn');
     assert.equal(finding.disposition, 'escalate');
-    assert.equal(finding.location.file, 'docs-canonical/ARCHITECTURE.md');
+    assert.equal(finding.location, 'docs-canonical/ARCHITECTURE.md:3');
     const right = validateReferenceExistence(project({ 'src/GainParams.cpp': GAIN_CPP, 'docs-canonical/ARCHITECTURE.md': RIGHT }), TIER);
     assert.deepEqual(ref003(right), []);
   });

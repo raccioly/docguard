@@ -136,6 +136,14 @@ scanner cannot read is reported as `ANC012`. Guard lists every language here
 under `unanalyzed` with the capability `declarations`, because documented
 symbols and values in them are not verified (spec 117).
 
+C and C++ are the exception when the opt-in tree-sitter tier is configured
+with their grammars (`anchors.treeSitter.artifacts`, spec 118). Then DocGuard
+reads their names and reports REF003 for a call, a `Type::name` or a `k`
+constant in a canonical document that no C or C++ file declares or uses, and
+the `native-initializer` evidence adapter checks a documented value against a
+constant's initializer. Guard then drops C and C++ from `declarations`. Without
+the tier, the `unanalyzed` entry says which setting turns the reader on.
+
 When the source roots of the env scan contain files in one of these languages
 that has no env pattern below, the Environment validator reports `partial` and
 names them. It does not pass

@@ -470,6 +470,32 @@
       "defects": []
     }
   ],
-  "measured": {},
-  "errors": {}
+  "measured": {
+    "findings": 35,
+    "truePositives": 32,
+    "falsePositives": 3,
+    "falseNegatives": 0,
+    "precision": 0.914,
+    "wilsonLower95": 0.776
+  },
+  "errors": {
+    "hard-cmake-function": {
+      "falsePositives": [
+        "juce_add_plugin"
+      ],
+      "misses": []
+    },
+    "hard-generated": {
+      "falsePositives": [
+        "getNamedResourceOriginalFilename"
+      ],
+      "misses": []
+    },
+    "hard-sdk-not-called": {
+      "falsePositives": [
+        "AudioComponentInstanceNew"
+      ],
+      "misses": []
+    }
+  }
 }

@@ -54,6 +54,14 @@ direct module-level static container assignment and returns unsupported or
 inconclusive for comprehensions, unpacking, aliases, concatenation, conditionals,
 duplicate assignments, malformed syntax, and parser-budget exhaustion.
 
+The `native-initializer` adapter and REF003 (spec 118) parse C and C++ only
+through the opt-in tree-sitter tier: the artifacts `anchors.treeSitter.artifacts`
+names, each checked against the sha256 the shipped manifest pins, staged under
+`.docguard/ts/`, and run in one child process with no environment and
+`--no-addons`. They never compile, preprocess or run project code, and nothing
+is auto-detected. Without the tier, the adapter answers inconclusive and REF003
+does not run.
+
 Reconciliation invokes Git with argument arrays and disables text conversion.
 Changed-path inventory and patch text have separate budgets. Any timeout,
 overflow, parse failure, or path-limit breach returns partial coverage and cannot

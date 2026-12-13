@@ -344,6 +344,10 @@ describe('one-time measurements, recorded', () => {
   // @req docguard.agent-approvals#SC-002
   // @req docguard.agent-approvals#SC-003
   it('111: the suite, the A/B and the release-gate rehearsal', () => recorded('111-agent-approvals', ['SC-001', 'SC-002', 'SC-003']));
+  // @req docguard.native-declarations#SC-001
+  // @req docguard.native-declarations#SC-002
+  // @req docguard.native-declarations#SC-003
+  it('118: the reporter case, unchanged anchors, and the A/B with the tier off and on', () => recorded('118-native-declarations', ['SC-001', 'SC-002', 'SC-003']));
   // @req docguard.field-report-740-741#SC-001
   // @req docguard.field-report-740-741#SC-002
   // @req docguard.field-report-740-741#SC-003

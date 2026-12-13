@@ -49,6 +49,7 @@
             { "$ref": "#/$defs/jsonSource" },
             { "$ref": "#/$defs/collectionSource" },
             { "$ref": "#/$defs/pythonLiteralSource" },
+            { "$ref": "#/$defs/nativeInitializerSource" },
             { "$ref": "#/$defs/oasdiffSource" },
             { "$ref": "#/$defs/bufSource" }
           ]
@@ -92,6 +93,18 @@
         "path": { "allOf": [{ "$ref": "#/$defs/safePath" }, { "pattern": "\\.py$" }] },
         "symbol": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$" },
         "allowEmpty": { "type": "boolean" }
+      }
+    },
+    "nativeInitializerSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adapter", "path", "symbol"],
+      "description": "specs/118-native-declarations FR-004: the initializer of a C or C++ constant, read through the opt-in tree-sitter tier (anchors.treeSitter.artifacts); `field` is a zero-based position in a braced initializer or constructor arguments. Combines with equals only. With the tier off the declaration is inconclusive.",
+      "properties": {
+        "adapter": { "const": "native-initializer" },
+        "path": { "allOf": [{ "$ref": "#/$defs/safePath" }, { "pattern": "\\.(c|h|cc|cpp|cxx|hpp|hh|hxx)$" }] },
+        "symbol": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$" },
+        "field": { "type": "integer", "minimum": 0, "maximum": 1023 }
       }
     },
     "input": {

@@ -1,4 +1,5 @@
 import { compactGuardResult } from '../shared-guard-json.mjs';
+import { NATIVE_LANGUAGES, NATIVE_READER_SETTING, nativeLanguageFor, nativeReaderLanguages } from '../scanners/native-names.mjs';
 import { isSpecArtifact, specRootConfig, specRoots } from '../shared-spec-roots.mjs';
 import { agentInstructionDocs } from '../shared-agent-instructions.mjs';
 import { fileKind, FILE_KINDS } from '../shared-file-kind.mjs';
@@ -198,12 +199,19 @@ import { languageFor } from '../shared-languages.mjs';
  * requirement-tag scan. Visibility only: it never changes a finding or the exit code.
  * @implements docguard.analysis-disclosure#FR-002
  * @implements docguard.field-report-740-741#FR-009
+ * @implements docguard.native-declarations#FR-006
  * @returns {{ language: string, name: string, files: number, missing: string[], example: string }[]}
  */
 export function computeUnanalyzed(projectDir, config = {}) {
   // docguard.field-report-740-741#FR-009: `declarations` names the code languages whose declarations DocGuard does not
   // read, so documented symbols, entities and values in them are not verified (an empty result is not a clean one).
-  const CAPS = { secrets: scansForSecrets, traceability: readsRequirementTags, declarations: rel => languageFor(rel)?.structure === true };
+  // docguard.native-declarations#FR-006: C and C++ declarations are read only when the opt-in tree-sitter tier is
+  // configured with their grammar, so this follows the project's config, not the registry.
+  const native = nativeReaderLanguages(projectDir, config);
+  const CAPS = {
+    secrets: scansForSecrets, traceability: readsRequirementTags,
+    declarations: rel => languageFor(rel)?.structure === true || Boolean(nativeLanguageFor(rel, native)),
+  };
   const RELEVANT = { code: ['secrets', 'traceability', 'declarations'], dsl: ['secrets', 'traceability'], flow: ['secrets', 'traceability'], config: ['secrets'], markup: ['secrets'], metadata: ['secrets'] };
   const byLang = new Map();
   walkFiles(projectDir, (full) => {
@@ -213,7 +221,10 @@ export function computeUnanalyzed(projectDir, config = {}) {
     if (!relevant || shouldIgnore(rel, config)) return;
     const missing = relevant.filter(cap => !CAPS[cap](rel));
     if (missing.length === 0) return;
-    const entry = byLang.get(lang.id) || { language: lang.id, name: lang.name, files: 0, missing, example: rel };
+    const entry = byLang.get(lang.id) || {
+      language: lang.id, name: lang.name, files: 0, missing, example: rel,
+      ...(NATIVE_LANGUAGES.includes(lang.id) && missing.includes('declarations') ? { enable: `configure the tree-sitter tier (${NATIVE_READER_SETTING}) to read ${lang.name} declarations` } : {}),
+    };
     entry.files++;
     byLang.set(lang.id, entry);
   }, { config, root: projectDir, skipKinds: ['fixture', 'vendored', 'generated', 'backup', 'template'] });
@@ -1336,6 +1347,8 @@ export function runGuard(projectDir, config, flags) {
     console.log(`  ${c.dim}Not analyzed by DocGuard: ${data.unanalyzed.map(u => `${u.name} (${u.files} file${u.files === 1 ? '' : 's'}: ${u.missing.join(', ')})`).join('; ')}${c.reset}`);
     const undeclared = data.unanalyzed.filter(u => u.missing.includes('declarations')).map(u => u.name);
     if (undeclared.length) console.log(`  ${c.dim}Documented symbols and values in ${undeclared.join(', ')} code are not verified: DocGuard does not read their declarations.${c.reset}`);
+    const enable = data.unanalyzed.filter(u => u.enable).map(u => u.name);
+    if (enable.length) console.log(`  ${c.dim}${enable.join(' and ')} declarations are read when the tree-sitter tier is configured (${NATIVE_READER_SETTING}).${c.reset}`);
   }
 
   if (data.status === 'PASS') {

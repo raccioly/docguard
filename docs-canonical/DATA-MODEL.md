@@ -656,6 +656,7 @@ ambiguous predicate combinations invalidate the manifest.
 | `json-pointer` | Safe JSON file plus an RFC 6901 pointer | `equals` with an explicit JSON type, or `set-equals` for a duplicate-free string array |
 | `collection-count` | One bounded repository-relative glob and explicit `allowEmpty` policy | `count-equals` |
 | `python-literal-count` | Safe `.py` path, one ASCII module-level symbol, one uniquely assigned static list/tuple/set/dict literal, and explicit `allowEmpty` policy | `count-equals` |
+| `native-initializer` | Safe C or C++ path (`.c .h .cc .cpp .cxx .hpp .hh .hxx`), one ASCII symbol initialized outside any function, and an optional zero-based `field` in its braced initializer or constructor arguments; read through the opt-in tree-sitter tier, inconclusive without it (spec 118) | `equals` |
 | `oasdiff` | Saved bounded JSON array, adapter version, producer version, `breaking` or `changelog` command, and current input hashes | `no-findings` |
 | `buf` | Saved bounded JSON Lines, adapter version, producer version, `breaking` command, and current input hashes | `no-findings` |
 

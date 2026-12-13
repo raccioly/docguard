@@ -50,6 +50,7 @@ import { mkFinding, resultFromFindings, lineSuppresses } from '../findings.mjs';
 import { rootAgentDocs } from '../shared-agent-instructions.mjs';
 import { contractFields } from '../shared-result-contract.mjs';
 import { codeExtensions } from '../shared-languages.mjs';
+import { nativeLanguageFor, prepareNativeReader, readNativeNames } from '../scanners/native-names.mjs';
 
 const NOTHING_HOW = 'Nothing to configure unless a document backticks a code identifier (camelCase, snake_case or PascalCase) or source code cites an ADR in a comment (`ADR-012`): Reference-Existence compares what a document names with the code at the commit where the document was last updated and at HEAD, and checks that a cited ADR is defined.';
 
@@ -189,17 +190,52 @@ function extractRefs(content) {
   return [...refs];
 }
 
+// docguard.native-declarations#FR-002: the three forms REF003 checks. A call (`applyLimiter()`), a C++ qualified
+// name (`Type::name`, checked by its last segment when the project declares its first), and a `k` constant.
+const NATIVE_CALL = /^([A-Za-z_]\w*)\s*\([^()]*\)$/;
+const NATIVE_QUALIFIED = /^((?:[A-Za-z_]\w*)?(?:::[A-Za-z_]\w*)*)::([A-Za-z_]\w*)(?:\s*\([^()]*\))?$/;
+const NATIVE_CONSTANT = /^k[A-Z][A-Za-z0-9]*$/;
+
+/**
+ * The documented symbols REF003 checks, with their line: compound names only (REF001's rule), outside fenced code.
+ * @implements docguard.native-declarations#FR-002
+ */
+export function nativeRefs(content) {
+  const out = [];
+  const seen = new Set();
+  let fenced = false;
+  String(content).split('\n').forEach((line, i) => {
+    if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; return; }
+    if (fenced) return;
+    for (const m of line.matchAll(/`([^`\n]{2,120})`/g)) {
+      const span = m[1].trim();
+      let name = null, scope = null;
+      const q = NATIVE_QUALIFIED.exec(span);
+      if (q) { name = q[2]; scope = q[1].replace(/^::/, '').split('::')[0] || null; }
+      else if (NATIVE_CALL.test(span)) name = NATIVE_CALL.exec(span)[1];
+      else if (NATIVE_CONSTANT.test(span)) name = span;
+      if (!name || !isCodeIdentifier(name)) continue;
+      const key = `${scope || ''}::${name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ name, scope, line: i + 1 });
+    }
+  });
+  return out;
+}
+
 function indexDocs(projectDir, config = {}) {
   const docs = [];
-  const push = (name, full, rel = name) => {
+  const push = (name, full, rel = name, canonical = false) => {
     try {
       const content = readFileSync(full, 'utf-8');
-      docs.push({ name, rel, path: full, refs: extractRefs(content) });
+      // docguard.native-declarations decision 4: REF003 reads canonical documents only.
+      docs.push({ name, rel, path: full, refs: extractRefs(content), nativeRefs: canonical ? nativeRefs(content) : [] });
     } catch { /* skip */ }
   };
   // Recursive. `name` stays the bare basename — matches this validator's
   // pre-existing flat-tree message/location format exactly.
-  for (const doc of listCanonicalDocs(projectDir)) push(basename(doc.rel), doc.abs, doc.rel);
+  for (const doc of listCanonicalDocs(projectDir)) push(basename(doc.rel), doc.abs, doc.rel, true);
   // docguard.agent-instruction-role#FR-002: the role's root-level documents.
   for (const agent of rootAgentDocs(projectDir, config)) push(agent, resolve(projectDir, agent));
   // docguard.spec-kit-artifact-coverage#FR-006: the Spec Kit constitution names
@@ -210,7 +246,10 @@ function indexDocs(projectDir, config = {}) {
   return docs;
 }
 
-/** @implements docguard.output-ux#FR-016 */
+/**
+ * @implements docguard.output-ux#FR-016
+ * @implements docguard.native-declarations#FR-003
+ */
 export function validateReferenceExistence(projectDir, config = {}) {
   const cfg = config.referenceExistence || {};
   const maxRefsPerDoc = cfg.maxRefsPerDoc || 80;
@@ -231,7 +270,12 @@ export function validateReferenceExistence(projectDir, config = {}) {
   }
   if (git.status !== 'ok') return notApplicable('the project is not a git repository, so there is no history to compare a reference across');
   const docs = indexDocs(projectDir, config);
-  const needIds = docs.some(d => d.refs.length > 0);
+  // docguard.native-declarations#FR-003: REF003 needs the C and C++ reader (the opt-in tree-sitter tier) and a
+  // canonical document that names a symbol in one of its forms. Without both it does not run.
+  const wantsNative = docs.some(d => d.nativeRefs.length > 0) && Boolean(config.anchors?.treeSitter?.artifacts);
+  const native = wantsNative ? prepareNativeReader(projectDir, config) : null;
+  const nativeOn = Boolean(native?.ok);
+  const needIds = docs.some(d => d.refs.length > 0) || nativeOn;
   if (!needIds && !adrEnabled) {
     return notApplicable(`no document backticks a compound code identifier, and ADR citations are switched off (referenceExistence.adrCitations: false)`);
   }
@@ -240,6 +284,9 @@ export function validateReferenceExistence(projectDir, config = {}) {
   // set and the REF002 ADR-citation scan. Each part is skipped when its check
   // has nothing to do, so the walk stays as cheap as before for either alone.
   const headIds = new Set();
+  // REF003's view: raw words for every file the C and C++ reader does not parse, parse trees for the rest.
+  const nativeIds = new Set();
+  const nativeCandidates = [];
   const citations = [];
   const countsAsCode = rel => fileKind(rel, config, { root: resolve(projectDir), kinds: COPY_OF_CODE_KINDS }).kind === 'own';
   walkFiles(projectDir, (full) => {
@@ -249,6 +296,11 @@ export function validateReferenceExistence(projectDir, config = {}) {
     if (needIds) {
       const m = content.match(IDENT);
       if (m) for (const id of m) headIds.add(id);
+      if (nativeOn) {
+        const rel = relative(projectDir, full).replace(/\\/g, '/');
+        if (nativeLanguageFor(rel, native.nativeLanguages)) nativeCandidates.push({ rel, content });
+        else if (m) for (const id of m) nativeIds.add(id);
+      }
     }
     if (adrEnabled && content.includes('ADR')) {
       // Tests/fixtures/examples cite ADRs as fixture data, not as real
@@ -259,6 +311,28 @@ export function validateReferenceExistence(projectDir, config = {}) {
       }
     }
   }, { root: resolve(projectDir), config, skipKinds: COPY_OF_CODE_KINDS });
+
+  // Parse the C and C++ files once. A file the reader could not parse counts as plain words (it can only make a
+  // name exist), and the check says how many.
+  let nativeParsed = new Map();
+  let nativeUnread = 0;
+  let nativeGap = native && !native.ok && native.configured ? native.reason : null;
+  const nativeScopes = new Set();
+  if (nativeOn && nativeCandidates.length) {
+    const read = readNativeNames(native, nativeCandidates);
+    if (!read.ok) nativeGap = read.reason;
+    nativeParsed = read.parsed;
+    for (const { used, scopes } of nativeParsed.values()) {
+      for (const id of used) nativeIds.add(id);
+      for (const sc of scopes) nativeScopes.add(sc);
+    }
+    for (const rel of read.unread) {
+      const f = nativeCandidates.find(c => c.rel === rel);
+      for (const id of f?.content.match(IDENT) || []) nativeIds.add(id);
+    }
+    nativeUnread = read.ok ? read.unread.length : 0;
+  }
+  nativeCandidates.length = 0;
 
   if (!needIds && citations.length === 0) {
     return notApplicable(`${docs.length} document(s) read, none backticks a compound code identifier (camelCase, snake_case, PascalCase) and no source comment cites ADR-NNN`);
@@ -310,6 +384,39 @@ export function validateReferenceExistence(projectDir, config = {}) {
     }
   }
 
+  // ── REF003: a documented symbol no C or C++ file declares or uses (docguard.native-declarations#FR-003) ──
+  let nativeChecked = 0;
+  if (nativeParsed.size > 0) {
+    const reported = new Set(findings.filter(f => f.code === 'REF001').map(f => `${f.location?.file}\0${(f.message.match(/`([^`]+)`/) || [])[1]}`));
+    const notParsed = rel => countsAsCode(rel) && !nativeParsed.has(rel);
+    const elsewhere = new Map();
+    for (const doc of docs) {
+      for (const ref of doc.nativeRefs.slice(0, maxRefsPerDoc)) {
+        // A qualified name in a namespace or type the project does not declare is external (`std::`, `juce::`).
+        if (ref.scope && !nativeScopes.has(ref.scope)) continue;
+        nativeChecked++;
+        if (nativeIds.has(ref.name)) continue;
+        if (reported.has(`${doc.rel}\0${ref.name}`)) continue;
+        if (!elsewhere.has(ref.name)) elsewhere.set(ref.name, symbolExistsAtRev(projectDir, ref.name, 'HEAD', undefined, notParsed));
+        const other = elsewhere.get(ref.name);
+        if (other === null) { unknownPresence++; continue; }
+        if (other) continue;
+        findings.push(mkFinding({
+          code: 'REF003',
+          validator: 'reference-existence',
+          severity: 'warn',
+          confidence: 'low',
+          message: `${doc.name} names \`${ref.name}\`, which no C or C++ file declares or uses, and no other code file mentions.`,
+          location: { file: doc.rel, line: ref.line },
+          suggestion: {
+            kind: 'review',
+            text: `Correct the name in ${doc.name}, or write \`${ref.name}\` (suppress if it is an external name the code reaches another way).`,
+          },
+        }));
+      }
+    }
+  }
+
   // ── REF002: every distinct cited ADR number is one check ──
   const MAX_ADR_FINDINGS = 10; // calm cap — a flood means a systemic numbering change, not 40 separate problems
   let adrDistinct = 0;
@@ -349,7 +456,7 @@ export function validateReferenceExistence(projectDir, config = {}) {
   }
 
   // A missing number beyond the finding cap is still a failed check.
-  const total = totalChecked + adrDistinct;
+  const total = totalChecked + adrDistinct + nativeChecked;
   const overCap = Math.max(0, adrMissing - MAX_ADR_FINDINGS);
   const res = {
     ...resultFromFindings(findings, {
@@ -366,8 +473,13 @@ export function validateReferenceExistence(projectDir, config = {}) {
     }),
   };
   res.absentAtHead = absentAtHead; // instrumentation: proves the pipeline reaches the rev check
+  const gaps = [];
   if (unknownPresence > 0) {
-    res.applicability = { status: 'partial', reason: `git could not tell whether ${unknownPresence} referenced symbol${unknownPresence === 1 ? '' : 's'} exist${unknownPresence === 1 ? 's' : ''}; ${unknownPresence === 1 ? 'it was' : 'they were'} not checked` };
+    gaps.push(`git could not tell whether ${unknownPresence} referenced symbol${unknownPresence === 1 ? '' : 's'} exist${unknownPresence === 1 ? 's' : ''}; ${unknownPresence === 1 ? 'it was' : 'they were'} not checked`);
   }
+  // docguard.native-declarations edge cases: a file the reader could not parse, or a reader that did not start.
+  if (nativeUnread > 0) gaps.push(`${nativeUnread} C or C++ file${nativeUnread === 1 ? '' : 's'} did not parse and ${nativeUnread === 1 ? 'was' : 'were'} read as plain words, so a name in ${nativeUnread === 1 ? 'it' : 'them'} counts as present (REF003)`);
+  if (nativeGap) gaps.push(`the C and C++ reader did not run (${nativeGap}), so REF003 was not checked`);
+  if (gaps.length) res.applicability = { status: 'partial', reason: gaps.join('; ') };
   return res;
 }

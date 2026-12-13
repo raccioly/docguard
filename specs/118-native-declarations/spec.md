@@ -39,7 +39,7 @@ The reporter's case: `src/GainParams.cpp` declares `kGain` and `applyGain`. `doc
 
 ### User Story 3 - Audio plug-in parameters (Priority: P3, follow-up)
 
-A JUCE `AudioParameterFloat("gain_db", …, NormalisableRange<float>(-24.0f, 24.0f), 0.0f)` read as a parameter fact (id, range, default), compared with the documented range and default. Not in this change: FR-005.
+A JUCE `AudioParameterFloat("gain_db", …, NormalisableRange<float>(-24.0f, 24.0f), 0.0f)` read as a parameter fact (id, range, default), compared with the documented range and default. Not in this change: see Follow-ups.
 
 ### Edge Cases
 
@@ -56,9 +56,16 @@ A JUCE `AudioParameterFloat("gain_db", …, NormalisableRange<float>(-24.0f, 24.
 - **FR-002**: A documented symbol is a code span in a canonical document in one of three forms: a call (`name()`), a C++ qualified name (`Type::name`, checked by its last segment when the project declares its first), or a `k`-prefixed constant (`kGain`). The name must be a compound identifier, as REF001 defines it. Plain words, `NAME_CASE` keys and `snake_case` ids are not symbols here: they are most often environment, configuration or parameter keys that live outside the code.
 - **FR-003**: REF003 (warn, disposition `escalate`, confidence low) reports a documented symbol that no parsed C or C++ file declares or uses, that has no whole-word match in any other tracked code file, and that REF001 does not already report. It runs only when the tier is prepared with the `c` or `cpp` grammar and the project tracks at least one file it parses.
 - **FR-004**: The evidence adapter `native-initializer` reads a C or C++ constant's initializer through the same tier: `path`, `symbol` and an optional `field` (zero-based position in a braced initializer). Number literals are normalized (`-24.0f`, `24.f`, `0x10`), strings and `true`/`false` are read as values, and anything else is inconclusive. It combines with `equals` only. With the tier off, or the grammar missing, the declaration is inconclusive with the reason.
-- **FR-005** (follow-up): parameter facts from JUCE, AU and AAX parameter declarations.
 - **FR-006**: Guard's `unanalyzed` list drops C and C++ from `declarations` only when the tier is prepared with their grammar. Otherwise the text line names the setting (`anchors.treeSitter.artifacts`) that turns the reader on.
 - **FR-007**: The REF003 precision is measured on a labeled corpus of at least 30 REF003 findings plus clean controls, run with the real grammars, and the count and the Wilson 95% lower bound are recorded. REF003 is not added to the gating benchmark and stays a warning.
+
+## Follow-ups (not requirements of this change)
+
+- **Plug-in parameters** (issue 740, item 3): parameter facts (id, range, default) from JUCE `AudioParameterFloat`, AU and AAX parameter declarations, compared with the documented range and default. It builds on the same reader: a constructor call's arguments are already readable by position (FR-004).
+- **Swift and Objective-C** (decision 1): each needs a grammar vetted and pinned under the manifest rules.
+- **Struct field names** for `native-initializer` (`field: "def"` instead of a position).
+
+The requirement numbers skip FR-005: it was the plug-in parameters requirement in the design draft, and the number is not reused.
 
 ## Success Criteria
 

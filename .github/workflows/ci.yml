@@ -398,9 +398,10 @@ jobs:
 
       # The opt-in tier with the real vetted artifacts: hashes, staging,
       # golden spans and formatting stability (FR-009), and volatile lines
-      # (docguard.volatile-anchor-lines).
+      # (docguard.volatile-anchor-lines), and C and C++ names, initializers and
+      # the REF003 precision corpus (docguard.native-declarations).
       - name: Tree-sitter tier with the vetted artifacts
-        run: node --test tests/requirement-anchors-treesitter.test.mjs tests/anchor-oracle.test.mjs tests/volatile-anchor-lines.test.mjs
+        run: node --test tests/requirement-anchors-treesitter.test.mjs tests/anchor-oracle.test.mjs tests/volatile-anchor-lines.test.mjs tests/native-declarations.test.mjs
 
   # ── AWS AI-DLC plugin (specs/090-aidlc-plugin) ──
   # Validates extensions/aidlc/docguard with AI-DLC's own validator and builds
