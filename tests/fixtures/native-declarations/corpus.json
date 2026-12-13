@@ -1,0 +1,475 @@
+{
+  "$comment": "specs/118-native-declarations FR-007: labeled cases for REF003. A defect is a documented symbol a person judged to be really absent from the project (not external, not generated). `measured` and `errors` are what tests/native-declarations.test.mjs computes with the vetted C and C++ grammars; a change in the check that moves a number must update them deliberately.",
+  "cases": [
+    {
+      "id": "reporter-wrong",
+      "note": "Issue 740 reproduction: applyLimiter() does not exist.",
+      "files": {
+        "src/GainParams.cpp": "struct Param { const char* id; float min; float max; float def; };\nstatic const Param kGain = { \"gain_db\", -24.0f, 24.0f, 0.0f };\nfloat applyGain(float sample, float linear) { return sample * linear; }\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\nThe plug-in has one parameter, `gain_db`, ranging from -12 dB to +12 dB, default 3 dB. `applyLimiter()` caps the output.\n"
+      },
+      "defects": [
+        "applyLimiter"
+      ]
+    },
+    {
+      "id": "reporter-right",
+      "note": "Issue 740 controls: applyGain(), kGain, gain_db, -24 to +24 dB, default 0.",
+      "files": {
+        "src/GainParams.cpp": "struct Param { const char* id; float min; float max; float def; };\nstatic const Param kGain = { \"gain_db\", -24.0f, 24.0f, 0.0f };\nfloat applyGain(float sample, float linear) { return sample * linear; }\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\nThe plug-in has one parameter, `gain_db`, ranging from -24 dB to +24 dB, default 0 dB. `applyGain()` scales each sample, and `kGain` holds it.\n"
+      },
+      "defects": []
+    },
+    {
+      "id": "typo-call",
+      "note": "A one-letter typo of a real function.",
+      "files": {
+        "src/GainParams.cpp": "struct Param { const char* id; float min; float max; float def; };\nstatic const Param kGain = { \"gain_db\", -24.0f, 24.0f, 0.0f };\nfloat applyGain(float sample, float linear) { return sample * linear; }\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`applyGian()` multiplies each sample.\n"
+      },
+      "defects": [
+        "applyGian"
+      ]
+    },
+    {
+      "id": "renamed-method",
+      "note": "The doc uses a method name the class never had.",
+      "files": {
+        "src/Compressor.h": "#pragma once\nnamespace dsp {\nclass Compressor {\npublic:\n  void prepare(double sampleRate, int blockSize);\n  float processSample(float x);\n  void setThreshold(float db);\nprivate:\n  float threshold_ = -18.0f;\n};\nconstexpr int kMaxChannels = 8;\n}\n",
+        "src/Compressor.cpp": "#include \"Compressor.h\"\nnamespace dsp {\nvoid Compressor::prepare(double sampleRate, int blockSize) { (void)sampleRate; (void)blockSize; }\nfloat Compressor::processSample(float x) { return x > threshold_ ? threshold_ : x; }\nvoid Compressor::setThreshold(float db) { threshold_ = db; }\n}\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\nCall `Compressor::setRatio()` before `processSample()`.\n"
+      },
+      "defects": [
+        "setRatio"
+      ]
+    },
+    {
+      "id": "invented-constant",
+      "note": "A k-constant the code does not define.",
+      "files": {
+        "src/Compressor.h": "#pragma once\nnamespace dsp {\nclass Compressor {\npublic:\n  void prepare(double sampleRate, int blockSize);\n  float processSample(float x);\n  void setThreshold(float db);\nprivate:\n  float threshold_ = -18.0f;\n};\nconstexpr int kMaxChannels = 8;\n}\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\nUp to `kMaxVoices` voices and `kMaxChannels` channels.\n"
+      },
+      "defects": [
+        "kMaxVoices"
+      ]
+    },
+    {
+      "id": "two-missing",
+      "note": "Two invented helpers in one paragraph.",
+      "files": {
+        "src/ring.c": "#include <stddef.h>\ntypedef struct { float *data; size_t head; size_t size; } ring_t;\nvoid ring_init(ring_t *r, float *buf, size_t n) { r->data = buf; r->size = n; r->head = 0; }\nfloat ringReadLatest(const ring_t *r) { return r->data[r->head]; }\nenum { kRingDefault = 512 };\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`ringWriteBlock()` appends samples; `ringClear()` resets it; `ringReadLatest()` returns the newest.\n"
+      },
+      "defects": [
+        "ringWriteBlock",
+        "ringClear"
+      ]
+    },
+    {
+      "id": "c-constant-missing",
+      "note": "A C enum constant with a different name.",
+      "files": {
+        "src/ring.c": "#include <stddef.h>\ntypedef struct { float *data; size_t head; size_t size; } ring_t;\nvoid ring_init(ring_t *r, float *buf, size_t n) { r->data = buf; r->size = n; r->head = 0; }\nfloat ringReadLatest(const ring_t *r) { return r->data[r->head]; }\nenum { kRingDefault = 512 };\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\nThe default size is `kRingSize`.\n"
+      },
+      "defects": [
+        "kRingSize"
+      ]
+    },
+    {
+      "id": "qualified-missing",
+      "note": "A qualified method on a declared class.",
+      "files": {
+        "src/PresetStore.cpp": "#include <string>\nclass PresetStore {\npublic:\n  bool loadPreset(const std::string& name);\n  bool savePreset(const std::string& name);\n};\nbool PresetStore::loadPreset(const std::string& name) { return !name.empty(); }\nbool PresetStore::savePreset(const std::string& name) { return !name.empty(); }\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`PresetStore::deletePreset()` removes a preset; `PresetStore::loadPreset()` reads one.\n"
+      },
+      "defects": [
+        "deletePreset"
+      ]
+    },
+    {
+      "id": "midi-missing",
+      "note": "The doc names a parser function the code calls something else.",
+      "files": {
+        "src/Midi.cpp": "enum class MidiKind { NoteOn, NoteOff };\nstruct MidiEvent { MidiKind kind; int note; };\nbool parseMidiEvent(const unsigned char* bytes, MidiEvent& out) { out.note = bytes[1]; return true; }\nstatic const int kMidiChannels = 16;\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`decodeMidiEvent()` reads three bytes; `kMidiChannels` is 16.\n"
+      },
+      "defects": [
+        "decodeMidiEvent"
+      ]
+    },
+    {
+      "id": "comment-only",
+      "note": "The name appears only in a code comment, not in code.",
+      "files": {
+        "src/GainParams.cpp": "struct Param { const char* id; float min; float max; float def; };\nstatic const Param kGain = { \"gain_db\", -24.0f, 24.0f, 0.0f };\nfloat applyGain(float sample, float linear) { return sample * linear; }\n// later: applySoftClip() after the gain\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`applySoftClip()` rounds the peaks.\n"
+      },
+      "defects": [
+        "applySoftClip"
+      ]
+    },
+    {
+      "id": "string-name-control",
+      "note": "The name is a string the code registers, so it exists.",
+      "files": {
+        "src/Commands.cpp": "void registerCommand(const char*);\nvoid setup() { registerCommand(\"toggleBypass\"); }\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`toggleBypass()` is the bypass command.\n"
+      },
+      "defects": []
+    },
+    {
+      "id": "three-missing",
+      "note": "A design paragraph that names three functions never written.",
+      "files": {
+        "src/Compressor.h": "#pragma once\nnamespace dsp {\nclass Compressor {\npublic:\n  void prepare(double sampleRate, int blockSize);\n  float processSample(float x);\n  void setThreshold(float db);\nprivate:\n  float threshold_ = -18.0f;\n};\nconstexpr int kMaxChannels = 8;\n}\n",
+        "src/Compressor.cpp": "#include \"Compressor.h\"\nnamespace dsp {\nvoid Compressor::prepare(double sampleRate, int blockSize) { (void)sampleRate; (void)blockSize; }\nfloat Compressor::processSample(float x) { return x > threshold_ ? threshold_ : x; }\nvoid Compressor::setThreshold(float db) { threshold_ = db; }\n}\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`computeEnvelope()` feeds `applyKnee()`, which calls `smoothGainReduction()`.\n"
+      },
+      "defects": [
+        "computeEnvelope",
+        "applyKnee",
+        "smoothGainReduction"
+      ]
+    },
+    {
+      "id": "stale-plan",
+      "note": "A planned function the doc presents as present.",
+      "files": {
+        "src/GainParams.cpp": "struct Param { const char* id; float min; float max; float def; };\nstatic const Param kGain = { \"gain_db\", -24.0f, 24.0f, 0.0f };\nfloat applyGain(float sample, float linear) { return sample * linear; }\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`applyDither()` adds dither at 16 bits.\n"
+      },
+      "defects": [
+        "applyDither"
+      ]
+    },
+    {
+      "id": "case-mismatch",
+      "note": "Wrong capitalization: C++ names are case sensitive.",
+      "files": {
+        "src/Compressor.h": "#pragma once\nnamespace dsp {\nclass Compressor {\npublic:\n  void prepare(double sampleRate, int blockSize);\n  float processSample(float x);\n  void setThreshold(float db);\nprivate:\n  float threshold_ = -18.0f;\n};\nconstexpr int kMaxChannels = 8;\n}\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`ProcessSample()` handles one sample.\n"
+      },
+      "defects": [
+        "ProcessSample"
+      ]
+    },
+    {
+      "id": "k-constant-c",
+      "note": "A C k-constant missing, another present.",
+      "files": {
+        "src/ring.c": "#include <stddef.h>\ntypedef struct { float *data; size_t head; size_t size; } ring_t;\nvoid ring_init(ring_t *r, float *buf, size_t n) { r->data = buf; r->size = n; r->head = 0; }\nfloat ringReadLatest(const ring_t *r) { return r->data[r->head]; }\nenum { kRingDefault = 512 };\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`kRingDefault` is the default; `kRingMaximum` is the cap.\n"
+      },
+      "defects": [
+        "kRingMaximum"
+      ]
+    },
+    {
+      "id": "header-only",
+      "note": "A header-only library: the doc names a missing inline function.",
+      "files": {
+        "include/mathx.hpp": "namespace mathx {\ninline float dbToGain(float db) { return db; }\ninline float gainToDb(float g) { return g; }\n}\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`dbToGain()` and `gainToDb()` convert; `clampDecibels()` limits.\n"
+      },
+      "defects": [
+        "clampDecibels"
+      ]
+    },
+    {
+      "id": "struct-method-missing",
+      "note": "A struct method the struct does not have.",
+      "files": {
+        "src/Midi.cpp": "enum class MidiKind { NoteOn, NoteOff };\nstruct MidiEvent { MidiKind kind; int note; };\nbool parseMidiEvent(const unsigned char* bytes, MidiEvent& out) { out.note = bytes[1]; return true; }\nstatic const int kMidiChannels = 16;\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`MidiEvent::isNoteOn()` tests the kind.\n"
+      },
+      "defects": [
+        "isNoteOn"
+      ]
+    },
+    {
+      "id": "multi-doc",
+      "note": "Two canonical documents, each with one missing name.",
+      "files": {
+        "src/ring.c": "#include <stddef.h>\ntypedef struct { float *data; size_t head; size_t size; } ring_t;\nvoid ring_init(ring_t *r, float *buf, size_t n) { r->data = buf; r->size = n; r->head = 0; }\nfloat ringReadLatest(const ring_t *r) { return r->data[r->head]; }\nenum { kRingDefault = 512 };\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`ringPeek()` reads without moving.\n",
+        "docs-canonical/DATA-MODEL.md": "# Data model\n\n`ringResize()` grows the buffer.\n"
+      },
+      "defects": [
+        "ringPeek",
+        "ringResize"
+      ]
+    },
+    {
+      "id": "missing-in-table",
+      "note": "A missing function in a Markdown table cell.",
+      "files": {
+        "src/PresetStore.cpp": "#include <string>\nclass PresetStore {\npublic:\n  bool loadPreset(const std::string& name);\n  bool savePreset(const std::string& name);\n};\nbool PresetStore::loadPreset(const std::string& name) { return !name.empty(); }\nbool PresetStore::savePreset(const std::string& name) { return !name.empty(); }\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n| Function | Role |\n|---|---|\n| `savePreset()` | writes |\n| `exportPresetBank()` | exports all |\n"
+      },
+      "defects": [
+        "exportPresetBank"
+      ]
+    },
+    {
+      "id": "missing-in-list",
+      "note": "A missing function in a list item.",
+      "files": {
+        "src/Compressor.cpp": "#include \"Compressor.h\"\nnamespace dsp {\nvoid Compressor::prepare(double sampleRate, int blockSize) { (void)sampleRate; (void)blockSize; }\nfloat Compressor::processSample(float x) { return x > threshold_ ? threshold_ : x; }\nvoid Compressor::setThreshold(float db) { threshold_ = db; }\n}\n",
+        "src/Compressor.h": "#pragma once\nnamespace dsp {\nclass Compressor {\npublic:\n  void prepare(double sampleRate, int blockSize);\n  float processSample(float x);\n  void setThreshold(float db);\nprivate:\n  float threshold_ = -18.0f;\n};\nconstexpr int kMaxChannels = 8;\n}\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n- `prepare()` sets the rate\n- `resetState()` clears the envelope\n"
+      },
+      "defects": [
+        "resetState"
+      ]
+    },
+    {
+      "id": "missing-two-k",
+      "note": "Two invented k-constants.",
+      "files": {
+        "src/Midi.cpp": "enum class MidiKind { NoteOn, NoteOff };\nstruct MidiEvent { MidiKind kind; int note; };\nbool parseMidiEvent(const unsigned char* bytes, MidiEvent& out) { out.note = bytes[1]; return true; }\nstatic const int kMidiChannels = 16;\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`kMidiChannels` channels, `kMaxNoteNumber` and `kVelocityCurve` shape the input.\n"
+      },
+      "defects": [
+        "kMaxNoteNumber",
+        "kVelocityCurve"
+      ]
+    },
+    {
+      "id": "removed-never-existed",
+      "note": "A name close to a real one, never in the code.",
+      "files": {
+        "src/GainParams.cpp": "struct Param { const char* id; float min; float max; float def; };\nstatic const Param kGain = { \"gain_db\", -24.0f, 24.0f, 0.0f };\nfloat applyGain(float sample, float linear) { return sample * linear; }\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`applyGainRamp()` ramps the gain.\n"
+      },
+      "defects": [
+        "applyGainRamp"
+      ]
+    },
+    {
+      "id": "objc-and-cpp",
+      "note": "C++ core with an Objective-C++ view: the missing name is in neither.",
+      "files": {
+        "src/GainParams.cpp": "struct Param { const char* id; float min; float max; float def; };\nstatic const Param kGain = { \"gain_db\", -24.0f, 24.0f, 0.0f };\nfloat applyGain(float sample, float linear) { return sample * linear; }\n",
+        "src/Panel.mm": "@implementation Panel\n- (void)drawGainKnob { }\n@end\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`drawGainKnob()` draws the knob; `drawMeterBridge()` draws the meters.\n"
+      },
+      "defects": [
+        "drawMeterBridge"
+      ]
+    },
+    {
+      "id": "namespace-function",
+      "note": "A namespace function missing; another present.",
+      "files": {
+        "src/Compressor.h": "#pragma once\nnamespace dsp {\nclass Compressor {\npublic:\n  void prepare(double sampleRate, int blockSize);\n  float processSample(float x);\n  void setThreshold(float db);\nprivate:\n  float threshold_ = -18.0f;\n};\nconstexpr int kMaxChannels = 8;\n}\n",
+        "src/util.cpp": "namespace dsp {\nfloat softClip(float x) { return x; }\n}\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`dsp::softClip()` limits peaks; `dsp::hardClipSample()` cuts them.\n"
+      },
+      "defects": [
+        "hardClipSample"
+      ]
+    },
+    {
+      "id": "deep-qualified",
+      "note": "A nested class method that does not exist.",
+      "files": {
+        "src/Engine.cpp": "namespace audio { class Engine { public: void start(); class Voice { public: void trigger(); }; }; }\nvoid audio::Engine::start() {}\nvoid audio::Engine::Voice::trigger() {}\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`audio::Engine::Voice::releaseVoice()` frees it; `audio::Engine::start()` runs.\n"
+      },
+      "defects": [
+        "releaseVoice"
+      ]
+    },
+    {
+      "id": "callback-missing",
+      "note": "A callback the doc names but nothing declares.",
+      "files": {
+        "src/Midi.cpp": "enum class MidiKind { NoteOn, NoteOff };\nstruct MidiEvent { MidiKind kind; int note; };\nbool parseMidiEvent(const unsigned char* bytes, MidiEvent& out) { out.note = bytes[1]; return true; }\nstatic const int kMidiChannels = 16;\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`onMidiPanic()` stops every note.\n"
+      },
+      "defects": [
+        "onMidiPanic"
+      ]
+    },
+    {
+      "id": "lifecycle-missing",
+      "note": "Two lifecycle methods never written.",
+      "files": {
+        "src/PresetStore.cpp": "#include <string>\nclass PresetStore {\npublic:\n  bool loadPreset(const std::string& name);\n  bool savePreset(const std::string& name);\n};\nbool PresetStore::loadPreset(const std::string& name) { return !name.empty(); }\nbool PresetStore::savePreset(const std::string& name) { return !name.empty(); }\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`PresetStore::openBank()` and `PresetStore::closeBank()` wrap the file.\n"
+      },
+      "defects": [
+        "openBank",
+        "closeBank"
+      ]
+    },
+    {
+      "id": "c-api-missing",
+      "note": "A C API with one invented entry point.",
+      "files": {
+        "src/api.c": "int dg_open(const char* path) { return path != 0; }\nvoid dg_close(int h) { (void)h; }\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`dg_open()`, `dg_flush()` and `dg_close()` form the API.\n"
+      },
+      "defects": [
+        "dg_flush"
+      ]
+    },
+    {
+      "id": "ctl-all-present",
+      "note": "Every documented name exists.",
+      "files": {
+        "src/Compressor.h": "#pragma once\nnamespace dsp {\nclass Compressor {\npublic:\n  void prepare(double sampleRate, int blockSize);\n  float processSample(float x);\n  void setThreshold(float db);\nprivate:\n  float threshold_ = -18.0f;\n};\nconstexpr int kMaxChannels = 8;\n}\n",
+        "src/Compressor.cpp": "#include \"Compressor.h\"\nnamespace dsp {\nvoid Compressor::prepare(double sampleRate, int blockSize) { (void)sampleRate; (void)blockSize; }\nfloat Compressor::processSample(float x) { return x > threshold_ ? threshold_ : x; }\nvoid Compressor::setThreshold(float db) { threshold_ = db; }\n}\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`Compressor::prepare()`, `processSample()`, `setThreshold()` and `kMaxChannels`.\n"
+      },
+      "defects": []
+    },
+    {
+      "id": "ctl-library-call",
+      "note": "A library function the code calls.",
+      "files": {
+        "src/io.cpp": "#include <cstdio>\nvoid dump() { std::fflush(stdout); snprintf(nullptr, 0, \"x\"); }\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`snprintf()` formats the label.\n"
+      },
+      "defects": []
+    },
+    {
+      "id": "ctl-external-namespace",
+      "note": "A qualified name in a namespace the project does not declare.",
+      "files": {
+        "src/GainParams.cpp": "struct Param { const char* id; float min; float max; float def; };\nstatic const Param kGain = { \"gain_db\", -24.0f, 24.0f, 0.0f };\nfloat applyGain(float sample, float linear) { return sample * linear; }\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`juce::AudioProcessor::getStateInformation()` saves the state.\n"
+      },
+      "defects": []
+    },
+    {
+      "id": "ctl-python-tool",
+      "note": "A function in a Python build script.",
+      "files": {
+        "src/GainParams.cpp": "struct Param { const char* id; float min; float max; float def; };\nstatic const Param kGain = { \"gain_db\", -24.0f, 24.0f, 0.0f };\nfloat applyGain(float sample, float linear) { return sample * linear; }\n",
+        "tools/render.py": "def renderPresetBank():\n    return []\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`renderPresetBank()` builds the factory presets.\n"
+      },
+      "defects": []
+    },
+    {
+      "id": "ctl-js-ui",
+      "note": "A function in the web UI.",
+      "files": {
+        "src/GainParams.cpp": "struct Param { const char* id; float min; float max; float def; };\nstatic const Param kGain = { \"gain_db\", -24.0f, 24.0f, 0.0f };\nfloat applyGain(float sample, float linear) { return sample * linear; }\n",
+        "ui/app.js": "export function mountKnobPanel() {}\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`mountKnobPanel()` draws the web view.\n"
+      },
+      "defects": []
+    },
+    {
+      "id": "ctl-macro",
+      "note": "A macro the C code defines.",
+      "files": {
+        "src/ring.c": "#include <stddef.h>\ntypedef struct { float *data; size_t head; size_t size; } ring_t;\nvoid ring_init(ring_t *r, float *buf, size_t n) { r->data = buf; r->size = n; r->head = 0; }\nfloat ringReadLatest(const ring_t *r) { return r->data[r->head]; }\nenum { kRingDefault = 512 };\n#define RING_SIZE_BYTES(r) ((r)->size * sizeof(float))\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`RING_SIZE_BYTES()` gives the byte size.\n"
+      },
+      "defects": []
+    },
+    {
+      "id": "ctl-plain-words",
+      "note": "Plain words and keys are never symbols.",
+      "files": {
+        "src/GainParams.cpp": "struct Param { const char* id; float min; float max; float def; };\nstatic const Param kGain = { \"gain_db\", -24.0f, 24.0f, 0.0f };\nfloat applyGain(float sample, float linear) { return sample * linear; }\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`gain`, `MAX_GAIN_DB`, `output_trim` and `limiterState` are documented terms.\n"
+      },
+      "defects": []
+    },
+    {
+      "id": "ctl-agents-file",
+      "note": "A missing name in an agent instruction file, not a canonical document.",
+      "files": {
+        "src/GainParams.cpp": "struct Param { const char* id; float min; float max; float def; };\nstatic const Param kGain = { \"gain_db\", -24.0f, 24.0f, 0.0f };\nfloat applyGain(float sample, float linear) { return sample * linear; }\n",
+        "AGENTS.md": "# Agents\n\n`applyLimiter()` is planned.\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`applyGain()` scales.\n"
+      },
+      "defects": []
+    },
+    {
+      "id": "ctl-mm-defines",
+      "note": "An Objective-C++ file defines the name: it counts as words.",
+      "files": {
+        "src/GainParams.cpp": "struct Param { const char* id; float min; float max; float def; };\nstatic const Param kGain = { \"gain_db\", -24.0f, 24.0f, 0.0f };\nfloat applyGain(float sample, float linear) { return sample * linear; }\n",
+        "src/Panel.mm": "@implementation Panel\n- (void)layoutMeters { }\n@end\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`layoutMeters()` places the meters.\n"
+      },
+      "defects": []
+    },
+    {
+      "id": "ctl-enum-member",
+      "note": "An enum class member, qualified.",
+      "files": {
+        "src/Midi.cpp": "enum class MidiKind { NoteOn, NoteOff };\nstruct MidiEvent { MidiKind kind; int note; };\nbool parseMidiEvent(const unsigned char* bytes, MidiEvent& out) { out.note = bytes[1]; return true; }\nstatic const int kMidiChannels = 16;\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`MidiKind::NoteOn` starts a note; `parseMidiEvent()` reads it.\n"
+      },
+      "defects": []
+    },
+    {
+      "id": "ctl-test-helper",
+      "note": "A helper a C++ test defines.",
+      "files": {
+        "src/GainParams.cpp": "struct Param { const char* id; float min; float max; float def; };\nstatic const Param kGain = { \"gain_db\", -24.0f, 24.0f, 0.0f };\nfloat applyGain(float sample, float linear) { return sample * linear; }\n",
+        "tests/gain_test.cpp": "static float makeSineBuffer(int n) { return n; }\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`makeSineBuffer()` builds the test signal.\n"
+      },
+      "defects": []
+    },
+    {
+      "id": "ctl-swift",
+      "note": "A Swift function: Swift is read as words.",
+      "files": {
+        "src/GainParams.cpp": "struct Param { const char* id; float min; float max; float def; };\nstatic const Param kGain = { \"gain_db\", -24.0f, 24.0f, 0.0f };\nfloat applyGain(float sample, float linear) { return sample * linear; }\n",
+        "mac/Menu.swift": "func showAboutPanel() {}\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`showAboutPanel()` opens the panel.\n"
+      },
+      "defects": []
+    },
+    {
+      "id": "hard-token-paste",
+      "note": "A token-pasting macro declares handleLimiter; the name exists only after preprocessing.",
+      "files": {
+        "src/handlers.cpp": "#define DECLARE_HANDLER(n) void handle##n() {}\nDECLARE_HANDLER(Limiter)\nDECLARE_HANDLER(Gate)\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`handleLimiter()` and `handleGate()` respond to the buttons.\n"
+      },
+      "defects": []
+    },
+    {
+      "id": "hard-sdk-not-called",
+      "note": "The doc names an OS function as background; the project never calls it.",
+      "files": {
+        "src/GainParams.cpp": "struct Param { const char* id; float min; float max; float def; };\nstatic const Param kGain = { \"gain_db\", -24.0f, 24.0f, 0.0f };\nfloat applyGain(float sample, float linear) { return sample * linear; }\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\nThe host calls `AudioComponentInstanceNew()` to create the unit.\n"
+      },
+      "defects": []
+    },
+    {
+      "id": "hard-cmake-function",
+      "note": "A CMake function from the JUCE build system.",
+      "files": {
+        "src/GainParams.cpp": "struct Param { const char* id; float min; float max; float def; };\nstatic const Param kGain = { \"gain_db\", -24.0f, 24.0f, 0.0f };\nfloat applyGain(float sample, float linear) { return sample * linear; }\n",
+        "CMakeLists.txt": "juce_add_plugin(Gain FORMATS AU VST3)\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`juce_add_plugin()` declares the formats.\n"
+      },
+      "defects": []
+    },
+    {
+      "id": "hard-generated",
+      "note": "BinaryData functions come from a build step, not from tracked code.",
+      "files": {
+        "src/GainParams.cpp": "struct Param { const char* id; float min; float max; float def; };\nstatic const Param kGain = { \"gain_db\", -24.0f, 24.0f, 0.0f };\nfloat applyGain(float sample, float linear) { return sample * linear; }\n",
+        "docs-canonical/ARCHITECTURE.md": "# Architecture\n\n`getNamedResourceOriginalFilename()` maps the embedded images.\n"
+      },
+      "defects": []
+    }
+  ],
+  "measured": {},
+  "errors": {}
+}
