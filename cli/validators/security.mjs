@@ -13,6 +13,7 @@
  * @implements docguard.analysis-disclosure#FR-003
  */
 
+import { fileKind } from '../shared-file-kind.mjs';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve, join, extname } from 'node:path';
 import { shouldIgnore, relPosix, isNonProductPath, walkFiles as sharedWalkFiles } from '../shared-ignore.mjs';
@@ -315,7 +316,9 @@ function keywordInsideString(content, index, matchStr) {
 }
 
 const DEMO_VALUE_WORDS = new Set(['demo', 'sample', 'test']);
-const DEMO_PATH_WORDS = new Set(['demo', 'demos', 'seed', 'seeds', 'fixture', 'fixtures', 'example', 'examples', 'sample', 'samples']);
+// Fixture, example and sample folders come from the shared file-kind classifier; these are the demo-data words it
+// does not cover (a `demo/` folder, a `seed` script).
+const DEMO_PATH_WORDS = new Set(['demo', 'demos', 'seed', 'seeds']);
 const words = text => String(text).replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w => w.toLowerCase());
 
 /**
@@ -326,9 +329,11 @@ export function isDemoValue(value) {
   return words(value).some(w => DEMO_VALUE_WORDS.has(w));
 }
 
-/** A path whose folders, or file-name words, say demo, seed, fixture, example or sample (`demo/seed.mjs`). */
+/** A path whose folders, or file-name words, say demo or seed, or that the file-kind classifier calls a fixture (`demo/seed.mjs`, `examples/app.js`). */
 export function isDemoPath(relPath) {
-  const parts = String(relPath).replace(/\\/g, '/').split('/');
+  const path = String(relPath).replace(/\\/g, '/');
+  if (fileKind(path, {}).kind === 'fixture') return true;
+  const parts = path.split('/');
   const base = parts.pop().replace(/\.[^.]+$/, '');
   return parts.some(p => DEMO_PATH_WORDS.has(p.toLowerCase())) || words(base).some(w => DEMO_PATH_WORDS.has(w));
 }

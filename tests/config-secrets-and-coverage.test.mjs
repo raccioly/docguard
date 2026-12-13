@@ -146,7 +146,8 @@ describe('issue 718: files DocGuard recognizes but does not analyze are disclose
     assert.deepEqual(byLang.dataweave, { language: 'dataweave', name: 'DataWeave', files: 1, missing: ['secrets', 'traceability'], example: 'mule/src/main/resources/dwl/to-order.dwl' });
     assert.ok(byLang['mule-flow'], 'Mule flow XML is named');
     assert.equal(byLang['mule-flow'].missing.includes('secrets'), false, 'Mule flow XML is scanned for secrets');
-    assert.equal(byLang.apex, undefined, 'Apex is fully read');
+    // Apex is read for secrets and requirement tags; its declarations are not (specs/117-field-report-740-741 FR-009).
+    assert.deepEqual(byLang.apex?.missing, ['declarations'], 'Apex is read for secrets and traceability');
     const [sec012] = data.findings.filter(f => f.code === 'SEC012');
     assert.ok(sec012, 'SEC012 fires');
     assert.equal(sec012.effectiveSeverity, 'info');

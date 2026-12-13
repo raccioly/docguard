@@ -34,6 +34,7 @@ export const CODE_EXTENSIONS = new Set([
   '.py', '.java', '.go', '.rs', '.rb', '.php',
   '.kt', '.kts', '.cs',
   // C, C++, Objective-C and Objective-C++ (getenv), and Swift (ProcessInfo) — docguard.field-report-740-741#FR-008.
+  // LANGUAGE EXEMPTION (tests/language-registry.test.mjs): the languages grepEnvUsage has a read pattern for.
   '.c', '.h', '.cc', '.cpp', '.cxx', '.hpp', '.hh', '.hxx', '.m', '.mm', '.swift',
 ]);
 
@@ -943,6 +944,7 @@ export function grepEnvUsage(projectDir, config = {}, options = {}) {
     { exts: ['.php'], re: new RegExp(`(?<![\\w$>:])env\\s*\\(\\s*['"]${NAME}['"]`, 'g') },
     { exts: ['.rs'], re: new RegExp(`\\benv::var(?:_os)?\\s*\\(\\s*"${NAME}"`, 'g') },
     // C, C++, Objective-C and Objective-C++: getenv, std::getenv, secure_getenv (docguard.field-report-740-741#FR-008).
+    // LANGUAGE EXEMPTION (tests/language-registry.test.mjs): the files this one read pattern applies to.
     { exts: ['.c', '.h', '.cc', '.cpp', '.cxx', '.hpp', '.hh', '.hxx', '.m', '.mm'], re: new RegExp(`(?<![\\w$])(?:std::)?(?:secure_)?getenv\\s*\\(\\s*"${NAME}"`, 'g') },
     // Swift: ProcessInfo.processInfo.environment["X"].
     { exts: ['.swift'], re: new RegExp(`\\bProcessInfo\\.processInfo\\.environment\\s*\\[\\s*"${NAME}"\\s*\\]`, 'g') },
