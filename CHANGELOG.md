@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Declarations from C and C++ (spec 118, `docguard.native-declarations`).** Issue 740, items 1 and 2. Works only when the opt-in tree-sitter tier is configured with the `c` or `cpp` grammar (`anchors.treeSitter.artifacts`); without it nothing changes.
+  - **REF003** (warn, `escalate`): a canonical document names a call (`applyLimiter()`), a C++ qualified name (`Type::name`) or a `k` constant (`kGain`) that no C or C++ file declares or uses and that no other code file mentions. Parse trees ignore comments, so a name left only in a comment does not count. A qualified name in a namespace the project does not declare (`std::`, `juce::`) is external and not checked. A C or C++ file that does not parse counts as plain words, and the check says how many. Measured on a labeled corpus of 35 findings: precision 0.914 (32 true, 3 false: external names the code never touches), Wilson 95% lower bound 0.776. REF003 is not in the gating benchmark and stays a warning.
+  - **`native-initializer`** evidence adapter: `.docguard-evidence.json` can point at a C or C++ constant's initializer, and a field of a braced initializer, so "default 3 dB" is contradicted by `{ "gain_db", -24.0f, 24.0f, 0.0f }`. Combines with `equals`. Without the tier, the declaration is inconclusive, never verified.
+  - Guard's `unanalyzed` list drops C and C++ from `declarations` when the tier reads them, and otherwise names the setting that turns the reader on (`enable`).
+
+Exit codes: unchanged without the tier. With the tier on, REF003 is a warning, so a project with no other warning exits 2 where it exited 0.
+
 ### Fixed
 
 - **Field report fixes, issues 740 and 741 (spec 117, `docguard.field-report-740-741`).**

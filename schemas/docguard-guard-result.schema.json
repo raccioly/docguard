@@ -166,6 +166,10 @@
           },
           "example": {
             "type": "string"
+          },
+          "enable": {
+            "type": "string",
+            "description": "For C and C++ under `declarations`: the setting that turns the reader on (specs/118-native-declarations FR-006)."
           }
         }
       }

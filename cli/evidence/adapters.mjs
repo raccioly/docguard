@@ -10,6 +10,7 @@ import { lstatSync, readdirSync, realpathSync } from 'node:fs';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { buildIgnoreFilter, compileGlob, DEFAULT_IGNORE_DIRS, relPosix } from '../shared-ignore.mjs';
 import { countPythonLiteralEntries } from './python-literal.mjs';
+import { nativeBatch, nativeLanguageFor, prepareNativeReader } from '../scanners/native-names.mjs';
 
 const MAX_COLLECTION_FILES = 20_000;
 const MAX_REPORT_FINDINGS = 10_000;
@@ -176,6 +177,29 @@ function bufReport(source, read) {
   return answer('ok', 'buf-report', 'Saved Buf report evaluated.', { ...report, value: lines.length });
 }
 
+/**
+ * A C or C++ constant's initializer, through the opt-in tree-sitter tier. Never a pass without the reader: with the
+ * tier off, a pinned artifact mismatched, or no grammar for the file, the declaration is inconclusive with the reason.
+ * @implements docguard.native-declarations#FR-004
+ */
+function nativeInitializer(projectDir, source, read, config) {
+  const snapshot = read(source.path);
+  if (snapshot.content === null) return answer('inconclusive', `source-${snapshot.evidence.reason}`, `Cannot safely read C or C++ source ${source.path}.`);
+  const extra = { sourceEvidence: snapshot.evidence, inputHashes: [] };
+  const prepared = prepareNativeReader(projectDir, config);
+  if (!prepared.ok) {
+    return answer('inconclusive', prepared.configured ? 'native-reader-unavailable' : 'native-reader-not-configured', `The C and C++ reader is not available: ${prepared.reason}.`, extra);
+  }
+  const lang = nativeLanguageFor(source.path, prepared.nativeLanguages);
+  if (!lang) return answer('inconclusive', 'native-grammar-missing', `No configured grammar reads ${source.path}.`, extra);
+  const batch = nativeBatch(prepared, [{ key: 'source', lang, content: snapshot.content, mode: 'initializer', symbol: source.symbol, field: source.field ?? null }]);
+  if (!batch.ok) return answer('inconclusive', 'native-reader-failed', `The C and C++ reader failed: ${batch.reason}.`, extra);
+  const out = batch.files?.source || {};
+  if (out.error) return answer('inconclusive', 'source-parse-error', `${source.path} did not parse: ${out.error}.`, extra);
+  if (out.reason) return answer('inconclusive', out.reason, `The initializer of ${source.symbol} in ${source.path} could not be read (${out.reason}).`, extra);
+  return answer('ok', 'native-initializer-read', `Initializer of ${source.symbol} read.`, { ...extra, value: out.value });
+}
+
 export function readEvidenceSource(projectDir, declaration, read, config = {}) {
   const source = declaration.source;
   if (source.adapter === 'json-pointer') {
@@ -208,6 +232,7 @@ export function readEvidenceSource(projectDir, declaration, read, config = {}) {
     }
     return answer(parsed.status, parsed.reasonCode, parsed.message, extra);
   }
+  if (source.adapter === 'native-initializer') return nativeInitializer(projectDir, source, read, config);
   if (source.adapter === 'oasdiff') return oasdiffReport(source, read);
   if (source.adapter === 'buf') return bufReport(source, read);
   return answer('unsupported', 'unsupported-adapter', `Adapter ${source.adapter} is unsupported.`);

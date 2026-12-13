@@ -1201,6 +1201,12 @@ export const CODES = {
     help: 'A code-element reference in the doc matched source when the doc was last updated, but matches ZERO source instances at HEAD (two-revision check, arXiv 2212.01479). Excludes the two documented false-positive modes (removed-but-config-relevant flags, and symbols whose literal string was deleted while logic remains). Verify and update the reference.',
     suppress: '<!-- docguard:ignore REF001 — still relevant, e.g. user-facing flag -->',
   },
+  REF003: {
+    validator: 'reference-existence',
+    title: 'Doc names a C or C++ symbol that does not exist',
+    help: 'A canonical document names a symbol, as a call (`applyLimiter()`), a C++ qualified name (`Type::name`) or a `k` constant, that no C or C++ file declares or uses, and that no other code file mentions. It runs only when the opt-in tree-sitter tier (anchors.treeSitter.artifacts) reads C or C++; parse trees ignore comments, so a name left only in a comment does not count. An external name the code never touches (an SDK function, a build-system function) can be reported: correct the name, write the code, or suppress. specs/118-native-declarations.',
+    suppress: '<!-- docguard:ignore REF003 — external name, e.g. an SDK function -->',
+  },
   REF002: {
     validator: 'reference-existence',
     title: 'Code cites an ADR that has no document',
@@ -1412,7 +1418,7 @@ function normalizeLocation(loc) {
  * observation gap (docguard.verdict-contract#FR-006) and counts them instead.
  */
 export const ABSENCE_CLAIM_CODES = Object.freeze(new Set([
-  'PSR001', 'PSR002', 'REF001', 'TRC002', 'TRC003', 'TRC004', 'TRC005', 'AID001', 'AID003', 'DEC002', 'MEM001', 'MEM002', 'SPK008', 'SPK010', 'SPR008', 'XRF001', 'XRF002',
+  'PSR001', 'PSR002', 'REF001', 'REF003', 'TRC002', 'TRC003', 'TRC004', 'TRC005', 'AID001', 'AID003', 'DEC002', 'MEM001', 'MEM002', 'SPK008', 'SPK010', 'SPR008', 'XRF001', 'XRF002',
   // The final fault-injection run (spec 081 SC-005): with ls-files failing, 25 ANC003
   // and one SPR001 appeared on DocGuard's own repository. Each claims something is
   // missing from a file list git could not give; SPR006 and SPR009 read the same list.

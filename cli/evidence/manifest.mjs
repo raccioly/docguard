@@ -19,6 +19,7 @@ const ID_RE = /^[a-z0-9][a-z0-9._-]{2,127}$/;
 const HASH_RE = /^sha256:[0-9a-f]{64}$/;
 const VALUE_PREDICATES = new Set(['equals', 'set-equals', 'count-equals']);
 const REPORT_ADAPTERS = new Set(['oasdiff', 'buf']);
+const NATIVE_SOURCE_RE = /\.(?:c|h|cc|cpp|cxx|hpp|hh|hxx)$/;
 
 function issue(message, declarationId = null) {
   return { code: 'invalid-manifest', message, declarationId };
@@ -102,6 +103,20 @@ function validateSource(source, errors, id) {
     if (typeof source.allowEmpty !== 'boolean') errors.push(issue(`${id}.source.allowEmpty must be boolean.`, id));
     return;
   }
+  // docguard.native-declarations#FR-004
+  if (source.adapter === 'native-initializer') {
+    exactKeys(source, ['adapter', 'path', 'symbol', 'field'], `${id}.source`, errors, id);
+    if (!isSafeEvidencePath(source.path) || !NATIVE_SOURCE_RE.test(source.path)) {
+      errors.push(issue(`${id}.source.path must be a safe repository-relative C or C++ path (.c, .h, .cc, .cpp, .cxx, .hpp, .hh, .hxx).`, id));
+    }
+    if (!PYTHON_SYMBOL_RE.test(source.symbol || '')) {
+      errors.push(issue(`${id}.source.symbol must be an ASCII identifier containing at most 128 characters.`, id));
+    }
+    if (source.field !== undefined && (!Number.isInteger(source.field) || source.field < 0 || source.field > 1023)) {
+      errors.push(issue(`${id}.source.field must be an integer from 0-1023.`, id));
+    }
+    return;
+  }
   if (REPORT_ADAPTERS.has(source.adapter)) {
     exactKeys(source, ['adapter', 'adapterVersion', 'path', 'producerVersion', 'command', 'inputs'], `${id}.source`, errors, id);
     if (!Number.isInteger(source.adapterVersion) || source.adapterVersion < 1 || source.adapterVersion > 100) {
@@ -157,6 +172,9 @@ function validatePredicate(predicate, source, statement, errors, id) {
   }
   if (source?.adapter === 'python-literal-count' && predicate.kind !== 'count-equals') {
     errors.push(issue(`${id} must combine python-literal-count with count-equals.`, id));
+  }
+  if (source?.adapter === 'native-initializer' && predicate.kind !== 'equals') {
+    errors.push(issue(`${id} must combine native-initializer with equals.`, id));
   }
   if (REPORT_ADAPTERS.has(source?.adapter) && predicate.kind !== 'no-findings') {
     errors.push(issue(`${id} must combine ${source.adapter} with no-findings.`, id));
