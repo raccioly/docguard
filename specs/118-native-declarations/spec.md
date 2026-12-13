@@ -75,6 +75,6 @@ The requirement numbers skip FR-005: it was the plug-in parameters requirement i
 
 ## Verification Notes
 
-- **SC-001**: pending.
-- **SC-002**: pending.
-- **SC-003**: pending.
+- **SC-001**: `tests/native-declarations.test.mjs` (12 tests, all failing on a3528a8 before the change): the reporter's document gives one REF003, `applyLimiter`; the controls give none; the `native-initializer` declarations verify `gain_db`, -24 and 0, and contradict -12 dB and 3 dB; with the tier off they are inconclusive (`native-reader-not-configured`).
+- **SC-002**: `ts-decls.mjs` is unchanged, and the child's anchor path is unchanged (the new modes answer before it). The tree-sitter, oracle and volatile-anchor tests pass with the vetted artifacts installed, with no test skipped.
+- **SC-003**: A hermetic A/B against main a3528a8 on DocGuard and 34 local projects, each archived copy committed into a fresh git repository: with the tier off and with the tier injected into every project's config, 0 of 35 projects changed exit code, outcome, findings or validator verdicts. No local project tracks C or C++ files, and DocGuard's own are fixtures, so REF003 had nothing to read there; its behavior on C and C++ is measured by the labeled corpus (FR-007): 44 cases, 35 findings, 32 true and 3 false, precision 0.914, Wilson 95% lower bound 0.776.

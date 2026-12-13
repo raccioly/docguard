@@ -15424,7 +15424,7 @@
         "artifacts": [
           {
             "path": "specs/118-native-declarations/spec.md",
-            "digest": "sha256:7473ee194e58fd52dca4a0d4af9b51a41698dc9ee061d5c1a576ea4d8cbed77a"
+            "digest": "sha256:28cc6afe64580073d2b39182b800779601d6563f706f931f8457135675f5e46b"
           },
           {
             "path": "specs/118-native-declarations/plan.md",

@@ -15,7 +15,6 @@
 import { makeTempDir } from './helpers/temp-dir.mjs';
 import { describe, it, after } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
@@ -24,6 +23,7 @@ import { computeUnanalyzed } from '../cli/commands/guard.mjs';
 import { evaluateEvidence } from '../cli/evidence/evaluate.mjs';
 import { EVIDENCE_SCHEMA_URL, validateEvidenceManifest } from '../cli/evidence/manifest.mjs';
 import { treeSitterManifest } from '../cli/scanners/ts-anchors.mjs';
+import { fixtureGit } from './helpers/git.mjs';
 
 const ORACLE = resolve('tools/anchor-oracle/node_modules');
 const REAL = existsSync(join(ORACLE, 'web-tree-sitter/web-tree-sitter.js'));
@@ -40,7 +40,7 @@ const TIER = Object.freeze({
 
 const dirs = [];
 after(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
-const git = (dir, ...args) => spawnSync('git', ['-c', 'user.email=t@example.com', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, encoding: 'utf8' });
+const git = (dir, ...args) => fixtureGit(dir, ['-c', 'user.email=t@example.com', '-c', 'user.name=t', ...args]);
 
 /** A committed project. A file whose content is null is skipped. */
 export function project(files) {
