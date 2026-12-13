@@ -136,7 +136,7 @@
     },
     "unanalyzed": {
       "type": "array",
-      "description": "Files in a language DocGuard recognizes that some check does not read (specs/108-analysis-disclosure FR-002). Visibility only: never changes a finding or the exit code. The compact form keeps language and files.",
+      "description": "Files in a language DocGuard recognizes that some check does not read (specs/108-analysis-disclosure FR-002); `declarations`: DocGuard reads no declarations from the language, so documented symbols and values in it are not verified (specs/117-field-report-740-741). Visibility only: never changes a finding or the exit code. The compact form keeps language and files.",
       "items": {
         "type": "object",
         "required": [
@@ -159,7 +159,8 @@
             "items": {
               "enum": [
                 "secrets",
-                "traceability"
+                "traceability",
+                "declarations"
               ]
             }
           },

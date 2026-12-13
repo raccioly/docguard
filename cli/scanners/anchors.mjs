@@ -45,7 +45,7 @@ import { loadTestguardEvidence, structuredHint, testStatus } from './testguard-e
 import { collectRequirementIds } from './requirement-docs.mjs';
 import { readRetirementManifest } from './retirement-manifest.mjs';
 import { buildImportGraph, reverseImportAncestors, reverseImportIndex } from './import-graph.mjs';
-import { LEXER_BY_EXTENSION, SCRIPT_EXTENSIONS } from '../shared-languages.mjs';
+import { LEXER_BY_EXTENSION, SCRIPT_EXTENSIONS, languageFor } from '../shared-languages.mjs';
 
 export { ANCHOR_LOCK_PATH };
 export const ANCHOR_ALGO = 1;
@@ -160,6 +160,16 @@ function candidateFiles(projectDir, config) {
     .sort();
 }
 
+/**
+ * Tracked code files (per the language registry) that the anchor scanner has no lexer for.
+ * @implements docguard.field-report-740-741#FR-007
+ */
+function unreadCodeFiles(projectDir, config) {
+  const ignored = buildIgnoreFilter(config.ignore || []);
+  const files = listTrackedFiles(projectDir) || [];
+  return files.filter(rel => !SOURCE_EXT.test(rel) && languageFor(rel)?.kind === 'code' && !isTestSource(rel) && !INSTALLED_EXTENSION.test(rel) && !ignored(rel)).sort();
+}
+
 function readSource(projectDir, rel) {
   const abs = resolve(projectDir, rel);
   try {
@@ -256,6 +266,17 @@ export function computeLinks(projectDir, config = {}, options = {}) {
     if (!hint.test(content)) continue;
     sources.push({ rel, content, sha: contentSha(bytes) });
   }
+  // docguard.field-report-740-741#FR-007: a tagged file in a code language no lexer here reads is said, never
+  // dropped. Grouped by language, so one finding names the language and its files.
+  const unread = new Map();
+  if (!atRevision) {
+    for (const rel of unreadCodeFiles(projectDir, config)) {
+      const bytes = readSource(projectDir, rel);
+      if (!bytes || !hint.test(bytes.toString('utf8'))) continue;
+      const language = languageFor(rel)?.name || 'an unknown language';
+      unread.set(language, [...(unread.get(language) || []), rel]);
+    }
+  }
 
   // 2. Cache hits answer directly; Python misses go through ONE interpreter run.
   const resolved = new Map();
@@ -292,6 +313,10 @@ export function computeLinks(projectDir, config = {}, options = {}) {
   // 3. Links, requirement resolution, statement identities, problems.
   const links = [];
   const problems = [];
+  for (const [language, files] of unread) {
+    problems.push({ code: 'ANC012', file: files[0], line: null, tier: 'not-applicable', confidence: 'high',
+      message: `${files.length} ${language} file${files.length === 1 ? '' : 's'} carr${files.length === 1 ? 'ies' : 'y'} requirement tags that docguard anchors does not read (${files.slice(0, 3).join(', ')}${files.length > 3 ? ', …' : ''}): no lexer for ${language}, so these links are not checked` });
+  }
   const files = [];
   const seen = new Set();
   const targets = new Map();

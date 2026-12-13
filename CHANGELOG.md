@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Field report fixes, issues 740 and 741 (spec 117, `docguard.field-report-740-741`).**
+  - **PSR002** no longer reports paths that exist. A backup copy keeps its suffix (`x.py.bak` was read as `x.py`). "A/B" shorthand such as `DESIGN.md/dry_run.py` is not read as one path. A sub-folder path such as `Resources/bridge.py` resolves when a tracked file ends with it. A path that matches nothing is still reported.
+  - **SEC001 to SEC004**: a value that says demo, sample or test, in a file or folder named demo, seed, fixture, example or sample (`'demo-studio'` in `demo/seed.mjs`), is a low-confidence warning with `context: demo`, not a failure. Either signal alone still fails, so a real credential in a seed script, or a demo password in product code, is still an error.
+  - **MET003** and the other count checks treat a section under a dated heading (`## Handoff (2026-12-01)`), or a Handoff, History or Session log heading, and its subsections, as history. The next heading at the same level is checked again.
+  - **Objective-C and Objective-C++**: `@implements` and `@req` tags in `.m` and `.mm` files are read (C and C++ lexers). A tag in a code language the anchor scanner cannot read is new **ANC012** (warn), never skipped silently. The symbol-existence search now covers every code extension in the language registry (it missed `.hpp`, `.hh`, `.cc`, `.cxx`, `.m` and `.mm`). The env scan reads `getenv` in C, C++, Objective-C and Objective-C++, and `ProcessInfo.processInfo.environment` in Swift.
+  - **Guard names what it did not verify.** `unanalyzed` gains the capability `declarations` for every code language DocGuard reads no declarations from, such as C, C++, Objective-C++ and Swift. The text output says that documented symbols and values in them are not verified.
+
+Exit codes: a project whose only failure was a demo value in a demo place no longer exits 1. No other change.
+
 ### Changed
 
 - **A possible secret in product code fails by default (spec 116, `docguard.product-secrets-fail`).** Under the default strict enforcement, SEC001 to SEC006 in product code is now an error even when `security` is not turned on (`enforcement.source: strict-product-secret`). Before, it was a warning unless the project turned `security` on. A secret in a test path stays a warning, a project that turned `security` on keeps its intrinsic errors, and `findingSeverity` still sets one code's level exactly. The explicit opt-out is `"enforcement": { "mode": "strict", "productSecrets": "warn" }`; every run then reports the count (`strict.demotedProductSecrets`) and how to make them fail again. Four false-positive shapes found by the A/B are fixed first: SEC005 and SEC006 now carry `context` (a test file no longer counts as product), `name-test.js` and `name_test.mjs` are test files, a provider key whose body is one repeated character is a placeholder, and a password keyword inside a string literal (message text) is a low-confidence warning.

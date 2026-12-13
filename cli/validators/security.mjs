@@ -314,6 +314,25 @@ function keywordInsideString(content, index, matchStr) {
   return count % 2 === 1;
 }
 
+const DEMO_VALUE_WORDS = new Set(['demo', 'sample', 'test']);
+const DEMO_PATH_WORDS = new Set(['demo', 'demos', 'seed', 'seeds', 'fixture', 'fixtures', 'example', 'examples', 'sample', 'samples']);
+const words = text => String(text).replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w => w.toLowerCase());
+
+/**
+ * A value whose own text says demo, sample or test, as a whole word (`demo-studio`, `sampleUser1`).
+ * @implements docguard.field-report-740-741#FR-004
+ */
+export function isDemoValue(value) {
+  return words(value).some(w => DEMO_VALUE_WORDS.has(w));
+}
+
+/** A path whose folders, or file-name words, say demo, seed, fixture, example or sample (`demo/seed.mjs`). */
+export function isDemoPath(relPath) {
+  const parts = String(relPath).replace(/\\/g, '/').split('/');
+  const base = parts.pop().replace(/\.[^.]+$/, '');
+  return parts.some(p => DEMO_PATH_WORDS.has(p.toLowerCase())) || words(base).some(w => DEMO_PATH_WORDS.has(w));
+}
+
 /** Pull the first quoted literal out of a matched secret expression. */
 function quotedValue(matchStr) {
   const m = matchStr.match(/['"]([^'"]*)['"]/);
@@ -688,6 +707,21 @@ export function validateSecurity(projectDir, config) {
             suggestion: { kind: 'suppress', text: 'If this is message text and not a secret, suppress it inline.', pragma: `// docguard:ignore ${code} — message text, not a credential` },
             reportable: true,
             redactedContext: `${label} pattern fired on a keyword inside a string literal. Literal omitted.`,
+          }));
+          continue;
+        }
+        // docguard.field-report-740-741#FR-004: both the value and its place say demo (`'demo-studio'` in
+        // `demo/seed.mjs`): a review signal, not a failure. Either alone stays an error, so a real credential in a
+        // seed script, or a "demo" password in product code, still fails.
+        if (CONTEXT_CODES.has(code) && isDemoValue(value) && isDemoPath(relPath)) {
+          findings.push(mkFinding({
+            context: 'demo',
+            code, validator: 'security', severity: 'warn', confidence: 'low',
+            message: `${location}: possible ${label}, but both the value and the file say demo or sample data; confirm it is not a real credential`,
+            location,
+            suggestion: { kind: 'suppress', text: 'If this is demo or sample data, suppress it inline with the reason; if the account exists anywhere real, move the value to configuration.', pragma: `// docguard:ignore ${code} — demo data, not a credential` },
+            reportable: true,
+            redactedContext: `${label} pattern fired on a demo-named value in a demo, seed, fixture, example or sample path. Literal omitted.`,
           }));
           continue;
         }
