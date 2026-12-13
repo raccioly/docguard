@@ -9431,7 +9431,7 @@
         "artifacts": [
           {
             "path": "specs/117-field-report-740-741/spec.md",
-            "digest": "sha256:745fe98e154ef51c53d422fa9edac39dbb48305ec9f357ee79ceba570d405bf0"
+            "digest": "sha256:e5ae49603d8f7c897b6cc97a715e3007495a2b76d032e2910c048ce90f61071e"
           },
           {
             "path": "specs/117-field-report-740-741/plan.md",

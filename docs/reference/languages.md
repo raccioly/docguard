@@ -120,16 +120,25 @@ for secrets only. Both are defined once in `cli/shared-languages.mjs`.
 
 DocGuard recognizes every other language in `LANGUAGE_NAMES`
 (`cli/shared-source.mjs`) by extension, so that a coverage gap can name it.
-DocGuard extracts nothing from these languages:
+DocGuard reads no declarations from these languages:
 
 Swift (`.swift`), Scala (`.scala`), Elixir (`.ex .exs`), Dart (`.dart`),
-C (`.c .h`), C++ (`.cc .cpp .cxx .hpp`), Objective-C (`.m .mm`), Lua (`.lua`),
+C (`.c .h`), C++ (`.cc .cpp .cxx .hpp .hh .hxx`), Objective-C (`.m`),
+Objective-C++ (`.mm`), Lua (`.lua`),
 Clojure (`.clj`), Haskell (`.hs`), Erlang (`.erl`), OCaml (`.ml`), F# (`.fs`),
 Visual Basic (`.vb`), Groovy (`.groovy`), Perl (`.pl`), Crystal (`.cr`),
 Nim (`.nim`), Zig (`.zig`), Julia (`.jl`).
 
-When the source roots of the env scan contain files in one of these languages,
-the Environment validator reports `partial` and names them. It does not pass
+Requirement tags (`@req`, `@implements`) in C, C++, Objective-C and
+Objective-C++ are read, with the C and C++ lexers, and the env scan reads
+C-family and Swift env reads (see below). A tag in a code language the anchor
+scanner cannot read is reported as `ANC012`. Guard lists every language here
+under `unanalyzed` with the capability `declarations`, because documented
+symbols and values in them are not verified (spec 117).
+
+When the source roots of the env scan contain files in one of these languages
+that has no env pattern below, the Environment validator reports `partial` and
+names them. It does not pass
 silently. The symbol map and the module graph also name the languages that the
 import graph does not read, with file counts.
 
@@ -292,6 +301,8 @@ form only in files of its own language.
 | Rust | `env::var("X")`, `env::var_os("X")` |
 | PHP | `getenv("X")`, `$_ENV["X"]`, Laravel's `env("X")` |
 | C# | `Environment.GetEnvironmentVariable("X")` |
+| C, C++, Objective-C, Objective-C++ | `getenv("X")`, `std::getenv("X")`, `secure_getenv("X")` |
+| Swift | `ProcessInfo.processInfo.environment["X"]` |
 
 DocGuard does not read env reads inside templated YAML, such as a Rails
 `database.yml` with ERB.

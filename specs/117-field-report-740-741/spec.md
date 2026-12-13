@@ -49,7 +49,7 @@
 - **FR-001**: A path pointer keeps its whole token. A file with a backup suffix (`.bak`, `.orig`, `.old`, `.tmp`, `.swp`, `.rej`, `.backup`, or `~`) after a known extension is a pointer with that suffix. A token whose last extension is unknown is not a pointer, and is never cut back to a shorter one.
 - **FR-002**: An unresolved pointer with a segment before the last that has a known file extension (`DESIGN.md/dry_run.py`) is "A/B" shorthand, not a path: it is not reported.
 - **FR-003**: An unresolved pointer that a tracked file's path ends with, at a segment boundary (`Resources/bridge.py` and `plugin/App/Resources/bridge.py`), resolves. A pointer that matches nothing is still PSR002.
-- **FR-004**: SEC001 to SEC004 in product code is a warning (low confidence, `context: demo`) only when both the value and the place say demo. The value has a whole segment `demo`, `sample` or `test`. The path has a segment, or a file-name word, `demo`, `seed`, `fixture`, `example` or `sample`. Either signal alone keeps the error, so a real credential in a seed script, or a "demo" password in product code, still fails.
+- **FR-004**: SEC001 to SEC004 in product code is a warning (low confidence, `context: demo`) only when both the value and the place say demo. The value has a whole segment `demo`, `sample` or `test`. The path has a segment, or a file-name word, `demo` or `seed`, or the shared file-kind classifier calls it a fixture (a folder such as `fixtures`, `examples` or `samples`). Either signal alone keeps the error, so a real credential in a seed script, or a "demo" password in product code, still fails.
 - **FR-005**: A metric occurrence under a heading that carries a date (`YYYY-MM-DD`) or names a record (`Handoff`, `History`, `Changelog`, `Release notes`, `Session log`) is history, and so is one under a deeper heading inside such a section. The next heading at the same or a higher level ends the section.
 - **FR-006**: Objective-C (`.m`) reads with the C lexer and Objective-C++ (`.mm`) with the C++ lexer; the registry lists Objective-C++ as its own language.
 - **FR-007**: The anchor scanner reports a tracked code file that carries an `@implements` or `@req` tag in a language it cannot read: ANC012 (warn, `act`), naming the language and the file count, so a skipped file type is never silent.
@@ -65,6 +65,6 @@
 
 ## Verification Notes
 
-- **SC-001**: recorded on the final commit.
-- **SC-002**: recorded on the final commit.
-- **SC-003**: recorded after the A/B.
+- **SC-001**: `tests/field-report-740-741.test.mjs` has one test per user story (7 tests). All 7 failed on main 804fcd8 and pass on this branch.
+- **SC-002**: The full suite (6,106 tests) passes, apart from one timing-sensitive benchmark test that passes on its own. DocGuard's own guard exits 2, as on main, and adds no finding; the stale README test count it reported on main is fixed.
+- **SC-003**: A hermetic A/B against main 804fcd8 on DocGuard and 34 local projects: no exit code or outcome changed and no finding was added. Six MET003 findings were removed in two projects; each count sits under a dated heading (`## Validation — 2026-08-27`, `## Implementation preflight update (2026-10-29)`, a dated document title). One project's only count is now history, so Metrics-Consistency is not applicable there. In one Swift project, Environment changed from `partial` to `checked`, because Swift env reads are now read, with the same warning count.
