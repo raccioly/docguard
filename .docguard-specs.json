@@ -15303,6 +15303,68 @@
       }
     },
     {
+      "specId": "docguard.native-declarations",
+      "path": "specs/118-native-declarations/spec.md",
+      "reviewed": {
+        "lifecycle": {
+          "approval": "draft",
+          "delivery": "planned",
+          "context": "current",
+          "retirementReason": null,
+          "storage": "working_tree",
+          "persistenceModel": null
+        },
+        "relations": {
+          "extends": [],
+          "duplicates": [],
+          "conflictsWith": [],
+          "supersedes": [],
+          "supersededBy": []
+        },
+        "scope": {
+          "canonicalDocs": []
+        },
+        "reconciliation": {
+          "lastReviewedRevision": null,
+          "outcomes": []
+        }
+      },
+      "intent": {
+        "requirements": [
+          "docguard.native-declarations#FR-001",
+          "docguard.native-declarations#FR-002",
+          "docguard.native-declarations#FR-003",
+          "docguard.native-declarations#FR-004",
+          "docguard.native-declarations#FR-005",
+          "docguard.native-declarations#SC-001",
+          "docguard.native-declarations#SC-002",
+          "docguard.native-declarations#SC-003"
+        ]
+      },
+      "observed": {
+        "artifacts": [
+          {
+            "path": "specs/118-native-declarations/spec.md",
+            "digest": "sha256:b1fbc92e8217cdf9f9f933ec8026d1eeb4e107f09bc0972ddaae4c5519b6499e"
+          },
+          {
+            "path": "specs/118-native-declarations/plan.md",
+            "digest": "sha256:3b796ce343a0018fd3506b9b8d163252ae1c189920ef1dbda919fba50511ba76"
+          },
+          {
+            "path": "specs/118-native-declarations/tasks.md",
+            "digest": "sha256:187180b1facaa085cc791057f24e8de58e8ef4283f9e8f34dfba69f4bd4823a2"
+          }
+        ],
+        "taskCompletion": {
+          "checked": 0,
+          "total": 6
+        },
+        "implementationEvidence": [],
+        "testEvidence": []
+      }
+    },
+    {
       "specId": "docguard.non-regression-budgets",
       "path": "specs/031-non-regression-budgets/spec.md",
       "reviewed": {
