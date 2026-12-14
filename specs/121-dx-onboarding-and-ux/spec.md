@@ -37,3 +37,9 @@ Running `docguard upgrade --consolidate-state --write` moves committed state fil
 - **SC-002**: Default `docguard score` output omits the FDA Data Integrity Framework table while `--alcoa` and JSON/MCP outputs keep full fidelity.
 - **SC-003**: `docguard upgrade --consolidate-state --write` moves legacy root state dotfiles into `.docguard/` without breaking `guard`, `specs`, `anchors`, or `ratchet`.
 - **SC-004**: Repository `AGENTS.md` < 8,000 bytes and full test suite + `npm run fuzz` + `docguard guard` (0 errors) pass.
+
+<!-- docguard:implementation-outcomes:start -->
+## Implementation Outcomes
+
+- `a2e934520b72c94139486120f19d3b03404477b0` — Verified against tests, parser fuzzing, benchmarks, and guard on PR #746 Evidence: `cli/shared-state-paths.mjs`, `docs-canonical/ARCHITECTURE.md`, `tests/dx-onboarding-and-ux.test.mjs`. Accepted deviations: none. Successor: none. Recorded by: agent (, g). Blobs: `cli/shared-state-paths.mjs`=`c773bd51ca55d835d5a28ac27e476be3702f7c70`, `docs-canonical/ARCHITECTURE.md`=`e4d2b3f07571e7205a62de475745c5eb473ed7f8`, `tests/dx-onboarding-and-ux.test.mjs`=`028ec4d7ee526f9670a20e67f9a12aa27c6a958f`.
+<!-- docguard:implementation-outcomes:end -->

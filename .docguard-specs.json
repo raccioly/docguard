@@ -2494,8 +2494,8 @@
       "path": "specs/122-benchmarks-and-mcp-retrieval/spec.md",
       "reviewed": {
         "lifecycle": {
-          "approval": "draft",
-          "delivery": "planned",
+          "approval": "approved",
+          "delivery": "verified",
           "context": "current",
           "retirementReason": null,
           "storage": "working_tree",
@@ -2509,7 +2509,9 @@
           "supersededBy": []
         },
         "scope": {
-          "canonicalDocs": [],
+          "canonicalDocs": [
+            "docs-canonical/ARCHITECTURE.md"
+          ],
           "assetPaths": [
             "benchmarks/fixtures/api-surface-control/",
             "benchmarks/fixtures/changelog-control/",
@@ -2524,8 +2526,25 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": null,
-          "outcomes": []
+          "lastReviewedRevision": "a2e934520b72c94139486120f19d3b03404477b0",
+          "outcomes": [
+            {
+              "revision": "a2e934520b72c94139486120f19d3b03404477b0",
+              "reason": "Verified against tests, parser fuzzing, benchmarks, and guard on PR #746",
+              "evidence": [
+                "cli/scanners/mcp-retrieval.mjs",
+                "docs-canonical/ARCHITECTURE.md",
+                "tests/benchmarks-and-mcp-retrieval.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "implementation-agent",
+                "model": "gemini"
+              }
+            }
+          ]
         }
       },
       "intent": {
@@ -2542,7 +2561,7 @@
         "artifacts": [
           {
             "path": "specs/122-benchmarks-and-mcp-retrieval/spec.md",
-            "digest": "sha256:ea1319a6e8d50b2678e19e7a106beee8f7d966a2ebc7a4946e65398943e06178"
+            "digest": "sha256:a8ac6e3ad8e34e41653723fecb6e26b48208b5fceddc158c13f1ec397f057675"
           },
           {
             "path": "specs/122-benchmarks-and-mcp-retrieval/plan.md",
@@ -8590,8 +8609,8 @@
       "path": "specs/121-dx-onboarding-and-ux/spec.md",
       "reviewed": {
         "lifecycle": {
-          "approval": "draft",
-          "delivery": "planned",
+          "approval": "approved",
+          "delivery": "verified",
           "context": "current",
           "retirementReason": null,
           "storage": "working_tree",
@@ -8605,11 +8624,30 @@
           "supersededBy": []
         },
         "scope": {
-          "canonicalDocs": []
+          "canonicalDocs": [
+            "docs-canonical/ARCHITECTURE.md"
+          ]
         },
         "reconciliation": {
-          "lastReviewedRevision": null,
-          "outcomes": []
+          "lastReviewedRevision": "a2e934520b72c94139486120f19d3b03404477b0",
+          "outcomes": [
+            {
+              "revision": "a2e934520b72c94139486120f19d3b03404477b0",
+              "reason": "Verified against tests, parser fuzzing, benchmarks, and guard on PR #746",
+              "evidence": [
+                "cli/shared-state-paths.mjs",
+                "docs-canonical/ARCHITECTURE.md",
+                "tests/dx-onboarding-and-ux.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "implementation-agent",
+                "model": "gemini"
+              }
+            }
+          ]
         }
       },
       "intent": {
@@ -8630,7 +8668,7 @@
         "artifacts": [
           {
             "path": "specs/121-dx-onboarding-and-ux/spec.md",
-            "digest": "sha256:5dfe679eb311e3b948abb436b93a5f027bf66f0176f04fda9b0a5734c01b969b"
+            "digest": "sha256:b893d3cbe3f23f51f3f6c6c521b69d54065866adbfc94afe4addc8dff56a32d6"
           },
           {
             "path": "specs/121-dx-onboarding-and-ux/plan.md",
@@ -9771,8 +9809,8 @@
       "path": "specs/120-fast-core-and-architecture/spec.md",
       "reviewed": {
         "lifecycle": {
-          "approval": "draft",
-          "delivery": "planned",
+          "approval": "approved",
+          "delivery": "verified",
           "context": "current",
           "retirementReason": null,
           "storage": "working_tree",
@@ -9786,11 +9824,36 @@
           "supersededBy": []
         },
         "scope": {
-          "canonicalDocs": []
+          "canonicalDocs": [
+            "docs-canonical/ARCHITECTURE.md"
+          ]
         },
         "reconciliation": {
-          "lastReviewedRevision": null,
-          "outcomes": []
+          "lastReviewedRevision": "a2e934520b72c94139486120f19d3b03404477b0",
+          "outcomes": [
+            {
+              "revision": "a2e934520b72c94139486120f19d3b03404477b0",
+              "reason": "Verified against tests, parser fuzzing, benchmarks, and guard on PR #746",
+              "evidence": [
+                "cli/docguard.mjs",
+                "cli/run-context.mjs",
+                "cli/scanners/lexer/core.mjs",
+                "cli/scanners/lexer/floor.mjs",
+                "cli/scanners/lexer/literals.mjs",
+                "cli/scanners/lexer/outline.mjs",
+                "cli/validator-registry.mjs",
+                "docs-canonical/ARCHITECTURE.md",
+                "tests/fast-core-and-architecture.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "implementation-agent",
+                "model": "gemini"
+              }
+            }
+          ]
         }
       },
       "intent": {
@@ -9812,7 +9875,7 @@
         "artifacts": [
           {
             "path": "specs/120-fast-core-and-architecture/spec.md",
-            "digest": "sha256:daea17954d65b3415a02773c72ec0594fda110c722ebee11eeb2b912af625372"
+            "digest": "sha256:fa8d0d2fa52e6742257221b8a16531be7a713b489bf46b657d4f28caf7bd609b"
           },
           {
             "path": "specs/120-fast-core-and-architecture/plan.md",
@@ -24353,8 +24416,8 @@
       "path": "specs/119-trust-and-safety-fixes/spec.md",
       "reviewed": {
         "lifecycle": {
-          "approval": "draft",
-          "delivery": "planned",
+          "approval": "approved",
+          "delivery": "verified",
           "context": "current",
           "retirementReason": null,
           "storage": "working_tree",
@@ -24368,11 +24431,33 @@
           "supersededBy": []
         },
         "scope": {
-          "canonicalDocs": []
+          "canonicalDocs": [
+            "docs-canonical/ARCHITECTURE.md"
+          ]
         },
         "reconciliation": {
-          "lastReviewedRevision": null,
-          "outcomes": []
+          "lastReviewedRevision": "a2e934520b72c94139486120f19d3b03404477b0",
+          "outcomes": [
+            {
+              "revision": "a2e934520b72c94139486120f19d3b03404477b0",
+              "reason": "Verified against tests, parser fuzzing, benchmarks, and guard on PR #746",
+              "evidence": [
+                "cli/writers/api-reference.mjs",
+                "cli/writers/file-transaction.mjs",
+                "cli/writers/mechanical.mjs",
+                "docguard_cli/wrapper.py",
+                "docs-canonical/ARCHITECTURE.md",
+                "tests/trust-and-safety-fixes.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "implementation-agent",
+                "model": "gemini"
+              }
+            }
+          ]
         }
       },
       "intent": {
@@ -24399,7 +24484,7 @@
         "artifacts": [
           {
             "path": "specs/119-trust-and-safety-fixes/spec.md",
-            "digest": "sha256:3f1e9007ede86e80f1d249ed337be3dc8e0262771263423d5b2ae0c91d7da2e5"
+            "digest": "sha256:e5b82a0e8812c9bae8cfdc70005c5464ea2693f641eb2c1212684ee83cabbbb7"
           },
           {
             "path": "specs/119-trust-and-safety-fixes/plan.md",

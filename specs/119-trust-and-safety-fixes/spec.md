@@ -69,3 +69,9 @@ A full-codebase audit of DocGuard v0.52.0 identified high-impact defects across 
 - **SC-002**: The full `npm test` suite and `npm run fuzz` pass with zero regressions.
 - **SC-003**: `node cli/docguard.mjs guard` passes with zero errors, zero `ANC*` findings, zero `SPR*` findings, zero `ARC002` circular dependencies, and zero `SSY002` command drift on `ratchet`.
 - **SC-004**: `specs/119-trust-and-safety-fixes` passes `Spec-Kit` validation with zero `SPK*` warnings.
+
+<!-- docguard:implementation-outcomes:start -->
+## Implementation Outcomes
+
+- `a2e934520b72c94139486120f19d3b03404477b0` — Verified against tests, parser fuzzing, benchmarks, and guard on PR #746 Evidence: `cli/writers/api-reference.mjs`, `cli/writers/file-transaction.mjs`, `cli/writers/mechanical.mjs`, `docguard_cli/wrapper.py`, `docs-canonical/ARCHITECTURE.md`, `tests/trust-and-safety-fixes.test.mjs`. Accepted deviations: none. Successor: none. Recorded by: agent (, g). Blobs: `cli/writers/api-reference.mjs`=`e93b02439236013d55a311e4e95707e5fb69a9e6`, `cli/writers/file-transaction.mjs`=`74985351a70b7c8dde1a5e02667fadd49921e35a`, `cli/writers/mechanical.mjs`=`2ba0302f9fff561f537398d1ef3f3c9de0a8e213`, `docguard_cli/wrapper.py`=`2c9c2f947281dcd04df6d0602adfda8fab9ca2ae`, `docs-canonical/ARCHITECTURE.md`=`e4d2b3f07571e7205a62de475745c5eb473ed7f8`, `tests/trust-and-safety-fixes.test.mjs`=`ef1cfa04153c834361f00d205468e07e7ac3e022`.
+<!-- docguard:implementation-outcomes:end -->
