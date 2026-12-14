@@ -118,12 +118,6 @@ function parse(text, label) {
   } catch (error) { return { value: null, error: `${label} is not valid JSON: ${error.message}` }; }
 }
 
-/**
- * The ratchet to compare with: `--base-baseline <file>`, the ratchet file as
- * committed at `--base <ref>` (so a push compares with the previous commit), or
- * the working file. Also the working file, when it is a different source.
- * @implements docguard.ratchet-gate#FR-004
- */
 function stateCounterpart(relPath) {
   for (const spec of [STATE_FILES.ratchet, STATE_FILES.ratchetExceptions, STATE_FILES.baseline]) {
     if (relPath === spec.canonical) return spec.legacy;
@@ -132,6 +126,12 @@ function stateCounterpart(relPath) {
   return null;
 }
 
+/**
+ * The ratchet to compare with: `--base-baseline <file>`, the ratchet file as
+ * committed at `--base <ref>` (so a push compares with the previous commit), or
+ * the working file. Also the working file, when it is a different source.
+ * @implements docguard.ratchet-gate#FR-004
+ */
 export function readRatchetSources(projectDir, { file = null, base = null, baseBaseline = null } = {}) {
   const effectiveFile = file || resolveStatePath(projectDir, 'ratchet').rel;
   const working = existsSync(resolve(projectDir, effectiveFile))

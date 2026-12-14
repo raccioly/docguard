@@ -365,6 +365,10 @@ function writeAnchorCache(projectDir, landings) {
   }
 }
 
+function registryHistoryPaths(registryPath) {
+  return [...new Set([registryPath, STATE_FILES.specs.canonical, STATE_FILES.specs.legacy].filter(Boolean))];
+}
+
 /**
  * The first first-parent commit whose registry adds each of `revisions`, or
  * null. Constant git work however many revisions there are: one `rev-list` of
@@ -375,10 +379,6 @@ function writeAnchorCache(projectDir, landings) {
  * count unchanged, and `-S` would skip it.
  * @implements docguard.completion-one-commit#FR-009
  */
-function registryHistoryPaths(registryPath) {
-  return [...new Set([registryPath, STATE_FILES.specs.canonical, STATE_FILES.specs.legacy].filter(Boolean))];
-}
-
 function landingCommits(projectDir, revisions, registryPath) {
   const registryPaths = registryHistoryPaths(registryPath);
   const landings = new Map(revisions.map(revision => [revision, null]));
