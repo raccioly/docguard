@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-14
+
 ### Added
 
 - **Declarations from C and C++ (spec 118, `docguard.native-declarations`).** Issue 740, items 1 and 2. Works only when the opt-in tree-sitter tier is configured with the `c` or `cpp` grammar (`anchors.treeSitter.artifacts`); without it nothing changes.
@@ -36,6 +38,12 @@ Exit codes: changed. A strict project with a possible secret in product code, an
 ### Removed
 
 - **The Jules triage workflow** (`.github/workflows/jules-triage.yml`) and its API glue (`.github/scripts/jules-triage.mjs`). Actions policy blocks `pull_request_target`, so it failed at startup on every pull request, and the Jules routines it served were retired on 2026-10-11. The policy in `.github/scripts/jules-policy.mjs` stays, run by `.jules/preflight.mjs` and `auto-merge.yml`. Repository maintenance only; the published package is unchanged.
+
+### Commits
+
+- feat: C and C++ declarations through the tree-sitter tier (spec 118, #740) (#743)
+- fix: field report fixes for issues 740 and 741 (spec 117) (#742)
+- feat: product secrets fail by default, agents record completion here, Jules triage removed (#739)
 
 ## [0.52.0] - 2026-12-07
 
