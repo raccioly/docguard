@@ -775,13 +775,14 @@ function printIssues(issues) {
   for (const issue of issues) console.log(`  ${issue.code} ${issue.path}: ${issue.message}`);
 }
 
-function printResult(result) {
+function printResult(result, registryPath = SPEC_REGISTRY_PATH) {
+  const activeRegistryPath = result.registry || registryPath;
   if (result.command === 'complete') {
     console.log(`Spec completion${result.mode === 'stale' ? ' (--stale)' : ''}: ${result.status}`);
     if (result.mode === 'stale') {
       for (const item of result.specs || []) console.log(`${item.specId}: ${item.transition || 'no transition'}; changed since its review: ${item.files.join(', ')}`);
       if (result.status === 'CURRENT') console.log('No closed spec has an evidence file that differs from its last review.');
-      if (result.blockers?.length) printIssues(result.blockers.map(issue => ({ path: issue.specId || SPEC_REGISTRY_PATH, ...issue })));
+      if (result.blockers?.length) printIssues(result.blockers.map(issue => ({ path: issue.specId || activeRegistryPath, ...issue })));
       if (result.status === 'BLOCKED') console.log('Nothing was written: close the blocked specs one by one, or fix the blockers above and run again.');
       if (result.status === 'READY') console.log('Run again with --write --reason <text> to close them in one transaction.');
     } else {
@@ -790,7 +791,7 @@ function printResult(result) {
     }
     if (result.applied && result.written?.length) {
       // docguard.completion-upkeep#FR-010: say what changed, so nobody needs `git diff` to find out.
-      console.log(`Wrote ${SPEC_REGISTRY_PATH}, ${CONTEXT_PATH} and ${result.written.length} spec file(s):`);
+      console.log(`Wrote ${activeRegistryPath}, ${CONTEXT_PATH} and ${result.written.length} spec file(s):`);
       for (const item of result.written) {
         console.log(`  ${item.specId} (${item.spec})`);
         for (const field of item.registryFields) console.log(`    registry: ${field}`);
@@ -839,7 +840,7 @@ function printResult(result) {
     return;
   }
   console.log(`Spec registry: ${result.status}`);
-  console.log(`Registry: ${SPEC_REGISTRY_PATH}`);
+  console.log(`Registry: ${activeRegistryPath}`);
   console.log(`Specs: ${result.specs}; tombstones: ${result.tombstones}`);
   // docguard.lifecycle-visibility#FR-002: an untouched lifecycle is visible in a passing run.
   if (result.lifecycle) console.log(`${result.lifecycle.specs} specs: ${result.lifecycle.approved} approved, ${result.lifecycle.delivered} delivered`);
@@ -1034,7 +1035,7 @@ export function runSpecs(projectDir, config, flags = {}) {
     if (action === 'approve') {
       const result = approveSpec(projectDir, config, flags);
       if (flags.format === 'json') console.log(JSON.stringify(result, null, 2));
-      else printResult(result);
+      else printResult(result, resolveStatePath(projectDir, 'specs').rel);
       if (result.status === 'BLOCKED') process.exitCode = 2;
       return result;
     }
@@ -1042,7 +1043,7 @@ export function runSpecs(projectDir, config, flags = {}) {
     if (action === 'reanchor') {
       const result = reanchorSpec(projectDir, config, flags);
       if (flags.format === 'json') console.log(JSON.stringify(result, null, 2));
-      else printResult(result);
+      else printResult(result, resolveStatePath(projectDir, 'specs').rel);
       if (result.status === 'BLOCKED') process.exitCode = 2;
       return result;
     }
@@ -1050,7 +1051,7 @@ export function runSpecs(projectDir, config, flags = {}) {
     if (action === 'complete') {
       const result = completeSpec(projectDir, config, flags);
       if (flags.format === 'json') console.log(JSON.stringify(result, null, 2));
-      else printResult(result);
+      else printResult(result, resolveStatePath(projectDir, 'specs').rel);
       if (result.status === 'BLOCKED') process.exitCode = 2;
       return result;
     }

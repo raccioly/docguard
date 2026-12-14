@@ -20,9 +20,7 @@ import { runScoreInternal } from './score.mjs';
 import { appendHistory } from '../writers/history.mjs';
 import { getHeadInfo, isGitRepo } from '../shared-git.mjs';
 import { buildReadinessAssessment } from '../assessment.mjs';
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { BASELINE_FILE } from '../writers/baseline.mjs';
+import { readFileSync } from 'node:fs';
 import { resolveStatePath } from '../shared-state-paths.mjs';
 
 const CLI_VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf-8')).version;

@@ -151,10 +151,13 @@ export function searchDocs(projectDir, config = {}, { query, scope = 'all', limi
     const absDoc = resolve(projectDir, doc);
     let docBytes = 0;
     try { docBytes = statSync(absDoc).size; } catch { continue; }
-    if (docBytes > MAX_FILE_BYTES || (bytesRead + docBytes) > MAX_TOTAL_BYTES) {
+    if (docBytes > MAX_FILE_BYTES) {
       truncatedByBudget = true;
-      if (bytesRead >= MAX_TOTAL_BYTES) break;
       continue;
+    }
+    if ((bytesRead + docBytes) > MAX_TOTAL_BYTES) {
+      truncatedByBudget = true;
+      break;
     }
     let structure;
     let lines;

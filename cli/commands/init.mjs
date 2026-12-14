@@ -112,11 +112,11 @@ const TEMPLATES_DIR = resolve(__dirname, '../../templates');
  * an existing baseline is never rewritten. `upgrade` writes neither.
  * @implements docguard.lifecycle-visibility#FR-007
  */
-export function ratchetedWorkflow(template) {
+export function ratchetedWorkflow(template, baselineFile = BASELINE_FILE) {
   const gate = 'docguard ci --format json --threshold 70 --no-history';
   if (!template.includes(gate)) throw new Error('CI template no longer carries the expected `docguard ci` call; update ratchetedWorkflow.');
   return template.replace(gate, `${gate} --fail-on-warning`)
-    .replace('          # Exit 4 (strict enforcement', `          # Warning gate: ${BASELINE_FILE} accepts today's findings, and --fail-on-warning fails a new one.\n          # Accept a finding on purpose with \`docguard guard --update-baseline\` and commit the file.\n          # Exit 4 (strict enforcement`);
+    .replace('          # Exit 4 (strict enforcement', `          # Warning gate: ${baselineFile} accepts today's findings, and --fail-on-warning fails a new one.\n          # Accept a finding on purpose with \`docguard guard --update-baseline\` and commit the file.\n          # Exit 4 (strict enforcement`);
 }
 
 function scaffoldTemplateFile(projectDir, templateName, destRel, labels) {
@@ -189,7 +189,7 @@ function scaffoldCI(projectDir, flags, config = null) {
   // GitHub expressions must not go through canonical-doc interpolation.
   let content = readFileSync(resolve(TEMPLATES_DIR, 'ci/github-actions.yml'), 'utf-8');
   const ratchet = !existing;
-  if (ratchet) content = ratchetedWorkflow(content);
+  if (ratchet) content = ratchetedWorkflow(content, resolveStatePath(projectDir, 'baseline').rel);
   // safeWrite's generic backup is best-effort and skips empty files. Here a
   // forced replacement requires a successful backup, including empty files.
   if (existing) copyFileSync(target, target + '.bak');

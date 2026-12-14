@@ -171,6 +171,25 @@ describe('FR-002: Bounded MCP retrieval (docguard_search_docs & docguard_require
     assert.equal(req.matches.length, 25);
     assert.equal(req.totalMatches, 30);
     assert.equal(req.truncated, true);
+
+    // Many small files exceeding 4 MiB total cap stop traversal cleanly with truncated: true
+    const totalCapDir = makeTempDir('dg-p4-totalcap-', t);
+    mkdirSync(join(totalCapDir, 'docs-canonical'), { recursive: true });
+    writeFileSync(join(totalCapDir, 'package.json'), JSON.stringify({ name: 'cap-demo', version: '1.0.0' }));
+    writeFileSync(join(totalCapDir, '.docguard.json'), JSON.stringify({ projectName: 'cap-demo', profile: 'starter', version: '0.5' }));
+    const padBlock = `${'word '.repeat(52_000)}\n`; // ~260 KiB (< 512 KiB per-file limit)
+    for (let i = 1; i <= 20; i++) {
+      const idx = String(i).padStart(2, '0');
+      const marker = i === 1 ? 'firstCapHit' : i === 20 ? 'beyondTotalCapNeedle' : 'filler';
+      const body = i === 20 ? '' : `\n\n${padBlock}`;
+      writeFileSync(join(totalCapDir, 'docs-canonical', `DOC-${idx}.md`), `# Doc ${idx}\n\n${marker}${body}\n`);
+    }
+    const firstRes = searchDocs(totalCapDir, {}, { query: 'firstCapHit', scope: 'canonical' });
+    assert.equal(firstRes.results.some(r => r.doc === 'docs-canonical/DOC-01.md'), true);
+    assert.equal(firstRes.truncated, true, 'exceeding 4 MiB total budget across many small files must mark truncated');
+    const tailRes = searchDocs(totalCapDir, {}, { query: 'beyondTotalCapNeedle', scope: 'canonical' });
+    assert.equal(tailRes.results.length, 0, 'loop must break when 4 MiB total budget is reached so DOC-20 is not read');
+    assert.equal(tailRes.truncated, true);
   });
 });
 

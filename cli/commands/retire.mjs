@@ -24,9 +24,9 @@ import {
   collectRequirementIdsFromContent,
   requirementPatterns,
 } from '../shared-requirements.mjs';
-import { resolveStatePath } from '../shared-state-paths.mjs';
+import { STATE_FILES, resolveStatePath } from '../shared-state-paths.mjs';
 
-const MANIFEST_PATH = '.docguard-archive.json';
+const ARCHIVE_PATHS = new Set([STATE_FILES.archive.legacy, STATE_FILES.archive.canonical]);
 const PROTECTED_PREFIXES = ['.git', '.local', '.docguard'];
 const DOCUMENT_EXTENSIONS = new Set(['.md', '.mdx', '.rst', '.adoc']);
 
@@ -63,10 +63,10 @@ function validateSelection(root, input) {
   if (!rel || rel === '.' || rel === '..' || rel.startsWith('../')) {
     throw new Error(`Retirement path must stay inside the repository: ${input}`);
   }
+  if (ARCHIVE_PATHS.has(rel)) throw new Error(`Retirement refuses its recovery manifest: ${rel}`);
   if (PROTECTED_PREFIXES.some(prefix => rel === prefix || rel.startsWith(`${prefix}/`))) {
     throw new Error(`Retirement refuses protected path: ${rel}`);
   }
-  if (rel === MANIFEST_PATH) throw new Error(`Retirement refuses its recovery manifest: ${rel}`);
   if (!existsSync(absolute)) throw new Error(`Retirement path does not exist: ${rel}`);
   if (lstatSync(absolute).isSymbolicLink()) throw new Error(`Retirement refuses symlinks: ${rel}`);
   const resolved = realpathSync(absolute);
@@ -317,7 +317,7 @@ function writeArchive(projectDir, config, flags) {
   for (const directory of directories) {
     try { rmdirSync(resolve(projectDir, directory)); } catch { /* non-empty directories remain */ }
   }
-  return { status: 'ARCHIVED', strategy: 'git-history', manifest: MANIFEST_PATH, entries };
+  return { status: 'ARCHIVED', strategy: 'git-history', manifest: archiveState.rel, entries };
 }
 
 function printText(result) {
@@ -342,12 +342,13 @@ function printText(result) {
 export function runArchive(projectDir, config, flags = {}) {
   try {
     const root = repositoryRoot(projectDir);
+    const archiveRel = resolveStatePath(root, 'archive').rel;
     const result = flags.write
       ? writeArchive(root, config, flags)
       : {
           status: 'PLAN',
           strategy: 'git-history',
-          manifest: MANIFEST_PATH,
+          manifest: archiveRel,
           ...scanDocumentLifecycle(root, config),
         };
     if (result.status === 'PLAN' && result.coverage.status !== 'complete') {

@@ -38,7 +38,7 @@ import { changedFilesSince, isGitRepo, listTrackedFiles, workingTreeChangedFiles
 import { claimDocumentsNotSupported, extractSemanticClaims } from '../scanners/semantic-claims.mjs';
 import { toSarif } from '../writers/sarif.mjs';
 import { toJUnit } from '../writers/junit.mjs';
-import { loadBaseline, saveBaseline, fingerprintFinding, legacyFingerprint, baselineAgeDays, BASELINE_FILE } from '../writers/baseline.mjs';
+import { loadBaseline, saveBaseline, fingerprintFinding, legacyFingerprint, baselineAgeDays } from '../writers/baseline.mjs';
 import { findDuplicateStateFiles, resolveStatePath } from '../shared-state-paths.mjs';
 import { backupDocuments } from '../shared-backup-documents.mjs';
 import { collapseMirrorFindings, identicalClusters, MIRROR_DRIFT_CODES, mirrorDrift } from '../shared-mirrors.mjs';
@@ -1161,10 +1161,11 @@ export function runGuard(projectDir, config, flags) {
       return;
     }
     const n = saveBaseline(projectDir, fullData.findings || []);
+    const baselineRel = resolveStatePath(projectDir, 'baseline').rel;
     if (flags.format === 'json') {
-      process.stdout.write(JSON.stringify({ written: true, file: BASELINE_FILE, fingerprints: n, findings: (fullData.findings || []).length }, null, 2) + '\n');
+      process.stdout.write(JSON.stringify({ written: true, file: baselineRel, fingerprints: n, findings: (fullData.findings || []).length }, null, 2) + '\n');
     } else {
-      console.log(`${c.green}✅ Baseline written:${c.reset} ${BASELINE_FILE} (${n} fingerprint(s))`);
+      console.log(`${c.green}✅ Baseline written:${c.reset} ${baselineRel} (${n} fingerprint(s))`);
       console.log(`${c.dim}   Commit it. guard/ci now gate only NEW findings; --no-baseline shows everything.${c.reset}`);
     }
     process.exitCode = 0;

@@ -624,7 +624,7 @@ describe('Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes)', () =
     mkdirSync(join(dir, 'docs'), { recursive: true });
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'retire-demo', version: '1.0.0' }));
     writeFileSync(join(dir, '.docguard.json'), JSON.stringify({ projectName: 'retire-demo', version: '0.5' }));
-    writeFileSync(join(dir, 'docs', 'obsolete.md'), '# Old Plan\n\nStatus: Superseded\n');
+    writeFileSync(join(dir, 'docs', 'obsolete.md'), '# Old Plan\n\n**Status**: Superseded\n');
     writeFileSync(join(dir, 'docs', 'target.md'), '# Target\n');
     symlinkSync(join(dir, 'docs', 'target.md'), join(dir, 'docs', 'sym.md'));
     fixtureGit(dir, ['add', '-A']);
@@ -634,16 +634,28 @@ describe('Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes)', () =
     assert.equal(plan.status, 0, plan.stderr);
     const planJson = JSON.parse(plan.stdout);
     assert.equal(planJson.status, 'PLAN');
-    assert.ok(Array.isArray(planJson.candidates));
+    assert.ok(
+      planJson.candidates.some(c => c.path === 'docs/obsolete.md' && c.confidence === 'high'),
+      `expected docs/obsolete.md as high-confidence candidate, got: ${JSON.stringify(planJson.candidates)}`,
+    );
 
     const badSym = spawnSync(process.execPath, [CLI_ENTRY, 'retire', '--write', '--dir', dir, '--path', 'docs/sym.md', '--reason', 'symlink test', '--retention-ref', 'refs/heads/main', '--format', 'json'], { encoding: 'utf8' });
-    assert.notEqual(badSym.status, 0, 'retire --write must refuse symlinks');
+    assert.equal(badSym.status, 1, 'retire --write must exit 1 on symlink path');
+    assert.match(JSON.parse(badSym.stdout).error, /Retirement refuses symlinks: docs\/sym\.md/);
 
     const okRetire = spawnSync(process.execPath, [CLI_ENTRY, 'retire', '--write', '--dir', dir, '--path', 'docs/obsolete.md', '--reason', 'superseded note', '--retention-ref', 'refs/heads/main', '--format', 'json'], { encoding: 'utf8' });
     assert.equal(okRetire.status, 0, okRetire.stdout + okRetire.stderr);
     const retiredJson = JSON.parse(okRetire.stdout);
     assert.equal(retiredJson.status, 'ARCHIVED');
     assert.equal(retiredJson.entries[0].path, 'docs/obsolete.md');
+
+    const badArchiveSelf = spawnSync(process.execPath, [CLI_ENTRY, 'retire', '--write', '--dir', dir, '--path', '.docguard-archive.json', '--reason', 'self', '--retention-ref', 'refs/heads/main', '--format', 'json'], { encoding: 'utf8' });
+    assert.equal(badArchiveSelf.status, 1);
+    assert.match(JSON.parse(badArchiveSelf.stdout).error, /recovery manifest/);
+
+    const badConsolidatedArchive = spawnSync(process.execPath, [CLI_ENTRY, 'retire', '--write', '--dir', dir, '--path', '.docguard/archive.json', '--reason', 'self', '--retention-ref', 'refs/heads/main', '--format', 'json'], { encoding: 'utf8' });
+    assert.equal(badConsolidatedArchive.status, 1);
+    assert.match(JSON.parse(badConsolidatedArchive.stdout).error, /recovery manifest/);
   });
 
   it('suppresses repeated insert-changelog-unreleased fixes via ping-pong memory and invalidates treeKey on symlink edits', (t) => {
@@ -652,14 +664,22 @@ describe('Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes)', () =
     const c1 = validateChangelog(chgDir, { requiredFiles: { changelog: 'CHANGELOG.md' } });
     assert.equal(c1.fixes.length, 1);
     assert.ok(c1.fixes[0].summary, 'insert-changelog-unreleased fix must include summary');
-    const r1 = applyMechanicalFixes(chgDir, c1.fixes, { pingPongThreshold: 2 });
+    const r1 = applyMechanicalFixes(chgDir, c1.fixes, { pingPongThreshold: 1 });
     assert.equal(r1.applied.length, 1);
     writeFileSync(join(chgDir, 'CHANGELOG.md'), '# Changelog\n\n## [1.0.0] - 2026-01-01\n- Init\n');
-    const r2 = applyMechanicalFixes(chgDir, validateChangelog(chgDir, { requiredFiles: { changelog: 'CHANGELOG.md' } }).fixes, { pingPongThreshold: 2 });
-    assert.equal(r2.applied.length, 1);
-    writeFileSync(join(chgDir, 'CHANGELOG.md'), '# Changelog\n\n## [1.0.0] - 2026-01-01\n- Init\n');
-    const r3 = applyMechanicalFixes(chgDir, validateChangelog(chgDir, { requiredFiles: { changelog: 'CHANGELOG.md' } }).fixes, { pingPongThreshold: 2 });
-    assert.equal(r3.applied.length, 0, '3rd application must be suppressed by ping-pong detection');
+    const r2 = applyMechanicalFixes(chgDir, validateChangelog(chgDir, { requiredFiles: { changelog: 'CHANGELOG.md' } }).fixes, { pingPongThreshold: 1 });
+    assert.equal(r2.applied.length, 0, '2nd application on the same file must be suppressed as a repeat');
+    assert.match(r2.skipped[0].reason, /suppressed:/);
+
+    // Also confirm default threshold (2) suppresses the 3rd attempt
+    const chgDir2 = makeTempDir('dg-nit-chg2-', t);
+    writeFileSync(join(chgDir2, 'CHANGELOG.md'), '# Changelog\n\n## [1.0.0] - 2026-01-01\n- Init\n');
+    assert.equal(applyMechanicalFixes(chgDir2, validateChangelog(chgDir2, { requiredFiles: { changelog: 'CHANGELOG.md' } }).fixes).applied.length, 1);
+    writeFileSync(join(chgDir2, 'CHANGELOG.md'), '# Changelog\n\n## [1.0.0] - 2026-01-01\n- Init\n');
+    assert.equal(applyMechanicalFixes(chgDir2, validateChangelog(chgDir2, { requiredFiles: { changelog: 'CHANGELOG.md' } }).fixes).applied.length, 1);
+    writeFileSync(join(chgDir2, 'CHANGELOG.md'), '# Changelog\n\n## [1.0.0] - 2026-01-01\n- Init\n');
+    const r3 = applyMechanicalFixes(chgDir2, validateChangelog(chgDir2, { requiredFiles: { changelog: 'CHANGELOG.md' } }).fixes);
+    assert.equal(r3.applied.length, 0);
     assert.match(r3.skipped[0].reason, /suppressed:/);
 
     const symDir = makeTempDir('dg-nit-symcache-', t);

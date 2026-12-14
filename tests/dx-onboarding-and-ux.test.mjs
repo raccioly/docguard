@@ -250,11 +250,19 @@ describe('FR-003: .docguard/ state path resolution & consolidation', () => {
     const ag = JSON.parse(cli(dir, ['agent', '--task', 'Update src/core.mjs for FR-001', '--format', 'json']).stdout);
     assert.notEqual(ag.selection?.reason, 'spec-registry-unavailable');
 
-    // 4. specs --check has no false SPR008 across rename
+    // 4. specs --check has no false SPR008 across rename and prints resolved .docguard/specs.json path
     fixtureGit(dir, ['add', '-A']);
     fixtureGit(dir, ['commit', '-qm', 'after billing']);
+    const spcText = cli(dir, ['specs', '--check']);
+    assert.match(spcText.stdout, /Registry: \.docguard\/specs\.json/, 'specs --check must print consolidated .docguard/specs.json path');
     const spc = JSON.parse(cli(dir, ['specs', '--check', '--format', 'json']).stdout);
     assert.equal((spc.issues || []).some(i => i.code === 'SPR008'), false, 'must not report false SPR008 across consolidation rename');
+
+    // 4b. guard --update-baseline prints consolidated .docguard/baseline.json path when baseline lives in .docguard/
+    writeFileSync(join(dir, '.docguard/baseline.json'), JSON.stringify({ version: 2, generatedAt: '2026-12-14T00:00:00Z', count: 0, fingerprints: {} }));
+    const upBase = cli(dir, ['guard', '--update-baseline', '--format', 'json']);
+    assert.equal(upBase.status, 0, upBase.stdout + upBase.stderr);
+    assert.equal(JSON.parse(upBase.stdout).file, '.docguard/baseline.json', 'guard --update-baseline must report consolidated .docguard/baseline.json path');
 
     // 5. ratchet --base HEAD~2 falls back to legacy .docguard-ratchet.json at pre-consolidation commit
     const rat = cli(dir, ['ratchet', '--base', 'HEAD~2', '--format', 'json']);

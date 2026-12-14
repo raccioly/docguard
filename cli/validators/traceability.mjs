@@ -16,7 +16,8 @@
 
 import { SCAFFOLD_CHECKED, isUneditedScaffold, scaffoldTemplateName } from '../shared-scaffold.mjs';
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve, relative, basename, extname } from 'node:path';
+import { relative, resolve, basename, extname } from 'node:path';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 import { TRACE_MAP, isTraceableSource } from '../shared-trace-patterns.mjs';
 import { DEFAULT_IGNORE_DIRS, walkFiles as sharedWalkFiles, listCanonicalDocs } from '../shared-ignore.mjs';
 /** @implements docguard.adoption-workflow-integrity#FR-006 */
@@ -386,7 +387,7 @@ function validateRequirementTraceability(projectDir, config, projectFiles) {
       // Try to recover a likely-but-unannotated test via TF-IDF cosine.
       let softHint = '';
       let softText = uncommittedPlanned
-        ? 'The on-disk lifecycle registry says this requirement is planned, but .docguard-specs.json is not a clean tracked Git artifact. Restore it to its committed state, or commit the registry and its current spec artifacts, before treating the requirement as deferred; do not add an @req marker merely to silence this warning.'
+        ? `The on-disk lifecycle registry says this requirement is planned, but ${resolveStatePath(projectDir, 'specs').rel} is not a clean tracked Git artifact. Restore it to its committed state, or commit the registry and its current spec artifacts, before treating the requirement as deferred; do not add an @req marker merely to silence this warning.`
         : `Review existing tests for this requirement. If a test verifies it, add an @req ${key} annotation or requirement ID test label; write a test only if behavioral coverage is actually missing.`;
       const queryText = location.text && location.text.length > reqId.length ? location.text : reqId;
       if (!uncommittedPlanned && testCorpus === null) testCorpus = buildTestCorpus(projectDir, projectFiles);
