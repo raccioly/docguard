@@ -25,19 +25,19 @@ As a maintainer and package consumer, `cli/scanners/pattern-lexer.mjs` is split 
 ## Functional Requirements
 
 - **FR-001 (`RunContext`)**: Provide stack-scoped `cli/run-context.mjs` (`openRunContext`, `currentRunContext`, `closeRunContext`, `cachedInRun`) wrapping `runGuardInternal()` with `try/finally` cleanup so zero state leaks between calls.
-- **FR-002 (Hot-Path Caching)**: Cache compiled globs (`globToRegex`, `buildIgnoreFilter`, `globMatch`), hoisted 3+-star linear glob tokens, `walkFiles` directory reads, `loadDocguardIgnoreEntries`, `gitMetadataStatus`, `isGitRepo`, `isShallowRepository`, successful `listTrackedFiles`, `projectSpecRegistry` (`!draftPath`), and `parseJsTs` ASTs (capped, non-mutated) under the active `RunContext`.
-- **FR-003 (Validator Fast Paths)**: Batch per-doc git date lookups in `cli/validators/freshness.mjs` via `batchLastGitDates()`, and pass `onlySections` from `cli/validators/generated-staleness.mjs` to `cli/scanners/memory-plan.mjs` so diagram-only runs skip unrelated deep scans.
+- **FR-002 (Hot-Path Caching)**: Cache compiled globs (`globToRegex`, `buildIgnoreFilter`, `compileGlob`, `globMatch`), hoisted 3+-star linear glob tokens, `walkFiles` directory reads, immutable/frozen cached arrays (`loadDocguardIgnoreEntries`, `listTrackedFiles`), `gitMetadataStatus`, `isGitRepo`, `isShallowRepository`, `projectSpecRegistry` (`!draftPath`), and LRU/byte-bounded `parseJsTs` ASTs under the active `RunContext`.
+- **FR-003 (Validator Fast Paths)**: Batch per-doc git date lookups in `cli/validators/freshness.mjs` via `batchLastGitDates()`, paginate `getCodeHistory()` so large histories never hit `ENOBUFS`, and pass `onlySections` from `cli/validators/generated-staleness.mjs` to `cli/scanners/memory-plan.mjs` (whose cache identity hashes `cli/scanners/` recursively) so diagram-only runs skip unrelated deep scans.
 - **FR-004 (Single Validator Registry)**: Consolidate validator metadata across `cli/validator-registry.mjs`, `cli/config.mjs`, `cli/commands/guard.mjs`, and `cli/validator-coverage.mjs` without altering validator keys, display names, default enablement, or `--changed-only` scope.
 - **FR-005 (Lazy CLI Commands)**: Replace eager command module imports in `cli/docguard.mjs` with lazy `loadCommand()` dynamic imports so `--version`, `-v`, `--help`, `-h`, and `<cmd> --help` load minimal modules.
-- **FR-006 (Modular Lexer)**: Decompose `cli/scanners/pattern-lexer.mjs` into `cli/scanners/lexer/{core,literals,floor,outline}.mjs` with `pattern-lexer.mjs` re-exporting all existing public exports and preserving requirement anchors.
-- **FR-007 (Slim npm Tarball)**: Add `releaseDate` to `package.json`, exclude `docs/` and `CHANGELOG.md` from `package.json` `files`, fall back from `CHANGELOG.md` to `package.json` `releaseDate` in `cli/release-age.mjs`, and rewrite relative `](docs/...)` links in `README.md` to GitHub URLs.
+- **FR-006 (Modular Lexer)**: Decompose `cli/scanners/pattern-lexer.mjs` into `cli/scanners/lexer/{core,literals,floor,outline}.mjs` with `pattern-lexer.mjs` re-exporting all existing public exports, keeping `EXTRACTOR_MODULES` in `cli/scanners/anchors.mjs` synchronized with every transitive module, and preserving requirement anchors.
+- **FR-007 (Slim npm Tarball)**: Add `releaseDate` to `package.json`, update `.github/workflows/scheduled-release.yml` to write UTC `releaseDate` alongside `version`, exclude `docs/` and `CHANGELOG.md` from `package.json` `files`, fall back from `CHANGELOG.md` to `package.json` `releaseDate` in `cli/release-age.mjs`, and rewrite relative `](docs/...)` links in `README.md` to GitHub URLs.
 
 ## Success Criteria
 
 - **SC-001**: Guard execution wall time on this repository improves substantially from the 12,009 ms baseline with identical error/warning counts and outcomes.
 - **SC-002**: `node cli/docguard.mjs --version` avoids importing command handlers and completes rapidly.
 - **SC-003**: `npm pack --dry-run` unpacked size drops below 5.0 MB (down from 6.02 MB) while `tests/update-awareness.test.mjs`, `tests/release-readiness.test.mjs`, and `tests/adoption-workflow.test.mjs` pass.
-- **SC-004**: Full `npm test`, `npm run fuzz`, and `docguard guard` (0 errors, 0 `ANC*`, 0 `SPR011`, 0 `CSY*`) pass after all changes.
+- **SC-004**: Full `npm test`, `npm run fuzz`, and `docguard guard` pass after all changes (verified by CI / full-suite run, not unit `@req` tags).
 
 ## Verification Notes
 

@@ -24,7 +24,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
     "reviewStatus": "reviewed",
     "reviewedAt": "2026-12-14",
     "reviewer": "DocGuard maintainers",
-    "limitations": "Finite scoped cases do not establish exhaustive documentation or detector correctness. Twenty-four of the tool’s finding codes are measured here; the rest carry no benchmark evidence. Single-pair codes below minN (5) back off to the aggregate measured tier."
+    "limitations": "Finite scoped cases do not establish exhaustive documentation or detector correctness. Twenty-four of the tool’s finding codes are measured here; the rest carry no benchmark evidence. ARC001, PSR006, PSR007, PSR008, STR004, STR008 and STR009, as well as the ten Phase 4 doc-drift validators (API005, CHG001, DQ009, DRF002, ENV003, GST002, SCH002, TRC004, TSP003 and XRF001), are each measured by a single defect/control pair in one repository group (one synthetic 4-line fixture pair each for the ten Phase 4 validators), so each point estimate is below minN (5) and backs off to the aggregate measured tier. PSR008 has no positive example in the 21 real repositories surveyed (no two root instruction files share more than 13% of their lines), so its pair measures the detector, not its rate on real files. Raising the aggregate Wilson lower bound from 0.85 to 0.89 by adding ten synthetic single-pair fixtures does not represent stronger evidence on real repositories."
   },
   "aggregate": {
     "cases": 60,

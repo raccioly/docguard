@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Strict integer `docguard ci --threshold <n>` validation (spec 119, `docguard.trust-and-safety-fixes`)**: `ci --threshold` now requires a non-negative integer (`^\d+$`) and exits `2` on non-integer inputs such as `80%`, `85.5`, or `notanumber` (previously `parseInt` silently truncated `80%` to `80` and `85.5` to `85`).
+
 ### Added
 
 - **Phase 4 precision corpus expansion, bounded MCP retrieval, and agent benchmark v4 (spec 122, `docguard.benchmarks-and-mcp-retrieval`).**

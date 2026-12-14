@@ -8,4 +8,5 @@
 - [x] T003 FR-003: Create `cli/shared-state-paths.mjs`, wire `resolveStatePath` across state readers/writers, and add `upgrade --consolidate-state [--write]`.
 - [x] T004 FR-004: Add `--warnings-exit-zero`, `enforcement.warningsExitZero`, and `--fail-on-warning` support across `cli/enforcement.mjs`, `cli/commands/guard.mjs`, `cli/docguard.mjs`, and `schemas/docguard-config.schema.json`.
 - [x] T005 FR-005 FR-006: Trim `AGENTS.md` under 8 KB (moving reference guide to `docs/contributing-agents.md`) and reorganize `docguard --help` into 3 tiers.
-- [x] T006 SC-001..SC-004: Add `tests/dx-onboarding-and-ux.test.mjs`, update docs/CHANGELOG/llms, run full verification, accept anchors, commit on `feat/phase-3-dx-and-ux`, and complete stale specs.
+- [x] T006 SC-001..SC-003: Add `tests/dx-onboarding-and-ux.test.mjs`, update docs/CHANGELOG/llms.
+- [ ] T007 FR-001 FR-003 FR-005 SC-004: Complete review remediations (`init --baseline` preservation/gap guard, complete `.docguard/` consolidation across git history, restored `AGENTS.md` rules, banner alignment) and obtain maintainer approval/completion sign-off.

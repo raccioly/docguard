@@ -20,4 +20,4 @@
 
 - [x] T008 [US1] [US2] [US3] [US4] SC-001 SC-002 SC-003: Add `tests/fast-core-and-architecture.test.mjs` covering `FR-001`..`FR-007` and record benchmark timings/tarball measurements in `specs/120-fast-core-and-architecture/spec.md`.
 - [x] T009 [US1] [US2] [US3] [US4] Update `CHANGELOG.md` and `docs-canonical/ARCHITECTURE.md`, and run `npm run llms`.
-- [x] T010 SC-004: Run `npm test`, `npm run fuzz`, `docguard specs --write`, `docguard anchors accept`, `docguard specs complete --stale`, and verify `docguard guard` clean before committing on `perf/phase-2-fast-core`.
+- [ ] T010 SC-004: Complete review remediations (I2 `releaseDate` release automation, I3 `EXTRACTOR_MODULES` + recursive scanner hash, LRU AST cache, frozen cached arrays) and obtain maintainer approval/completion sign-off.

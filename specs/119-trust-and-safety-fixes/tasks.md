@@ -24,4 +24,5 @@
 ## Phase 3: Tests, Docs & Verification
 
 - [x] T013 [US1] [US2] [US3] [US4] [US5] [US6] SC-001: Add comprehensive regression tests in `tests/trust-and-safety-fixes.test.mjs`.
-- [x] T014 [US6] FR-012 SC-002 SC-003 SC-004: Update `CHANGELOG.md` and `docs-canonical/`, regenerate `llms` / `docs:reference` if needed, run `npm test`, `npm run fuzz`, `docguard specs --write`, `docguard anchors accept`, `docguard specs complete --stale`, and verify `docguard guard`.
+- [x] T014 [US6] FR-012: Update `CHANGELOG.md` and `docs-canonical/`, regenerate `llms` / `docs:reference`, and run `npm test` + `npm run fuzz`.
+- [ ] T015 [US1..US6] Complete independent review remediations (B1 duplicate YAML key, I4–I7 symlinks/MCP host/gitignore, Nits, `Dockerfile`, missing behavior tests) and obtain maintainer approval/completion sign-off.
