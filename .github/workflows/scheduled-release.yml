@@ -124,12 +124,14 @@ jobs:
             echo "Inferred bump: $INFERRED"
           fi
           NEW=$(node --input-type=module -e "import { nextVersion } from './.github/scripts/release-changelog.mjs'; console.log(nextVersion(process.argv[1], process.argv[2]));" "$OLD" "$BUMP")
-          echo "Bumping $OLD → $NEW ($BUMP)"
+          RELEASE_DATE=$(date -u +%Y-%m-%d)
+          echo "Bumping $OLD → $NEW ($BUMP, $RELEASE_DATE)"
 
           node -e "
             const fs = require('fs');
             const p = JSON.parse(fs.readFileSync('package.json','utf8'));
             p.version = '$NEW';
+            p.releaseDate = '$RELEASE_DATE';
             fs.writeFileSync('package.json', JSON.stringify(p,null,2) + '\n');
           "
           npm install --package-lock-only --ignore-scripts
@@ -139,7 +141,7 @@ jobs:
           # follow under their own '### Commits' heading.
           # @implements docguard.release-readiness#FR-002
           node .github/scripts/release-changelog.mjs cut --version "$NEW" \
-            --date "$(date -u +%Y-%m-%d)" --last-tag "${{ steps.check.outputs.last_tag }}" \
+            --date "$RELEASE_DATE" --last-tag "${{ steps.check.outputs.last_tag }}" \
             --commits /tmp/commits.txt
 
           # Synchronize every active publication surface from package.json,

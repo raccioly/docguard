@@ -227,4 +227,38 @@ describe('FR-007: Slim npm tarball & package.json releaseDate fallback', () => {
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'docguard-cli', version: '0.52.0' }));
     assert.equal(releaseAge({ pkgDir: dir, now: Date.UTC(2026, 11, 20), env: {} }).reason, 'missing-changelog');
   });
+
+  it('keeps package.json releaseDate aligned with CHANGELOG.md top heading and updates it in scheduled-release.yml', async () => {
+    const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+    const changelog = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8');
+    const topMatch = /^## \[([^\]]+)\] - (\d{4}-\d{2}-\d{2})/m.exec(changelog);
+    assert.ok(topMatch, 'CHANGELOG.md must have a top dated release heading');
+    assert.equal(pkg.releaseDate, topMatch[2], `package.json releaseDate (${pkg.releaseDate}) must match top CHANGELOG.md date (${topMatch[2]})`);
+
+    const wf = readFileSync(join(ROOT, '.github/workflows/scheduled-release.yml'), 'utf8');
+    assert.match(wf, /p\.releaseDate\s*=/, 'scheduled-release.yml must update package.json releaseDate alongside version');
+
+    const { evaluateReleaseCandidate } = await import('../cli/release-pr-policy.mjs');
+    const pkgWithNewDate = JSON.stringify({ name: pkg.name, version: '0.52.1', releaseDate: '2026-12-14' });
+    const evalRes = evaluateReleaseCandidate({
+      repository: 'raccioly/docguard',
+      headRepo: 'raccioly/docguard',
+      defaultBranch: 'main',
+      baseRef: 'main',
+      headRef: 'release/v0.52.1',
+      title: 'release: v0.52.1 — automated weekly batch',
+      author: 'github-actions[bot]',
+      baseVersion: '0.52.0',
+      paths: ['package.json', 'package-lock.json', 'pyproject.toml', 'server.json', 'extensions/spec-kit-docguard/extension.yml', 'CHANGELOG.md'],
+      files: {
+        packageJson: pkgWithNewDate,
+        packageLock: JSON.stringify({ version: '0.52.1', packages: { '': { version: '0.52.1' } } }),
+        pyproject: 'version = "0.52.1"\n',
+        server: JSON.stringify({ version: '0.52.1' }),
+        extension: '  version: "0.52.1"\n',
+      },
+      tagExists: false,
+    });
+    assert.equal(evalRes.ok, true, `Release policy rejected releaseDate update: ${evalRes.errors.join('; ')}`);
+  });
 });
