@@ -241,28 +241,40 @@ describe('FR-006: Modular pattern-lexer barrel parity', () => {
     assert.equal(barrel.volatileOnly(lx, 0, goSample.length), floor.volatileOnly(lx, 0, goSample.length));
   });
 
-  it('covers every transitive module of pattern-lexer.mjs in EXTRACTOR_MODULES and memory-plan identity', async () => {
+  it('covers every transitive module imported by extractor entry points in EXTRACTOR_MODULES and memory-plan identity', async () => {
     const { EXTRACTOR_MODULES } = await import('../cli/scanners/anchors.mjs');
     const { scannerIdentityFiles } = await import('../cli/scanners/memory-plan.mjs');
+    const { parseJsTs } = await import('../cli/scanners/js-ast.mjs');
+    const { existsSync } = await import('node:fs');
 
     assert.ok(Array.isArray(EXTRACTOR_MODULES), 'EXTRACTOR_MODULES must be exported');
+    const baseDir = join(ROOT, 'cli/scanners');
     const seen = new Set();
-    const queue = [join(ROOT, 'cli/scanners/pattern-lexer.mjs')];
-    const importRe = /(?:import|export)\s+(?:[^'"`]*?\s+from\s+)?['"](\.[^'"]+)['"]/g;
+    const queue = EXTRACTOR_MODULES.map(m => resolve(baseDir, m));
     while (queue.length > 0) {
       const abs = queue.shift();
-      if (seen.has(abs)) continue;
+      if (seen.has(abs) || !existsSync(abs)) continue;
       seen.add(abs);
       const src = readFileSync(abs, 'utf8');
-      for (const m of src.matchAll(importRe)) {
+      const parsed = parseJsTs(src, abs);
+      for (const node of parsed?.ast?.program?.body || []) {
+        const spec = (node.type === 'ImportDeclaration' || node.type === 'ExportAllDeclaration' || node.type === 'ExportNamedDeclaration') && node.source?.value;
+        if (typeof spec === 'string' && spec.startsWith('.')) {
+          const target = resolve(dirname(abs), spec);
+          if (existsSync(target) && !seen.has(target)) queue.push(target);
+        }
+      }
+      for (const m of src.matchAll(/(?:import\(\s*|new\s+URL\(\s*)['"](\.[^'"]+\.mjs)['"]/g)) {
         const target = resolve(dirname(abs), m[1]);
-        if (!seen.has(target)) queue.push(target);
+        if (existsSync(target) && !seen.has(target)) queue.push(target);
       }
     }
-    const baseDir = join(ROOT, 'cli/scanners');
     const resolvedSet = new Set(EXTRACTOR_MODULES.map(m => resolve(baseDir, m)));
     for (const modAbs of seen) {
       assert.ok(resolvedSet.has(modAbs), `EXTRACTOR_MODULES missing transitive dependency: ${modAbs}`);
+    }
+    for (const keyMod of ['../shared-source.mjs', '../shared-file-kind.mjs', './ts-names.mjs', './py-ast.mjs', '../shared-ignore.mjs']) {
+      assert.ok(resolvedSet.has(resolve(baseDir, keyMod)), `EXTRACTOR_MODULES must cover ${keyMod}`);
     }
 
     const memFiles = new Set(scannerIdentityFiles());

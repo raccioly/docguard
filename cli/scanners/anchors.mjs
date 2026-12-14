@@ -27,8 +27,9 @@
  */
 
 import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, lstatSync, readFileSync, statSync } from 'node:fs';
+import { dirname, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildIgnoreFilter, compileGlob, relPosix, walkFiles } from '../shared-ignore.mjs';
 import { fileContentAtRev, listTrackedFiles } from '../shared-git.mjs';
 import { requirementPatterns } from '../shared-requirements.mjs';
@@ -129,23 +130,41 @@ function withVolatile(source, request) {
   return volatile.size ? { ...request, volatile: [...volatile].sort((a, b) => a - b) } : request;
 }
 
-export const EXTRACTOR_MODULES = Object.freeze([
-  './anchor-tags.mjs',
-  './anchors.mjs',
-  './pattern-lexer.mjs',
-  './lexer/core.mjs',
-  './lexer/floor.mjs',
-  './lexer/literals.mjs',
-  './lexer/outline.mjs',
-  '../shared-languages.mjs',
-  './py-anchors.mjs',
-  './fingerprint.mjs',
-  './ts-decls.mjs',
-  './ts-anchors.mjs',
-  './ts-anchors-child.mjs',
-  './js-ast.mjs',
-  '../shared-requirements.mjs',
-]);
+const EXTRACTOR_ENTRY_POINTS = Object.freeze(['./anchors.mjs', './ts-anchors-child.mjs']);
+
+function collectExtractorModules() {
+  const baseDir = dirname(fileURLToPath(import.meta.url));
+  const seen = new Set();
+  const queue = EXTRACTOR_ENTRY_POINTS.map(entry => resolve(baseDir, entry));
+  const staticRe = /(?:^|[;\n])\s*(?:import|export)\s+(?:[^;'"]*?\s+from\s+)?['"](\.[^'"]+\.mjs)['"]/g;
+  const dynamicRe = /(?:import\(\s*|new\s+URL\(\s*)['"](\.[^'"]+\.mjs)['"]/g;
+  while (queue.length > 0) {
+    const abs = queue.shift();
+    if (seen.has(abs)) continue;
+    let src;
+    try {
+      if (!existsSync(abs) || !statSync(abs).isFile()) continue;
+      src = readFileSync(abs, 'utf8');
+    } catch { continue; }
+    seen.add(abs);
+    const cleaned = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
+    for (const re of [staticRe, dynamicRe]) {
+      re.lastIndex = 0;
+      for (const m of cleaned.matchAll(re)) {
+        const next = resolve(dirname(abs), m[1]);
+        if (!seen.has(next)) queue.push(next);
+      }
+    }
+  }
+  return [...seen]
+    .map(abs => {
+      const rel = relative(baseDir, abs).split(sep).join('/');
+      return rel.startsWith('.') ? rel : `./${rel}`;
+    })
+    .sort();
+}
+
+export const EXTRACTOR_MODULES = Object.freeze(collectExtractorModules());
 let extractorHash = null;
 function extractorIdentity() {
   if (!extractorHash) {
