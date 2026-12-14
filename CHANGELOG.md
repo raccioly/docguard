@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Rebase note for `v0.53.0` (`origin/main`)**: Set `package.json` `releaseDate` to `"2026-12-14"` to match the top `## [0.53.0] - 2026-12-14` heading when rebasing onto `v0.53.0`.
 - **Strict integer `docguard ci --threshold <n>` validation (spec 119, `docguard.trust-and-safety-fixes`)**: `ci --threshold` now requires a non-negative integer (`^\d+$`) and exits `2` on non-integer inputs such as `80%`, `85.5`, or `notanumber` (previously `parseInt` silently truncated `80%` to `80` and `85.5` to `85`).
 
 ### Added
