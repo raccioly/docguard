@@ -243,6 +243,26 @@ describe('Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes)', () =
     writeFileSync(join(dir, '.env.production'), 'API_KEY=sk-live1234567890abcdef123456\n');
     const res = validateSecurity(dir, {});
     assert.ok([...res.errors, ...res.warnings].some(msg => msg.includes('.env.production')));
+
+    for (const validPattern of ['.env', '/.env', '.env*', '**/.env', '*.env', 'backend/.env']) {
+      const okDir = makeTempDir('dg-sec010-ok-', t);
+      writeFileSync(join(okDir, '.gitignore'), `${validPattern}\n`);
+      const okRes = validateSecurity(okDir, {});
+      assert.equal(okRes.findings.some(f => f.code === 'SEC010'), false, `SEC010 false positive for ${validPattern}`);
+    }
+    for (const invalidContent of ['# .env\n', '!.env\n', '.env\n!.env\n', '.env.example\n']) {
+      const badDir = makeTempDir('dg-sec010-bad-', t);
+      writeFileSync(join(badDir, '.gitignore'), invalidContent);
+      const badRes = validateSecurity(badDir, {});
+      assert.equal(badRes.findings.some(f => f.code === 'SEC010'), true, `SEC010 must fire for ${JSON.stringify(invalidContent)}`);
+    }
+    // Real git repo with git check-ignore semantics (including nested override)
+    const gitOkDir = makeTempDir('dg-sec010-git-', t);
+    fixtureGit(gitOkDir, ['init']);
+    writeFileSync(join(gitOkDir, '.gitignore'), '.env\n**/.env\n');
+    assert.equal(validateSecurity(gitOkDir, {}).findings.some(f => f.code === 'SEC010'), false);
+    writeFileSync(join(gitOkDir, '.gitignore'), '.env\n!.env\n');
+    assert.equal(validateSecurity(gitOkDir, {}).findings.some(f => f.code === 'SEC010'), true);
   });
 
   // @req docguard.trust-and-safety-fixes#FR-008

@@ -15,6 +15,7 @@
 
 import { fileKind } from '../shared-file-kind.mjs';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { basename, resolve, join, extname } from 'node:path';
 import { shouldIgnore, relPosix, isNonProductPath, walkFiles as sharedWalkFiles } from '../shared-ignore.mjs';
 import { mkFinding, resultFromFindings, lineSuppresses } from '../findings.mjs';
@@ -851,15 +852,7 @@ export function validateSecurity(projectDir, config) {
   const gitignorePath = resolve(projectDir, '.gitignore');
   if (existsSync(gitignorePath)) {
     const gitignore = readFileSync(gitignorePath, 'utf-8');
-    const ignoresEnv = gitignore.split(/\r?\n/).some((rawLine) => {
-      const line = rawLine.trim();
-      if (!line || line.startsWith('#') || line.startsWith('!')) return false;
-      const normalized = line.replace(/^\/+/, '');
-      return /^\.env(?:\.local|\*|\.\*|$)/.test(normalized)
-        && !normalized.startsWith('.env.example')
-        && !normalized.startsWith('.env.sample')
-        && !normalized.startsWith('.env.template');
-    });
+    const ignoresEnv = gitignoreCoversEnv(projectDir, gitignore);
     if (ignoresEnv) {
       passed++;
     } else {
@@ -887,6 +880,52 @@ export function validateSecurity(projectDir, config) {
     ? { performed: scanned, applies: { applies: true, evidence: `scanned ${scanned} file(s) for hardcoded secrets` } }
     : (() => { const a = applies(projectDir, config); return { performed: 0, applies: { applies: a.applies, evidence: a.evidence } }; })();
   return { ...resultFromFindings(findings, { passed, total }), ...contract };
+}
+
+function isExampleEnvRule(norm) {
+  return /\.env\.(?:example|sample|template)(?:$|\/)/i.test(norm);
+}
+
+function gitignoreCoversEnv(projectDir, gitignore) {
+  const candidates = ['.env'];
+  let rootIgnored = false;
+  let subIgnored = false;
+
+  for (const rawLine of String(gitignore || '').split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const negated = trimmed.startsWith('!');
+    const pattern = (negated ? trimmed.slice(1) : trimmed).trim().replace(/^\/+/, '');
+    if (!pattern || isExampleEnvRule(pattern)) continue;
+
+    if (/^(?:\*\*\/|\*\/)?(?:\*?\.env(?:\.local|\*|\.\*)?)$/.test(pattern)) {
+      rootIgnored = !negated;
+      if (negated) subIgnored = false;
+      continue;
+    }
+
+    if (/^[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\/(?:\*?\.env(?:\.local|\*|\.\*)?)$/.test(pattern)) {
+      subIgnored = !negated;
+      if (!negated) {
+        const probe = pattern.replace(/\*\.env.*$/, '.env').replace(/\.env.*$/, '.env');
+        if (probe && !candidates.includes(probe)) candidates.push(probe);
+      }
+    }
+  }
+
+  if (existsSync(resolve(projectDir, '.git'))) {
+    for (const probe of candidates) {
+      const r = spawnSync('git', ['check-ignore', '-q', '--no-index', '--', probe], {
+        cwd: projectDir,
+        stdio: 'ignore',
+        timeout: 5000,
+      });
+      if (r.status === 0) return true;
+    }
+    return false;
+  }
+
+  return rootIgnored || subIgnored;
 }
 
 // v0.29 consolidation: traversal delegates to the shared canonical walker.
