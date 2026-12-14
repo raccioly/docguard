@@ -665,9 +665,23 @@ export function runMcp(projectDir, _config, flags = {}) {
 
 const HTTP_BODY_CAP = 4 * 1024 * 1024; // 4 MiB — guard payloads are large but bounded
 
+function normalizeHostHeader(rawHost) {
+  const value = String(rawHost || '').trim();
+  if (value.startsWith('[')) {
+    const end = value.indexOf(']');
+    if (end >= 0) return value.slice(1, end).toLowerCase();
+  }
+  return value.replace(/:\d+$/, '').replace(/^\[(.*)\]$/, '$1').toLowerCase();
+}
+
 function isLoopbackHost(host) {
-  const clean = String(host || '').replace(/^\[(.*)\]$/, '$1').toLowerCase();
+  const clean = normalizeHostHeader(host);
   return clean === '127.0.0.1' || clean === 'localhost' || clean === '::1';
+}
+
+function isWildcardHost(host) {
+  const clean = normalizeHostHeader(host);
+  return clean === '0.0.0.0' || clean === '::' || clean === '';
 }
 
 function constantTimeMatch(actual, expected) {
@@ -700,12 +714,22 @@ async function runMcpHttp(serving, flags) {
     return constantTimeMatch(auth, `Bearer ${apiKey}`) || constantTimeMatch(xkey, apiKey);
   };
 
+  const rawAllowedHosts = flags.allowedHosts || process.env.DOCGUARD_ALLOWED_HOSTS || '';
+  const allowedHosts = new Set(
+    String(rawAllowedHosts)
+      .split(',')
+      .map(h => normalizeHostHeader(h))
+      .filter(Boolean),
+  );
+
   const hostAllowed = (req) => {
     const rawHost = req.headers['host'];
     if (!rawHost) return true;
-    const hostname = String(rawHost).replace(/:\d+$/, '');
+    const hostname = normalizeHostHeader(rawHost);
+    if (allowedHosts.size > 0) return allowedHosts.has(hostname);
     if (isLoopbackHost(host)) return isLoopbackHost(hostname);
-    return hostname.replace(/^\[(.*)\]$/, '$1').toLowerCase() === String(host).replace(/^\[(.*)\]$/, '$1').toLowerCase();
+    if (isWildcardHost(host) && apiKey) return true;
+    return hostname === normalizeHostHeader(host);
   };
 
   const originAllowed = (req) => {

@@ -487,6 +487,20 @@ const COMMAND_HELP = {
     ],
     examples: ['docguard ignore', 'docguard ignore --format claimspec > ignore.claimspec.json'],
   },
+  mcp: {
+    summary: 'MCP server (stdio, or --transport http on loopback/API-key host) exposing guard, score, verify, and doc retrieval tools.',
+    usage: 'docguard mcp [--transport stdio|http] [--host <addr>] [--port <n>] [--path </mcp>] [--api-key <key>] [--allowed-hosts <csv>] [--root <dir>]...',
+    flags: [
+      ['--transport <mode>', 'stdio (default) or http (Streamable HTTP)'],
+      ['--host <addr>', 'Bind address for http (default 127.0.0.1; non-loopback requires --api-key)'],
+      ['--port <n>', 'HTTP port (default 8585; 0 for ephemeral)'],
+      ['--path <path>', 'HTTP mount path (default /mcp)'],
+      ['--api-key <key>', 'Bearer / X-API-Key secret (or DOCGUARD_API_KEY)'],
+      ['--allowed-hosts <csv>', 'Comma-separated Host header allowlist (or DOCGUARD_ALLOWED_HOSTS)'],
+      ['--root <dir>', 'Additional served project root (repeatable)'],
+    ],
+    examples: ['docguard mcp', 'docguard mcp --transport http --port 8585', 'docguard mcp --transport http --host 0.0.0.0 --api-key secret --allowed-hosts proxy.example'],
+  },
   reconcile: {
     summary: 'Classify changed implementation facts, approved intent, decisions, and unsupported evidence.',
     usage: 'docguard reconcile --since <ref> [--check|--write] [--format json]',
@@ -793,6 +807,9 @@ async function main() {
       i++;
     } else if (args[i] === '--api-key' && args[i + 1]) {
       flags.apiKey = args[i + 1];
+      i++;
+    } else if (args[i] === '--allowed-hosts' && args[i + 1] && command === 'mcp') {
+      flags.allowedHosts = args[i + 1];
       i++;
     } else if (args[i] === '--root' && args[i + 1]) {
       // mcp: another directory tree tool calls may target with projectDir
