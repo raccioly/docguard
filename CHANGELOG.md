@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Phase 4 precision corpus expansion, bounded MCP retrieval, and agent benchmark v4 (spec 122, `docguard.benchmarks-and-mcp-retrieval`).**
+  - **Precision corpus expansion**: expanded `benchmarks/corpus.json` and `benchmarks/baseline.json` (and regenerated `cli/precision-evidence-data.mjs`) across ten previously unmeasured core doc-drift validators (`drift`/`DRF002`, `environment`/`ENV003`, `apiSurface`/`API005`, `schemaSync`/`SCH002`, `testSpec`/`TSP003`, `docQuality`/`DQ009`, `changelog`/`CHG001`, `traceability`/`TRC004`, `generatedStaleness`/`GST002`, and `crossReference`/`XRF001`), growing the corpus from 41 to 61 cases (16 validators measured, 95% Wilson precision lower bound `0.889741`).
+  - **Bounded MCP retrieval tools**: added `docguard_search_docs` (section-ranked bounded search across canonical docs, specs, and instruction files with `docguard_read_section` read hints) and `docguard_requirement` (requirement resolution with spec status, `@implements` anchors, and `@req` tests) via `cli/scanners/mcp-retrieval.mjs` and `cli/commands/mcp.mjs`, enforcing `mcp-project-confinement`.
+  - **Agent benchmark protocol v4**: froze `benchmarks/agent-context/manifest-v4.json` (`docguard-agent-context-v4`), added `--protocol v4` and `isolatedCodexHome: true` support to `benchmarks/agent-context/run.mjs` evaluating `mcp-retrieval` vs `context-pack`, and documented it in `benchmarks/agent-context/results/README-v4.md`.
+
 - **Phase 3 product, onboarding & DX overhaul (spec 121, `docguard.dx-onboarding-and-ux`).**
   - **Day-1 onboarding**: added `--yes` (`-y`) and `--baseline` support on `docguard init`; in Smart Mode, `docguard init --write` writes scanned canonical docs plus starter `CHANGELOG.md` and `DRIFT-LOG.md` immediately, while `init --baseline` captures a Day-1 baseline.
   - **Decluttered `score` & 3-tier `--help`**: moved the full FDA ALCOA+ compliance table behind `docguard score --alcoa` (or `profile: "enterprise"`), replacing it by default with a 1-line ALCOA+ summary while preserving full `alcoa` fields in JSON/report/MCP; reorganized `docguard --help` into Everyday Core, Everyday Fix & AI Tools, AI Navigation & Diagnostics, and Enterprise Governance tiers.

@@ -52,7 +52,9 @@
     { "name": "docguard_read_section", "description": "Read one bounded section of a document" },
     { "name": "docguard_task_context", "description": "Deterministic context packet for a task" },
     { "name": "docguard_anchors", "description": "Code-to-requirement links and what each anchors to" },
-    { "name": "docguard_diagnose", "description": "Only what needs fixing, shaped for an agent to act on" }
+    { "name": "docguard_diagnose", "description": "Only what needs fixing, shaped for an agent to act on" },
+    { "name": "docguard_search_docs", "description": "Bounded full-text search across canonical docs, specs, and instructions" },
+    { "name": "docguard_requirement", "description": "Resolve a requirement ID to definition, anchors, and tests" }
   ],
   "compatibility": {
     "platforms": ["darwin", "win32", "linux"],

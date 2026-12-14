@@ -40,7 +40,7 @@
     },
     "codes": {
       "type": "object",
-      "propertyNames": { "pattern": "^[A-Z]{3}[0-9]{3}$" },
+      "propertyNames": { "pattern": "^[A-Z]{2,3}[0-9]{3}$" },
       "additionalProperties": { "$ref": "#/$defs/codeEvidence" }
     }
   },
@@ -168,7 +168,7 @@
         "aggregate": { "$ref": "#/$defs/cell" },
         "adjudicated": { "$ref": "#/$defs/adjudicated" },
         "byValidator": { "type": "object", "additionalProperties": { "$ref": "#/$defs/cell" } },
-        "byCode": { "type": "object", "propertyNames": { "pattern": "^[A-Z]{3}[0-9]{3}$" }, "additionalProperties": { "$ref": "#/$defs/codeEvidence" } }
+        "byCode": { "type": "object", "propertyNames": { "pattern": "^[A-Z]{2,3}[0-9]{3}$" }, "additionalProperties": { "$ref": "#/$defs/codeEvidence" } }
       }
     }
   }

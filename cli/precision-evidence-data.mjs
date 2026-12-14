@@ -14,36 +14,36 @@ export const PRECISION_EVIDENCE = Object.freeze({
   "$schema": "https://raccioly.github.io/docguard/schemas/docguard-precision-evidence.schema.json",
   "schemaVersion": 1,
   "measures": "benchmark-precision",
-  "caveat": "Benchmark precision on a deliberately balanced corpus of 20 defect and 20 clean-control cases across 20 repository groups and 20 causal families. This is DocGuard's precision on labelled cases, not the probability that a finding in your repository is real; quote every ratio with its n and Wilson 95% bound.",
+  "caveat": "Benchmark precision on a deliberately balanced corpus of 30 defect and 30 clean-control cases across 30 repository groups and 30 causal families. This is DocGuard's precision on labelled cases, not the probability that a finding in your repository is real; quote every ratio with its n and Wilson 95% bound.",
   "minN": 5,
   "source": {
-    "manifestDigest": "sha256:e8351fd392ba4ab2565499df93016f9c18f9402cbfa48f1504015172261df9df",
-    "toolVersion": "0.48.0",
-    "toolRevision": "0a74c26816509c2b15a597320c10ddedc9f3874a",
-    "detectorsDigest": "sha256:5bd522d45f5c317a2cc3b416a23b91506f5575702764481142d05cfcc445b479",
+    "manifestDigest": "sha256:52ec8ca98cef8c42e0e8877e3047627e1015a6ad0fe316f05eaaf8a8a4f22a46",
+    "toolVersion": "0.52.0",
+    "toolRevision": "5e94b2b45780130cff6569e33c6de22f7f406033",
+    "detectorsDigest": "sha256:3f53181ce6add3712d26b3ba0ed754ad7f71dc651f85983148de07ea6f270177",
     "reviewStatus": "reviewed",
-    "reviewedAt": "2026-11-14",
+    "reviewedAt": "2026-12-14",
     "reviewer": "DocGuard maintainers",
-    "limitations": "Finite scoped cases do not establish exhaustive documentation or detector correctness. Fourteen of the tool’s finding codes are measured here; the rest carry no benchmark evidence. ARC001, PSR006, PSR007, PSR008, STR004, STR008 and STR009 are each measured by a single defect/control pair in one repository group, so each point estimate is below the reporting floor and backs off to the whole-corpus tier. PSR008 has no positive example in the 21 real repositories surveyed (no two root instruction files share more than 13% of their lines), so its pair measures the detector, not its rate on real files."
+    "limitations": "Finite scoped cases do not establish exhaustive documentation or detector correctness. Twenty-four of the tool’s finding codes are measured here; the rest carry no benchmark evidence. Single-pair codes below minN (5) back off to the aggregate measured tier."
   },
   "aggregate": {
-    "cases": 40,
-    "repositoryGroups": 20,
-    "causalFamilies": 20,
-    "truePositives": 21,
+    "cases": 60,
+    "repositoryGroups": 30,
+    "causalFamilies": 30,
+    "truePositives": 31,
     "falsePositives": 0,
     "falseNegatives": 0,
-    "cleanControls": 20,
+    "cleanControls": 30,
     "cleanControlsWithFindings": 0,
-    "precisionDenominator": 21,
+    "precisionDenominator": 31,
     "precision": 1,
     "precisionInterval": [
-      0.845356,
+      0.889741,
       1
     ],
     "recall": 1,
     "recallInterval": [
-      0.845356,
+      0.889741,
       1
     ],
     "quotable": true,
@@ -54,7 +54,99 @@ export const PRECISION_EVIDENCE = Object.freeze({
     "ambiguous": 0
   },
   "byValidator": {
+    "apiSurface": {
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+    },
     "architecture": {
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+    },
+    "changelog": {
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+    },
+    "crossReference": {
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+    },
+    "docQuality": {
       "cases": 2,
       "repositoryGroups": 1,
       "causalFamilies": 1,
@@ -100,6 +192,75 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "quotable": false,
       "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
     },
+    "drift": {
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+    },
+    "environment": {
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+    },
+    "generatedStaleness": {
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+    },
     "pathScopedRules": {
       "cases": 8,
       "repositoryGroups": 4,
@@ -122,6 +283,29 @@ export const PRECISION_EVIDENCE = Object.freeze({
       ],
       "quotable": true,
       "notQuotableReason": null
+    },
+    "schemaSync": {
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
     },
     "security": {
       "cases": 20,
@@ -169,7 +353,53 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "quotable": false,
       "notQuotableReason": "Only 3 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
     },
+    "testSpec": {
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+    },
     "todoTracking": {
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+    },
+    "traceability": {
       "cases": 2,
       "repositoryGroups": 1,
       "causalFamilies": 1,
@@ -194,6 +424,62 @@ export const PRECISION_EVIDENCE = Object.freeze({
     }
   },
   "byCode": {
+    "API005": {
+      "status": "measured",
+      "validators": [
+        "apiSurface"
+      ],
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "backoff": {
+        "tier": "aggregate",
+        "key": "all-measured-codes",
+        "cases": 60,
+        "repositoryGroups": 30,
+        "causalFamilies": 30,
+        "truePositives": 31,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "cleanControls": 30,
+        "cleanControlsWithFindings": 0,
+        "precisionDenominator": 31,
+        "precision": 1,
+        "precisionInterval": [
+          0.889741,
+          1
+        ],
+        "recall": 1,
+        "recallInterval": [
+          0.889741,
+          1
+        ],
+        "quotable": true,
+        "notQuotableReason": null
+      },
+      "adjudicated": {
+        "policyDisagreements": 0,
+        "ambiguous": 0
+      }
+    },
     "ARC001": {
       "status": "measured",
       "validators": [
@@ -223,23 +509,303 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 40,
-        "repositoryGroups": 20,
-        "causalFamilies": 20,
-        "truePositives": 21,
+        "cases": 60,
+        "repositoryGroups": 30,
+        "causalFamilies": 30,
+        "truePositives": 31,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 20,
+        "cleanControls": 30,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 21,
+        "precisionDenominator": 31,
         "precision": 1,
         "precisionInterval": [
-          0.845356,
+          0.889741,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.845356,
+          0.889741,
+          1
+        ],
+        "quotable": true,
+        "notQuotableReason": null
+      },
+      "adjudicated": {
+        "policyDisagreements": 0,
+        "ambiguous": 0
+      }
+    },
+    "CHG001": {
+      "status": "measured",
+      "validators": [
+        "changelog"
+      ],
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "backoff": {
+        "tier": "aggregate",
+        "key": "all-measured-codes",
+        "cases": 60,
+        "repositoryGroups": 30,
+        "causalFamilies": 30,
+        "truePositives": 31,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "cleanControls": 30,
+        "cleanControlsWithFindings": 0,
+        "precisionDenominator": 31,
+        "precision": 1,
+        "precisionInterval": [
+          0.889741,
+          1
+        ],
+        "recall": 1,
+        "recallInterval": [
+          0.889741,
+          1
+        ],
+        "quotable": true,
+        "notQuotableReason": null
+      },
+      "adjudicated": {
+        "policyDisagreements": 0,
+        "ambiguous": 0
+      }
+    },
+    "DQ009": {
+      "status": "measured",
+      "validators": [
+        "docQuality"
+      ],
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "backoff": {
+        "tier": "aggregate",
+        "key": "all-measured-codes",
+        "cases": 60,
+        "repositoryGroups": 30,
+        "causalFamilies": 30,
+        "truePositives": 31,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "cleanControls": 30,
+        "cleanControlsWithFindings": 0,
+        "precisionDenominator": 31,
+        "precision": 1,
+        "precisionInterval": [
+          0.889741,
+          1
+        ],
+        "recall": 1,
+        "recallInterval": [
+          0.889741,
+          1
+        ],
+        "quotable": true,
+        "notQuotableReason": null
+      },
+      "adjudicated": {
+        "policyDisagreements": 0,
+        "ambiguous": 0
+      }
+    },
+    "DRF002": {
+      "status": "measured",
+      "validators": [
+        "drift"
+      ],
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "backoff": {
+        "tier": "aggregate",
+        "key": "all-measured-codes",
+        "cases": 60,
+        "repositoryGroups": 30,
+        "causalFamilies": 30,
+        "truePositives": 31,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "cleanControls": 30,
+        "cleanControlsWithFindings": 0,
+        "precisionDenominator": 31,
+        "precision": 1,
+        "precisionInterval": [
+          0.889741,
+          1
+        ],
+        "recall": 1,
+        "recallInterval": [
+          0.889741,
+          1
+        ],
+        "quotable": true,
+        "notQuotableReason": null
+      },
+      "adjudicated": {
+        "policyDisagreements": 0,
+        "ambiguous": 0
+      }
+    },
+    "ENV003": {
+      "status": "measured",
+      "validators": [
+        "environment"
+      ],
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "backoff": {
+        "tier": "aggregate",
+        "key": "all-measured-codes",
+        "cases": 60,
+        "repositoryGroups": 30,
+        "causalFamilies": 30,
+        "truePositives": 31,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "cleanControls": 30,
+        "cleanControlsWithFindings": 0,
+        "precisionDenominator": 31,
+        "precision": 1,
+        "precisionInterval": [
+          0.889741,
+          1
+        ],
+        "recall": 1,
+        "recallInterval": [
+          0.889741,
+          1
+        ],
+        "quotable": true,
+        "notQuotableReason": null
+      },
+      "adjudicated": {
+        "policyDisagreements": 0,
+        "ambiguous": 0
+      }
+    },
+    "GST002": {
+      "status": "measured",
+      "validators": [
+        "generatedStaleness"
+      ],
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "backoff": {
+        "tier": "aggregate",
+        "key": "all-measured-codes",
+        "cases": 60,
+        "repositoryGroups": 30,
+        "causalFamilies": 30,
+        "truePositives": 31,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "cleanControls": 30,
+        "cleanControlsWithFindings": 0,
+        "precisionDenominator": 31,
+        "precision": 1,
+        "precisionInterval": [
+          0.889741,
+          1
+        ],
+        "recall": 1,
+        "recallInterval": [
+          0.889741,
           1
         ],
         "quotable": true,
@@ -464,6 +1030,62 @@ export const PRECISION_EVIDENCE = Object.freeze({
         "recall": 1,
         "recallInterval": [
           0.565509,
+          1
+        ],
+        "quotable": true,
+        "notQuotableReason": null
+      },
+      "adjudicated": {
+        "policyDisagreements": 0,
+        "ambiguous": 0
+      }
+    },
+    "SCH002": {
+      "status": "measured",
+      "validators": [
+        "schemaSync"
+      ],
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "backoff": {
+        "tier": "aggregate",
+        "key": "all-measured-codes",
+        "cases": 60,
+        "repositoryGroups": 30,
+        "causalFamilies": 30,
+        "truePositives": 31,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "cleanControls": 30,
+        "cleanControlsWithFindings": 0,
+        "precisionDenominator": 31,
+        "precision": 1,
+        "precisionInterval": [
+          0.889741,
+          1
+        ],
+        "recall": 1,
+        "recallInterval": [
+          0.889741,
           1
         ],
         "quotable": true,
@@ -703,23 +1325,23 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 40,
-        "repositoryGroups": 20,
-        "causalFamilies": 20,
-        "truePositives": 21,
+        "cases": 60,
+        "repositoryGroups": 30,
+        "causalFamilies": 30,
+        "truePositives": 31,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 20,
+        "cleanControls": 30,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 21,
+        "precisionDenominator": 31,
         "precision": 1,
         "precisionInterval": [
-          0.845356,
+          0.889741,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.845356,
+          0.889741,
           1
         ],
         "quotable": true,
@@ -759,23 +1381,23 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 40,
-        "repositoryGroups": 20,
-        "causalFamilies": 20,
-        "truePositives": 21,
+        "cases": 60,
+        "repositoryGroups": 30,
+        "causalFamilies": 30,
+        "truePositives": 31,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 20,
+        "cleanControls": 30,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 21,
+        "precisionDenominator": 31,
         "precision": 1,
         "precisionInterval": [
-          0.845356,
+          0.889741,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.845356,
+          0.889741,
           1
         ],
         "quotable": true,
@@ -815,23 +1437,23 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 40,
-        "repositoryGroups": 20,
-        "causalFamilies": 20,
-        "truePositives": 21,
+        "cases": 60,
+        "repositoryGroups": 30,
+        "causalFamilies": 30,
+        "truePositives": 31,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 20,
+        "cleanControls": 30,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 21,
+        "precisionDenominator": 31,
         "precision": 1,
         "precisionInterval": [
-          0.845356,
+          0.889741,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.845356,
+          0.889741,
           1
         ],
         "quotable": true,
@@ -871,23 +1493,23 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 40,
-        "repositoryGroups": 20,
-        "causalFamilies": 20,
-        "truePositives": 21,
+        "cases": 60,
+        "repositoryGroups": 30,
+        "causalFamilies": 30,
+        "truePositives": 31,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 20,
+        "cleanControls": 30,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 21,
+        "precisionDenominator": 31,
         "precision": 1,
         "precisionInterval": [
-          0.845356,
+          0.889741,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.845356,
+          0.889741,
           1
         ],
         "quotable": true,
@@ -927,23 +1549,191 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 40,
-        "repositoryGroups": 20,
-        "causalFamilies": 20,
-        "truePositives": 21,
+        "cases": 60,
+        "repositoryGroups": 30,
+        "causalFamilies": 30,
+        "truePositives": 31,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 20,
+        "cleanControls": 30,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 21,
+        "precisionDenominator": 31,
         "precision": 1,
         "precisionInterval": [
-          0.845356,
+          0.889741,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.845356,
+          0.889741,
+          1
+        ],
+        "quotable": true,
+        "notQuotableReason": null
+      },
+      "adjudicated": {
+        "policyDisagreements": 0,
+        "ambiguous": 0
+      }
+    },
+    "TRC004": {
+      "status": "measured",
+      "validators": [
+        "traceability"
+      ],
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "backoff": {
+        "tier": "aggregate",
+        "key": "all-measured-codes",
+        "cases": 60,
+        "repositoryGroups": 30,
+        "causalFamilies": 30,
+        "truePositives": 31,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "cleanControls": 30,
+        "cleanControlsWithFindings": 0,
+        "precisionDenominator": 31,
+        "precision": 1,
+        "precisionInterval": [
+          0.889741,
+          1
+        ],
+        "recall": 1,
+        "recallInterval": [
+          0.889741,
+          1
+        ],
+        "quotable": true,
+        "notQuotableReason": null
+      },
+      "adjudicated": {
+        "policyDisagreements": 0,
+        "ambiguous": 0
+      }
+    },
+    "TSP003": {
+      "status": "measured",
+      "validators": [
+        "testSpec"
+      ],
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "backoff": {
+        "tier": "aggregate",
+        "key": "all-measured-codes",
+        "cases": 60,
+        "repositoryGroups": 30,
+        "causalFamilies": 30,
+        "truePositives": 31,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "cleanControls": 30,
+        "cleanControlsWithFindings": 0,
+        "precisionDenominator": 31,
+        "precision": 1,
+        "precisionInterval": [
+          0.889741,
+          1
+        ],
+        "recall": 1,
+        "recallInterval": [
+          0.889741,
+          1
+        ],
+        "quotable": true,
+        "notQuotableReason": null
+      },
+      "adjudicated": {
+        "policyDisagreements": 0,
+        "ambiguous": 0
+      }
+    },
+    "XRF001": {
+      "status": "measured",
+      "validators": [
+        "crossReference"
+      ],
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "backoff": {
+        "tier": "aggregate",
+        "key": "all-measured-codes",
+        "cases": 60,
+        "repositoryGroups": 30,
+        "causalFamilies": 30,
+        "truePositives": 31,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "cleanControls": 30,
+        "cleanControlsWithFindings": 0,
+        "precisionDenominator": 31,
+        "precision": 1,
+        "precisionInterval": [
+          0.889741,
+          1
+        ],
+        "recall": 1,
+        "recallInterval": [
+          0.889741,
           1
         ],
         "quotable": true,

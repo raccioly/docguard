@@ -13,8 +13,8 @@ import { dirname, isAbsolute, resolve, sep } from 'node:path';
 
 export const BENCHMARK_SCHEMA_URL = 'https://raccioly.github.io/docguard/schemas/docguard-benchmark.schema.json';
 const CASE_ID = /^[a-z0-9][a-z0-9._-]{2,127}$/;
-const CODE = /^[A-Z]{3}\d{3}$/;
-const IDENTITY = /^([A-Z]{3}\d{3})@(.+)$/;
+const CODE = /^[A-Z]{2,3}\d{3}$/;
+const IDENTITY = /^([A-Z]{2,3}\d{3})@(.+)$/;
 const CLASSIFICATIONS = new Set(['defect', 'clean_control', 'ambiguous', 'unsupported_syntax', 'policy_disagreement']);
 const SPLITS = new Set(['development', 'evaluation']);
 const TIERS = new Set(['js-ast', 'py-ast', 'regex-fallback', 'fallback-language', 'mixed', 'not-applicable']);

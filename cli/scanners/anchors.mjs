@@ -613,7 +613,7 @@ export function computeAnchorStatus(projectDir, config = {}, options = {}) {
 const isCodeSuspect = link => link.state === 'suspect' && (link.side === 'code' || link.side === 'both');
 
 /** Every test reference (`@req`, `@covers`, a test label) per requirement identity. */
-function testReferences(projectDir, config, index) {
+export function testReferences(projectDir, config, index) {
   const patterns = requirementPatterns(config);
   const files = listTrackedFiles(projectDir) || (() => { const out = []; walkFiles(projectDir, abs => { out.push(relPosix(projectDir, abs)); }); return out; })();
   const ignored = buildIgnoreFilter(config.ignore || []);

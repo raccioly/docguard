@@ -1,0 +1,21 @@
+# Feature Specification: Phase 4 Precision Corpus, MCP Retrieval & Agent Benchmark v4
+
+**Spec ID**: `docguard.benchmarks-and-mcp-retrieval`
+**Status**: Active
+**Created**: 2026-12-14
+
+## Overview
+
+Close the largest remaining product and empirical credibility gaps: expand `benchmarks/corpus.json` and `benchmarks/baseline.json` (plus generated `cli/precision-evidence-data.mjs`) across ten previously unmeasured core doc-drift validators (`drift`, `environment`, `apiSurface`, `schemaSync`, `testSpec`, `docQuality`, `changelog`, `traceability`, `generatedStaleness`, `crossReference`), double down on bounded MCP retrieval by adding `docguard_search_docs` and `docguard_requirement` in `cli/scanners/mcp-retrieval.mjs` and `cli/commands/mcp.mjs`, and freeze the `docguard-agent-context-v4` protocol evaluating on-demand `mcp-retrieval` with isolated `CODEX_HOME`.
+
+## Functional Requirements
+
+- **FR-001 (Precision Corpus Expansion)**: Add ten clean-control / defect pairs across ten previously unmeasured core doc-drift validators (`drift`, `environment`, `apiSurface`, `schemaSync`, `testSpec`, `docQuality`, `changelog`, `traceability`, `generatedStaleness`, `crossReference`) in `benchmarks/fixtures/*` and `benchmarks/corpus.json`, update `benchmarks/baseline.json`, and regenerate `cli/precision-evidence-data.mjs` via `npm run generate:precision-evidence` without disturbing existing invariant codes.
+- **FR-002 (Bounded MCP Retrieval Tools)**: Add `docguard_search_docs` (scoped full-text search across canonical docs, specs, and agent files with bounded snippets and `docguard_read_section` read hints) and `docguard_requirement` (requirement lookup by full or bare ID enriched with registry state, `@implements` anchors, and `@req` tests) via `cli/scanners/mcp-retrieval.mjs` and `cli/commands/mcp.mjs`, enforcing `mcp-project-confinement`.
+- **FR-003 (Agent Context Benchmark v4 Protocol)**: Freeze `benchmarks/agent-context/manifest-v4.json`, support `--protocol v4` in `benchmarks/agent-context/run.mjs` (evaluating `task-only`, `context-pack`, and `mcp-retrieval` with `isolatedCodexHome: true`), and document the protocol in `benchmarks/agent-context/results/README-v4.md`.
+
+## Success Criteria
+
+- **SC-001**: `node benchmarks/run.mjs` passes all 51 local fixture cases (`50 PASS` + `1 UNSUPPORTED`, `0 FAIL`) and `PRECISION_EVIDENCE.byValidator` marks all ten added doc-drift validators as `measured`.
+- **SC-002**: `docguard_search_docs` and `docguard_requirement` work over unit dispatch and JSON-RPC stdio MCP calls, enforce served-root confinement, and are documented in `docs/reference/mcp.md`.
+- **SC-003**: `node benchmarks/agent-context/run.mjs --protocol v4` verifies v4 manifest digest and frozen fixtures cleanly, and full `npm test`, `npm run fuzz`, and `docguard guard` pass with 0 errors.

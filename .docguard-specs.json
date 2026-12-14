@@ -2490,6 +2490,88 @@
       }
     },
     {
+      "specId": "docguard.benchmarks-and-mcp-retrieval",
+      "path": "specs/122-benchmarks-and-mcp-retrieval/spec.md",
+      "reviewed": {
+        "lifecycle": {
+          "approval": "draft",
+          "delivery": "planned",
+          "context": "current",
+          "retirementReason": null,
+          "storage": "working_tree",
+          "persistenceModel": null
+        },
+        "relations": {
+          "extends": [],
+          "duplicates": [],
+          "conflictsWith": [],
+          "supersedes": [],
+          "supersededBy": []
+        },
+        "scope": {
+          "canonicalDocs": []
+        },
+        "reconciliation": {
+          "lastReviewedRevision": null,
+          "outcomes": []
+        }
+      },
+      "intent": {
+        "requirements": [
+          "docguard.benchmarks-and-mcp-retrieval#FR-001",
+          "docguard.benchmarks-and-mcp-retrieval#FR-002",
+          "docguard.benchmarks-and-mcp-retrieval#FR-003",
+          "docguard.benchmarks-and-mcp-retrieval#SC-001",
+          "docguard.benchmarks-and-mcp-retrieval#SC-002",
+          "docguard.benchmarks-and-mcp-retrieval#SC-003"
+        ]
+      },
+      "observed": {
+        "artifacts": [
+          {
+            "path": "specs/122-benchmarks-and-mcp-retrieval/spec.md",
+            "digest": "sha256:c2d3067e82fe3bd51cc95d225cd8d89250db81750784e30d68287d014a72f4c4"
+          },
+          {
+            "path": "specs/122-benchmarks-and-mcp-retrieval/plan.md",
+            "digest": "sha256:227a939dd65a59c9c6851082c0122f50fb4e2d16ac4ed26e61d446d0025046cc"
+          },
+          {
+            "path": "specs/122-benchmarks-and-mcp-retrieval/tasks.md",
+            "digest": "sha256:e7656272c55eeb23ce20fb041b95957523768292d74d5e125094c1185f1b0047"
+          }
+        ],
+        "taskCompletion": {
+          "checked": 5,
+          "total": 5
+        },
+        "implementationEvidence": [
+          {
+            "requirementId": "FR-002",
+            "file": "cli/scanners/mcp-retrieval.mjs",
+            "line": 8
+          }
+        ],
+        "testEvidence": [
+          {
+            "requirementId": "FR-001",
+            "file": "tests/benchmarks-and-mcp-retrieval.test.mjs",
+            "line": 6
+          },
+          {
+            "requirementId": "FR-002",
+            "file": "tests/benchmarks-and-mcp-retrieval.test.mjs",
+            "line": 7
+          },
+          {
+            "requirementId": "FR-003",
+            "file": "tests/benchmarks-and-mcp-retrieval.test.mjs",
+            "line": 8
+          }
+        ]
+      }
+    },
+    {
       "specId": "docguard.budget-deterministic",
       "path": "specs/062-budget-deterministic/spec.md",
       "reviewed": {
@@ -23562,7 +23644,7 @@
           {
             "requirementId": "FR-005",
             "file": "benchmarks/agent-context/run.mjs",
-            "line": 59
+            "line": 67
           },
           {
             "requirementId": "FR-005",

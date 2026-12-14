@@ -81,6 +81,8 @@ none.
 | `docguard_task_context` | `task` (required) | The packet `docguard agent --task <text> --format json` prints: task-linked requirements, code and test pointers, excerpts and verification steps. It abstains when relevance is weak |
 | `docguard_anchors` | `spec`, `file` (optional) | The listing `docguard anchors --format json` prints: each `@implements`/`@req` tag, the requirement it resolves to, and the file, symbol, statement or route it anchors to with its tier, plus problems. Bounded to 200 links; it never writes the anchor lock |
 | `docguard_diagnose` | none | `status`, error and warning counts, `nextStep`, and `problems`: only the validators with errors or warnings, each with its findings and suggestions |
+| `docguard_search_docs` | `query` (required), `scope` (`"all"`, `"canonical"`, `"specs"`, `"agent"`), `limit` (`1..25`, default `10`) | Bounded full-text search across canonical docs, specs, and instruction files: ranked section hits, short snippets, and `docguard_read_section` read hints |
+| `docguard_requirement` | `id` (required, e.g. `specId#FR-001` or `FR-001`) | Resolved requirement definition, spec registry delivery/approval status, `@implements` anchors, and `@req` tests |
 
 ### Compact and full guard responses
 

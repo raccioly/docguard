@@ -61,6 +61,8 @@ stdio and `--transport http`).
 | `docguard_task_context` | The `agent --task` context packet: task-linked requirements, code and test pointers, excerpts |
 | `docguard_anchors` | Each `@implements`/`@req` tag, the requirement it resolves to, and the symbol, statement, route or file it anchors to, with its tier |
 | `docguard_diagnose` | Failing/warning validators with per-finding suggestions, shaped for action |
+| `docguard_search_docs` | Bounded full-text search across canonical docs, specs, and instructions with `docguard_read_section` read hints |
+| `docguard_requirement` | Resolve a requirement ID (`specId#FR-001` or `FR-001`) to its definition, status, anchors, and tests |
 
 The server is read-only and never scaffolds. It keeps stdout as a pure JSON-RPC
 transport. When a tool fails (for example, because `.docguard.json` is

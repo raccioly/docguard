@@ -1,0 +1,146 @@
+/**
+ * Regression suite for Phase 4: Precision Corpus Expansion, Bounded MCP
+ * Retrieval Tools, and Agent Context Benchmark v4
+ * (`specs/122-benchmarks-and-mcp-retrieval`).
+ *
+ * @req docguard.benchmarks-and-mcp-retrieval#FR-001
+ * @req docguard.benchmarks-and-mcp-retrieval#FR-002
+ * @req docguard.benchmarks-and-mcp-retrieval#FR-003
+ */
+
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { makeTempDir } from './helpers/temp-dir.mjs';
+import { PRECISION_EVIDENCE } from '../cli/precision-evidence.mjs';
+import { searchDocs, lookupRequirement } from '../cli/scanners/mcp-retrieval.mjs';
+import {
+  buildTrialPrompt,
+  loadManifest,
+  orderedTrials,
+  V4_MANIFEST_DIGEST,
+  verifyFixtures,
+} from '../benchmarks/agent-context/run.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, '..');
+const CLI = join(ROOT, 'cli/docguard.mjs');
+
+function mcpCall(cwd, requests) {
+  const proc = spawn(process.execPath, [CLI, 'mcp', '--dir', cwd], { stdio: ['pipe', 'pipe', 'pipe'] });
+  return new Promise((res, rej) => {
+    let out = '';
+    let err = '';
+    proc.stdout.on('data', d => { out += d; });
+    proc.stderr.on('data', d => { err += d; });
+    proc.on('error', rej);
+    proc.on('close', () => {
+      const responses = out.trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
+      res({ responses, err });
+    });
+    for (const msg of requests) proc.stdin.write(`${JSON.stringify(msg)}\n`);
+    proc.stdin.end();
+  });
+}
+
+describe('FR-001: Precision corpus coverage across ten core doc-drift validators', () => {
+  it('measures all ten newly added doc-drift validators and their codes in PRECISION_EVIDENCE', () => {
+    const expected = [
+      ['drift', 'DRF002'],
+      ['environment', 'ENV003'],
+      ['apiSurface', 'API005'],
+      ['schemaSync', 'SCH002'],
+      ['testSpec', 'TSP003'],
+      ['docQuality', 'DQ009'],
+      ['changelog', 'CHG001'],
+      ['traceability', 'TRC004'],
+      ['generatedStaleness', 'GST002'],
+      ['crossReference', 'XRF001'],
+    ];
+    for (const [validatorKey, code] of expected) {
+      assert.equal(PRECISION_EVIDENCE.byValidator[validatorKey]?.cases >= 2, true, `${validatorKey} in byValidator`);
+      assert.equal(PRECISION_EVIDENCE.byCode[code]?.status, 'measured', `${code} measured`);
+      assert.equal(PRECISION_EVIDENCE.byCode[code]?.truePositives >= 1, true, `${code} TP`);
+      assert.equal(PRECISION_EVIDENCE.byCode[code]?.cleanControls >= 1, true, `${code} clean control`);
+    }
+  });
+});
+
+describe('FR-002: Bounded MCP retrieval (docguard_search_docs & docguard_requirement)', () => {
+  it('ranks relevant sections with read hints and resolves requirements + anchors + tests', async () => {
+    const root = makeTempDir('dg-p4-mcp-');
+    const proj = join(root, 'app');
+    const outside = join(root, 'secret');
+    mkdirSync(join(proj, 'docs-canonical'), { recursive: true });
+    mkdirSync(join(proj, 'specs/001-billing'), { recursive: true });
+    mkdirSync(join(proj, 'src'), { recursive: true });
+    mkdirSync(join(proj, 'tests'), { recursive: true });
+    mkdirSync(outside, { recursive: true });
+    writeFileSync(join(outside, 'AGENTS.md'), '# Outside\nsecret token\n');
+
+    writeFileSync(join(proj, 'package.json'), JSON.stringify({ name: 'demo', version: '1.0.0' }));
+    writeFileSync(join(proj, '.docguard.json'), JSON.stringify({ projectName: 'demo', profile: 'starter', version: '0.5' }));
+    writeFileSync(join(proj, 'docs-canonical/ARCHITECTURE.md'),
+      '# Architecture\n\n## Payment Retries\n\nExponential backoff caps at 5 attempts for idempotent webhook delivery.\n');
+    writeFileSync(join(proj, 'specs/001-billing/spec.md'),
+      '# Spec\n\n**Spec ID**: `acme.billing`\n\n- **FR-001**: Cap webhook retry attempts at 5.\n');
+    writeFileSync(join(proj, 'src/retry.mjs'),
+      '/** @implements acme.billing#FR-001 */\nexport const MAX_RETRIES = 5;\n');
+    writeFileSync(join(proj, 'tests/retry.test.mjs'),
+      '/** @req acme.billing#FR-001 */\nimport test from "node:test";\ntest("caps retries", () => {});\n');
+
+    const unitSearch = searchDocs(proj, {}, { query: 'webhook backoff', scope: 'all', limit: 5 });
+    assert.equal(unitSearch.results.length >= 1, true);
+    assert.equal(unitSearch.results[0].doc, 'docs-canonical/ARCHITECTURE.md');
+    assert.equal(unitSearch.results[0].anchor, 'payment-retries');
+    assert.equal(unitSearch.results[0].readHint.tool, 'docguard_read_section');
+    assert.ok(unitSearch.results[0].snippet.length <= 240);
+
+    const req = lookupRequirement(proj, {}, { id: 'acme.billing#FR-001' });
+    assert.equal(req.found, true);
+    assert.equal(req.matches.length, 1);
+    assert.equal(req.matches[0].fullId, 'acme.billing#FR-001');
+    assert.ok(req.matches[0].anchors.some(a => a.file === 'src/retry.mjs'));
+    assert.ok(req.matches[0].tests.some(t => t.file === 'tests/retry.test.mjs'));
+
+    const { responses } = await mcpCall(proj, [
+      { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05', capabilities: {} } },
+      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'docguard_search_docs', arguments: { query: 'webhook', scope: 'canonical' } } },
+      { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'docguard_requirement', arguments: { id: 'FR-001' } } },
+      { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'docguard_search_docs', arguments: { query: 'secret', projectDir: '../secret' } } },
+    ]);
+    const searchRes = JSON.parse(responses.find(r => r.id === 2).result.content[0].text);
+    assert.equal(searchRes.results[0].doc, 'docs-canonical/ARCHITECTURE.md');
+    const reqRes = JSON.parse(responses.find(r => r.id === 3).result.content[0].text);
+    assert.equal(reqRes.found, true);
+    const confinedRes = responses.find(r => r.id === 4).result;
+    assert.equal(confinedRes.isError, true, 'outside projectDir must be refused');
+  });
+});
+
+describe('FR-003: Agent Context Benchmark v4 (mcp-retrieval, isolated CODEX_HOME)', () => {
+  it('validates manifest-v4.json digest, 54-trial matrix, mcp-retrieval prompt, and fixtures', () => {
+    assert.match(V4_MANIFEST_DIGEST, /^sha256:[a-f0-9]{64}$/);
+    const manifest = loadManifest(join(ROOT, 'benchmarks/agent-context/manifest-v4.json'));
+    assert.equal(manifest.protocol.id, 'docguard-agent-context-v4');
+    assert.equal(manifest.protocol.isolatedCodexHome, true);
+    assert.deepEqual(manifest.conditions, ['task-only', 'context-pack', 'mcp-retrieval']);
+    assert.equal(orderedTrials(manifest).length, 54);
+
+    const task = manifest.tasks[0];
+    const prompt = buildTrialPrompt(task, 'mcp-retrieval', join(ROOT, 'benchmarks/agent-context', task.fixture));
+    assert.match(prompt, /docguard_search_docs/);
+    assert.match(prompt, /docguard_requirement/);
+    assert.doesNotMatch(prompt, /BEGIN MCP-RETRIEVAL CONTEXT/);
+
+    const cliRes = spawnSync(process.execPath, [join(ROOT, 'benchmarks/agent-context/run.mjs'), '--protocol', 'v4'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    });
+    assert.equal(cliRes.status, 0, cliRes.stderr);
+    assert.equal(JSON.parse(cliRes.stdout).status, 'validated');
+  });
+});

@@ -896,7 +896,7 @@ npx docguard-cli agents --check    # CI gate: exit 2 if any synced variant is st
 
 ### `docguard mcp`
 
-**MCP server over stdio** (or `--transport http`, loopback by default). DocGuard's read-only core becomes native agent tools (`docguard_guard`, `docguard_score`, `docguard_explain`, `docguard_verify_evidence`, `docguard_verify_claims`, `docguard_report`, `docguard_docs_for_path`, `docguard_doc_structure`, `docguard_read_section`, `docguard_task_context`, `docguard_anchors`, `docguard_diagnose`). `docguard_guard` returns each fact once by default. Pass `detail: "full"` for the complete contract. The four navigation tools answer "which docs describe this file?" and read one bounded section at a time. So an agent does not load whole documents, and none of them calls a model.
+**MCP server over stdio** (or `--transport http`, loopback by default). DocGuard's read-only core becomes native agent tools (`docguard_guard`, `docguard_score`, `docguard_explain`, `docguard_verify_evidence`, `docguard_verify_claims`, `docguard_report`, `docguard_docs_for_path`, `docguard_doc_structure`, `docguard_read_section`, `docguard_task_context`, `docguard_anchors`, `docguard_diagnose`, `docguard_search_docs`, `docguard_requirement`). `docguard_guard` returns each fact once by default. Pass `detail: "full"` for the complete contract. The four navigation tools answer "which docs describe this file?" and read one bounded section at a time. So an agent does not load whole documents, and none of them calls a model.
 
 ```bash
 claude mcp add docguard -- npx docguard-cli mcp

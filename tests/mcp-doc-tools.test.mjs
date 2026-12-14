@@ -103,8 +103,8 @@ function mcp(dir, calls) {
 
 const NEW_TOOLS = ['docguard_docs_for_path', 'docguard_doc_structure', 'docguard_read_section', 'docguard_task_context'];
 const OLD_TOOLS = ['docguard_guard', 'docguard_score', 'docguard_explain', 'docguard_verify_evidence', 'docguard_verify_claims', 'docguard_report', 'docguard_diagnose'];
-// Added after this spec: docguard.requirement-anchors#FR-021.
-const LATER_TOOLS = ['docguard_anchors'];
+// Added after this spec: docguard.requirement-anchors#FR-021, docguard.benchmarks-and-mcp-retrieval#FR-002.
+const LATER_TOOLS = ['docguard_anchors', 'docguard_requirement', 'docguard_search_docs'];
 
 describe('the tool list (FR-001, FR-009)', () => {
   it('adds four read-only tools, keeps the seven, and offers no model-backed tool', () => {

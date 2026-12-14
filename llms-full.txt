@@ -2030,6 +2030,7 @@ schema keys.
 | 2026-07-03 | `templates/commands/*`, `CHANGELOG.md`, `docs/ai-integration.md` | None | v0.29 batch audit: the DRIFT mentions in recently-committed files are the known by-design classes above (template instruction text, validator docstrings, changelog prose, and the new AI-integration guide's workflow step 6 teaching the drift protocol). No new code deviations from canonical docs were introduced by the findings migration, generate split, or integration-surface work. | Info | Audited — no actionable drift |
 | 2026-07-03 | post-v0.29 batch (`cli/scanners/speckit.mjs`, `tests/speckit-phantom.test.mjs`, `packaging/*`) | None | Post-release batch audit (phantom detection, instruction audit, trace --features, distribution files): DRIFT mentions are validator/test/doc prose of the by-design classes above. No new code deviations. | Info | Audited — no actionable drift |
 | 2026-11-03 | specs 081–092 (`tests/verdict-contract.test.mjs`, `specs/081-verdict-contract/*`, `specs/083-enforcement-ladder/spec.md`) | None | Batch audit of the DocGuard × AI-DLC program: every added `// DRIFT:` mention is test data (the Drift validator's `no-matches` reason) or spec prose explaining the `empty` verdict. No code deviation from canonical docs was introduced. | Info | Audited — no actionable drift |
+| 2026-12-14 | `benchmarks/fixtures/drift-comment-control/src/retry.js` | None | Precision benchmark fixture testing `DRF002` clean-control vs defect detection against its local `DRIFT-LOG.md`. | Info | By design — benchmark fixture |
 
 
 ---
@@ -2047,6 +2048,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+
+- **Phase 4 precision corpus expansion, bounded MCP retrieval, and agent benchmark v4 (spec 122, `docguard.benchmarks-and-mcp-retrieval`).**
+  - **Precision corpus expansion**: expanded `benchmarks/corpus.json` and `benchmarks/baseline.json` (and regenerated `cli/precision-evidence-data.mjs`) across ten previously unmeasured core doc-drift validators (`drift`/`DRF002`, `environment`/`ENV003`, `apiSurface`/`API005`, `schemaSync`/`SCH002`, `testSpec`/`TSP003`, `docQuality`/`DQ009`, `changelog`/`CHG001`, `traceability`/`TRC004`, `generatedStaleness`/`GST002`, and `crossReference`/`XRF001`), growing the corpus from 41 to 61 cases (16 validators measured, 95% Wilson precision lower bound `0.889741`).
+  - **Bounded MCP retrieval tools**: added `docguard_search_docs` (section-ranked bounded search across canonical docs, specs, and instruction files with `docguard_read_section` read hints) and `docguard_requirement` (requirement resolution with spec status, `@implements` anchors, and `@req` tests) via `cli/scanners/mcp-retrieval.mjs` and `cli/commands/mcp.mjs`, enforcing `mcp-project-confinement`.
+  - **Agent benchmark protocol v4**: froze `benchmarks/agent-context/manifest-v4.json` (`docguard-agent-context-v4`), added `--protocol v4` and `isolatedCodexHome: true` support to `benchmarks/agent-context/run.mjs` evaluating `mcp-retrieval` vs `context-pack`, and documented it in `benchmarks/agent-context/results/README-v4.md`.
 
 - **Phase 3 product, onboarding & DX overhaul (spec 121, `docguard.dx-onboarding-and-ux`).**
   - **Day-1 onboarding**: added `--yes` (`-y`) and `--baseline` support on `docguard init`; in Smart Mode, `docguard init --write` writes scanned canonical docs plus starter `CHANGELOG.md` and `DRIFT-LOG.md` immediately, while `init --baseline` captures a Day-1 baseline.
@@ -2432,13 +2438,8 @@ Budget-Exempt: bytes:llms-full.txt — +42 KB (14.5%) is this release's new docu
   or set `"enforcement": "standard"` to keep the earlier exit codes. `docguard
   upgrade` previews all of this for your project and writes nothing; the page
   [Upgrading to Strict](docs/upgrading-to-strict.md) shows real output.
-  `docguard init` writes no `enforcement` key unless you pass
-  `--enforcement strict|standard` or answer the setup question with the
-  non-default, and it no longer writes `"architecture": false` or
-  `"security": false` into a new `.docguard.json`. Under strict a
-  `"validators": { "<key>": false }` entry does not switch a check off (most
 
-<!-- truncated: 6917 more lines — read CHANGELOG.md directly -->
+<!-- truncated: 6922 more lines — read CHANGELOG.md directly -->
 
 ---
 

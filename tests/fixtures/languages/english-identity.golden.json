@@ -496,7 +496,16 @@
           "confidence": "low",
           "disposition": "escalate",
           "evidence": {
-            "status": "not-measured"
+            "status": "measured",
+            "n": 1,
+            "precision": null,
+            "precisionInterval": [
+              0.206543,
+              1
+            ],
+            "quotable": false,
+            "measuredOnVersion": "0.52.0",
+            "measuredOnRunningVersion": true
           },
           "parserTier": "not-applicable",
           "message": "Source-to-Test Map: source file `src/missing.js` not found on disk — stale entry?",

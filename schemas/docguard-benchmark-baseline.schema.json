@@ -16,7 +16,7 @@
   "$defs": {
     "line": { "type": "string", "minLength": 1, "maxLength": 1024, "pattern": "^[^\\u0000\\r\\n]+$" },
     "caseId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$" },
-    "identity": { "type": "string", "pattern": "^[A-Z]{3}[0-9]{3}@[^/\\\\][^\\\\]*$" },
+    "identity": { "type": "string", "pattern": "^[A-Z]{2,3}[0-9]{3}@[^/\\\\][^\\\\]*$" },
     "sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
     "ratio": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
     "interval": {
@@ -112,7 +112,7 @@
           "required": ["validatorKey", "codes"],
           "properties": {
             "validatorKey": { "$ref": "#/$defs/line" },
-            "codes": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Z]{3}[0-9]{3}$" } }
+            "codes": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Z]{2,3}[0-9]{3}$" } }
           }
         },
         "expected": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/identity" } },

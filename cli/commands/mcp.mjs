@@ -48,6 +48,7 @@ import { coverSemanticClaims, evaluateEvidence } from '../evidence/evaluate.mjs'
 import { docsForPath, docStructure, readSection, READ_DEFAULT_BYTES, READ_MAX_BYTES } from '../scanners/doc-references.mjs';
 import { buildTaskContextPacket } from '../scanners/task-context.mjs';
 import { computeAnchorStatus } from '../scanners/anchors.mjs';
+import { searchDocs, lookupRequirement } from '../scanners/mcp-retrieval.mjs';
 import { releaseAge, updateHintText } from '../release-age.mjs';
 
 const _PKG = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'package.json'), 'utf-8'));
@@ -228,6 +229,36 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: { ...PROJECT_DIR_PROP },
+    },
+    annotations: READONLY_ANNOTATIONS,
+  },
+  {
+    name: 'docguard_search_docs',
+    title: 'Search canonical docs, specs, and instructions',
+    description: 'Bounded full-text search across canonical docs, specs, and agent instruction files. Returns ranked section matches with snippets and docguard_read_section hints. Read-only, deterministic, no model.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'Non-empty search query (terms or phrase)' },
+        scope: { type: 'string', enum: ['all', 'canonical', 'specs', 'agent'], description: 'Restrict search to canonical docs, specs, agent files, or all (default)' },
+        limit: { type: 'integer', minimum: 1, maximum: 25, description: 'Maximum ranked section results to return (default 10, max 25)' },
+        ...PROJECT_DIR_PROP,
+      },
+      required: ['query'],
+    },
+    annotations: READONLY_ANNOTATIONS,
+  },
+  {
+    name: 'docguard_requirement',
+    title: 'Look up a requirement and its evidence',
+    description: 'Resolve one requirement ID (e.g. specId#FR-001 or bare FR-001) to its spec/doc definition, registry delivery/approval state, @implements anchors, and @req tests. Read-only, deterministic, no model.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: 'Full requirement identity (specId#FR-001) or bare ID (FR-001)' },
+        ...PROJECT_DIR_PROP,
+      },
+      required: ['id'],
     },
     annotations: READONLY_ANNOTATIONS,
   },
@@ -486,6 +517,20 @@ const TOOL_HANDLERS = {
           ? 'Guard exited 4 (strict/required check unexamined or undecided). Inspect `strict` and `verdicts` fields for the Adopt steps.'
           : 'Fix errors first, then warnings. Use docguard_explain with a finding code for the full remediation help.',
     };
+  },
+
+  docguard_search_docs(args, serving) {
+    const { dir, config } = resolveTarget(args, serving);
+    const query = args && typeof args.query === 'string' ? args.query : '';
+    const scope = args && typeof args.scope === 'string' ? args.scope : 'all';
+    const limit = args && args.limit !== undefined ? Number(args.limit) : undefined;
+    return searchDocs(dir, config, { query, scope, limit });
+  },
+
+  docguard_requirement(args, serving) {
+    const { dir, config } = resolveTarget(args, serving);
+    const id = args && typeof args.id === 'string' ? args.id : '';
+    return lookupRequirement(dir, config, { id });
   },
 };
 

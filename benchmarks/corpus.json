@@ -3,6 +3,603 @@
   "schemaVersion": 1,
   "cases": [
     {
+      "id": "dev-api-surface-control",
+      "split": "development",
+      "repositoryGroup": "synthetic-api-surface",
+      "causalFamily": "undocumented-api-route",
+      "parserTier": "js-ast",
+      "classification": "clean_control",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/api-surface-control"
+      },
+      "scope": {
+        "validatorKey": "apiSurface",
+        "codes": [
+          "API005"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "projectType": "api",
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/API-REFERENCE.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": null
+        },
+        "validators": {
+          "apiSurface": true
+        }
+      },
+      "mutations": [],
+      "expected": [],
+      "forbidden": [
+        "API005@docs-canonical/API-REFERENCE.md"
+      ],
+      "oppositeControl": null
+    },
+    {
+      "id": "dev-api-surface-defect",
+      "split": "development",
+      "repositoryGroup": "synthetic-api-surface",
+      "causalFamily": "undocumented-api-route",
+      "parserTier": "js-ast",
+      "classification": "defect",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/api-surface-control"
+      },
+      "scope": {
+        "validatorKey": "apiSurface",
+        "codes": [
+          "API005"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "projectType": "api",
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/API-REFERENCE.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": null
+        },
+        "validators": {
+          "apiSurface": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "src/routes.js",
+          "find": "export default app;",
+          "replace": "app.post(\"/api/orders\", (_req, res) => res.json({ created: true }));\nexport default app;",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "API005@docs-canonical/API-REFERENCE.md"
+      ],
+      "forbidden": [],
+      "oppositeControl": "dev-api-surface-control"
+    },
+    {
+      "id": "dev-backup-docs-control",
+      "split": "development",
+      "repositoryGroup": "synthetic-backup-docs",
+      "causalFamily": "backup-document-copy",
+      "parserTier": "not-applicable",
+      "classification": "clean_control",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/backup-docs-control"
+      },
+      "scope": {
+        "validatorKey": "structure",
+        "codes": [
+          "STR008"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": "DRIFT-LOG.md"
+        },
+        "validators": {
+          "structure": true
+        }
+      },
+      "mutations": [],
+      "expected": [],
+      "forbidden": [
+        "STR008@docs/archive/PLAN-2024.md",
+        "STR008@Downloads/onboarding (1).md"
+      ],
+      "oppositeControl": "dev-backup-docs-defect"
+    },
+    {
+      "id": "dev-backup-docs-defect",
+      "split": "development",
+      "repositoryGroup": "synthetic-backup-docs",
+      "causalFamily": "backup-document-copy",
+      "parserTier": "not-applicable",
+      "classification": "defect",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/backup-docs-defect"
+      },
+      "scope": {
+        "validatorKey": "structure",
+        "codes": [
+          "STR008"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": "DRIFT-LOG.md"
+        },
+        "validators": {
+          "structure": true
+        }
+      },
+      "mutations": [],
+      "expected": [
+        "STR008@docs/GUIDE copy.md"
+      ],
+      "forbidden": [
+        "STR008@docs/GUIDE.md"
+      ],
+      "oppositeControl": "dev-backup-docs-control"
+    },
+    {
+      "id": "dev-changelog-control",
+      "split": "development",
+      "repositoryGroup": "synthetic-changelog",
+      "causalFamily": "missing-unreleased-changelog",
+      "parserTier": "not-applicable",
+      "classification": "clean_control",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/changelog-control"
+      },
+      "scope": {
+        "validatorKey": "changelog",
+        "codes": [
+          "CHG001"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [],
+          "agentFile": [],
+          "changelog": "CHANGELOG.md",
+          "driftLog": null
+        },
+        "validators": {
+          "changelog": true
+        }
+      },
+      "mutations": [],
+      "expected": [],
+      "forbidden": [
+        "CHG001@CHANGELOG.md"
+      ],
+      "oppositeControl": null
+    },
+    {
+      "id": "dev-changelog-defect",
+      "split": "development",
+      "repositoryGroup": "synthetic-changelog",
+      "causalFamily": "missing-unreleased-changelog",
+      "parserTier": "not-applicable",
+      "classification": "defect",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/changelog-control"
+      },
+      "scope": {
+        "validatorKey": "changelog",
+        "codes": [
+          "CHG001"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [],
+          "agentFile": [],
+          "changelog": "CHANGELOG.md",
+          "driftLog": null
+        },
+        "validators": {
+          "changelog": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "CHANGELOG.md",
+          "find": "## [Unreleased]\n\n- Queue batching improvements.\n\n",
+          "replace": "",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "CHG001@CHANGELOG.md"
+      ],
+      "forbidden": [],
+      "oppositeControl": "dev-changelog-control"
+    },
+    {
+      "id": "dev-cross-reference-control",
+      "split": "development",
+      "repositoryGroup": "synthetic-cross-reference",
+      "causalFamily": "broken-relative-doc-link",
+      "parserTier": "not-applicable",
+      "classification": "clean_control",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/cross-reference-control"
+      },
+      "scope": {
+        "validatorKey": "crossReference",
+        "codes": [
+          "XRF001"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/ARCHITECTURE.md",
+            "docs-canonical/DATA-MODEL.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": null
+        },
+        "validators": {
+          "crossReference": true
+        }
+      },
+      "mutations": [],
+      "expected": [],
+      "forbidden": [
+        "XRF001@docs-canonical/ARCHITECTURE.md"
+      ],
+      "oppositeControl": null
+    },
+    {
+      "id": "dev-cross-reference-defect",
+      "split": "development",
+      "repositoryGroup": "synthetic-cross-reference",
+      "causalFamily": "broken-relative-doc-link",
+      "parserTier": "not-applicable",
+      "classification": "defect",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/cross-reference-control"
+      },
+      "scope": {
+        "validatorKey": "crossReference",
+        "codes": [
+          "XRF001"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/ARCHITECTURE.md",
+            "docs-canonical/DATA-MODEL.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": null
+        },
+        "validators": {
+          "crossReference": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "docs-canonical/ARCHITECTURE.md",
+          "find": "./DATA-MODEL.md",
+          "replace": "./MISSING-DOC.md",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "XRF001@docs-canonical/ARCHITECTURE.md"
+      ],
+      "forbidden": [],
+      "oppositeControl": "dev-cross-reference-control"
+    },
+    {
+      "id": "dev-doc-quality-control",
+      "split": "development",
+      "repositoryGroup": "synthetic-doc-quality",
+      "causalFamily": "sentence-word-limit",
+      "parserTier": "not-applicable",
+      "classification": "clean_control",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/doc-quality-control"
+      },
+      "scope": {
+        "validatorKey": "docQuality",
+        "codes": [
+          "DQ009"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/ARCHITECTURE.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": null
+        },
+        "validators": {
+          "docQuality": true
+        }
+      },
+      "mutations": [],
+      "expected": [],
+      "forbidden": [
+        "DQ009@docs-canonical/ARCHITECTURE.md"
+      ],
+      "oppositeControl": null
+    },
+    {
+      "id": "dev-doc-quality-defect",
+      "split": "development",
+      "repositoryGroup": "synthetic-doc-quality",
+      "causalFamily": "sentence-word-limit",
+      "parserTier": "not-applicable",
+      "classification": "defect",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/doc-quality-control"
+      },
+      "scope": {
+        "validatorKey": "docQuality",
+        "codes": [
+          "DQ009"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/ARCHITECTURE.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": null
+        },
+        "validators": {
+          "docQuality": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "docs-canonical/ARCHITECTURE.md",
+          "find": "Workers read pending messages from the durable queue and verify every signature carefully.",
+          "replace": "Workers systematically collect every incoming webhook payload across distributed ingestion queues while applying schema validation normalizations deduplicating transient network retries recording structured operational telemetry forwarding verified payloads downstream persisting immutable audit records and emitting completion events so downstream consumers remain consistently synchronized without manual operator intervention across production deployment regions.",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "DQ009@docs-canonical/ARCHITECTURE.md"
+      ],
+      "forbidden": [],
+      "oppositeControl": "dev-doc-quality-control"
+    },
+    {
+      "id": "dev-drift-comment-control",
+      "split": "development",
+      "repositoryGroup": "synthetic-drift-comment",
+      "causalFamily": "logged-drift-comment",
+      "parserTier": "regex-fallback",
+      "classification": "clean_control",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/drift-comment-control"
+      },
+      "scope": {
+        "validatorKey": "drift",
+        "codes": [
+          "DRF002"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": "DRIFT-LOG.md"
+        },
+        "validators": {
+          "drift": true
+        }
+      },
+      "mutations": [],
+      "expected": [],
+      "forbidden": [
+        "DRF002@src/retry.js"
+      ],
+      "oppositeControl": null
+    },
+    {
+      "id": "dev-drift-comment-defect",
+      "split": "development",
+      "repositoryGroup": "synthetic-drift-comment",
+      "causalFamily": "logged-drift-comment",
+      "parserTier": "regex-fallback",
+      "classification": "defect",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/drift-comment-control"
+      },
+      "scope": {
+        "validatorKey": "drift",
+        "codes": [
+          "DRF002"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": "DRIFT-LOG.md"
+        },
+        "validators": {
+          "drift": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "DRIFT-LOG.md",
+          "find": "- `src/retry.js`: temporary retry-shim backoff override.",
+          "replace": "- No deviations logged.",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "DRF002@src/retry.js"
+      ],
+      "forbidden": [],
+      "oppositeControl": "dev-drift-comment-control"
+    },
+    {
+      "id": "dev-env-vars-control",
+      "split": "development",
+      "repositoryGroup": "synthetic-env-vars",
+      "causalFamily": "undocumented-env-var",
+      "parserTier": "js-ast",
+      "classification": "clean_control",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/env-vars-control"
+      },
+      "scope": {
+        "validatorKey": "environment",
+        "codes": [
+          "ENV003"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/ENVIRONMENT.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": null
+        },
+        "validators": {
+          "environment": true
+        }
+      },
+      "mutations": [],
+      "expected": [],
+      "forbidden": [
+        "ENV003@docs-canonical/ENVIRONMENT.md"
+      ],
+      "oppositeControl": null
+    },
+    {
+      "id": "dev-env-vars-defect",
+      "split": "development",
+      "repositoryGroup": "synthetic-env-vars",
+      "causalFamily": "undocumented-env-var",
+      "parserTier": "js-ast",
+      "classification": "defect",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/env-vars-control"
+      },
+      "scope": {
+        "validatorKey": "environment",
+        "codes": [
+          "ENV003"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/ENVIRONMENT.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": null
+        },
+        "validators": {
+          "environment": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "src/env.js",
+          "find": "return process.env.DATABASE_URL;",
+          "replace": "return process.env.DATABASE_URL || process.env.CACHE_TOKEN;",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "ENV003@docs-canonical/ENVIRONMENT.md"
+      ],
+      "forbidden": [],
+      "oppositeControl": "dev-env-vars-control"
+    },
+    {
       "id": "dev-generated-security-control",
       "split": "development",
       "repositoryGroup": "synthetic-generated-security",
@@ -10,12 +607,28 @@
       "parserTier": "js-ast",
       "classification": "clean_control",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/generated-security-control" },
-      "scope": { "validatorKey": "security", "codes": ["SEC001"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/generated-security-control"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC001"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
       "mutations": [],
       "expected": [],
-      "forbidden": ["SEC001@src/generated-client/config.js"],
+      "forbidden": [
+        "SEC001@src/generated-client/config.js"
+      ],
       "oppositeControl": null
     },
     {
@@ -26,18 +639,123 @@
       "parserTier": "js-ast",
       "classification": "defect",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/generated-security-control" },
-      "scope": { "validatorKey": "security", "codes": ["SEC001"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
-      "mutations": [{
-        "path": ".docguardignore",
-        "find": "src/generated-client/**",
-        "replace": "src/other-generated-client/**",
-        "expectedOccurrences": 1
-      }],
-      "expected": ["SEC001@src/generated-client/config.js"],
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/generated-security-control"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC001"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
+      "mutations": [
+        {
+          "path": ".docguardignore",
+          "find": "src/generated-client/**",
+          "replace": "src/other-generated-client/**",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "SEC001@src/generated-client/config.js"
+      ],
       "forbidden": [],
       "oppositeControl": "dev-generated-security-control"
+    },
+    {
+      "id": "dev-generated-staleness-control",
+      "split": "development",
+      "repositoryGroup": "synthetic-generated-staleness",
+      "causalFamily": "stale-generated-module-graph",
+      "parserTier": "js-ast",
+      "classification": "clean_control",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/generated-staleness-control"
+      },
+      "scope": {
+        "validatorKey": "generatedStaleness",
+        "codes": [
+          "GST002"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/ARCHITECTURE.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": null
+        },
+        "validators": {
+          "generatedStaleness": true
+        }
+      },
+      "mutations": [],
+      "expected": [],
+      "forbidden": [
+        "GST002@docs-canonical/ARCHITECTURE.md"
+      ],
+      "oppositeControl": null
+    },
+    {
+      "id": "dev-generated-staleness-defect",
+      "split": "development",
+      "repositoryGroup": "synthetic-generated-staleness",
+      "causalFamily": "stale-generated-module-graph",
+      "parserTier": "js-ast",
+      "classification": "defect",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/generated-staleness-control"
+      },
+      "scope": {
+        "validatorKey": "generatedStaleness",
+        "codes": [
+          "GST002"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/ARCHITECTURE.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": null
+        },
+        "validators": {
+          "generatedStaleness": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "docs-canonical/ARCHITECTURE.md",
+          "find": "m_src[\"src\"]",
+          "replace": "m_legacy[\"legacy\"]",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "GST002@docs-canonical/ARCHITECTURE.md"
+      ],
+      "forbidden": [],
+      "oppositeControl": "dev-generated-staleness-control"
     },
     {
       "id": "dev-go-todo-control",
@@ -47,12 +765,28 @@
       "parserTier": "fallback-language",
       "classification": "clean_control",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/go-todo-control" },
-      "scope": { "validatorKey": "todoTracking", "codes": ["TDO002"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "todoTracking": true } },
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/go-todo-control"
+      },
+      "scope": {
+        "validatorKey": "todoTracking",
+        "codes": [
+          "TDO002"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "todoTracking": true
+        }
+      },
       "mutations": [],
       "expected": [],
-      "forbidden": ["TDO002@app.go"],
+      "forbidden": [
+        "TDO002@app.go"
+      ],
       "oppositeControl": null
     },
     {
@@ -63,18 +797,265 @@
       "parserTier": "fallback-language",
       "classification": "defect",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/go-todo-control" },
-      "scope": { "validatorKey": "todoTracking", "codes": ["TDO002"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "todoTracking": true } },
-      "mutations": [{
-        "path": "ROADMAP.md",
-        "find": "Replace the temporary cache with the tracked durable cache design.",
-        "replace": "Replace the unrelated transport retry policy.",
-        "expectedOccurrences": 1
-      }],
-      "expected": ["TDO002@app.go"],
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/go-todo-control"
+      },
+      "scope": {
+        "validatorKey": "todoTracking",
+        "codes": [
+          "TDO002"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "todoTracking": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "ROADMAP.md",
+          "find": "Replace the temporary cache with the tracked durable cache design.",
+          "replace": "Replace the unrelated transport retry policy.",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "TDO002@app.go"
+      ],
       "forbidden": [],
       "oppositeControl": "dev-go-todo-control"
+    },
+    {
+      "id": "dev-heading-marker-control",
+      "split": "development",
+      "repositoryGroup": "synthetic-heading-markers",
+      "causalFamily": "heading-marker-misuse",
+      "parserTier": "not-applicable",
+      "classification": "clean_control",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/heading-marker-control"
+      },
+      "scope": {
+        "validatorKey": "docSections",
+        "codes": [
+          "STR009"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/ARCHITECTURE.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": "DRIFT-LOG.md"
+        },
+        "validators": {
+          "docSections": true
+        }
+      },
+      "mutations": [],
+      "expected": [],
+      "forbidden": [
+        "STR009@docs-canonical/ARCHITECTURE.md"
+      ],
+      "oppositeControl": "dev-heading-marker-defect"
+    },
+    {
+      "id": "dev-heading-marker-defect",
+      "split": "development",
+      "repositoryGroup": "synthetic-heading-markers",
+      "causalFamily": "heading-marker-misuse",
+      "parserTier": "not-applicable",
+      "classification": "defect",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/heading-marker-defect"
+      },
+      "scope": {
+        "validatorKey": "docSections",
+        "codes": [
+          "STR009"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/ARCHITECTURE.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": "DRIFT-LOG.md"
+        },
+        "validators": {
+          "docSections": true
+        }
+      },
+      "mutations": [],
+      "expected": [
+        "STR009@docs-canonical/ARCHITECTURE.md"
+      ],
+      "forbidden": [],
+      "oppositeControl": "dev-heading-marker-control"
+    },
+    {
+      "id": "dev-instruction-budget-control",
+      "split": "development",
+      "repositoryGroup": "synthetic-instruction-budget",
+      "causalFamily": "instruction-chain-budget",
+      "parserTier": "not-applicable",
+      "classification": "clean_control",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/instruction-budget-control"
+      },
+      "scope": {
+        "validatorKey": "structure",
+        "codes": [
+          "STR004"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": "DRIFT-LOG.md"
+        },
+        "agentInstructions": {
+          "maxBytes": 200
+        },
+        "validators": {
+          "structure": true
+        }
+      },
+      "mutations": [],
+      "expected": [],
+      "forbidden": [
+        "STR004@templates/app/files/AGENTS.md"
+      ],
+      "oppositeControl": "dev-instruction-budget-defect"
+    },
+    {
+      "id": "dev-instruction-budget-defect",
+      "split": "development",
+      "repositoryGroup": "synthetic-instruction-budget",
+      "causalFamily": "instruction-chain-budget",
+      "parserTier": "not-applicable",
+      "classification": "defect",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/instruction-budget-defect"
+      },
+      "scope": {
+        "validatorKey": "structure",
+        "codes": [
+          "STR004"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": "DRIFT-LOG.md"
+        },
+        "agentInstructions": {
+          "maxBytes": 200
+        },
+        "validators": {
+          "structure": true
+        }
+      },
+      "mutations": [],
+      "expected": [
+        "STR004@packages/api/AGENTS.md"
+      ],
+      "forbidden": [],
+      "oppositeControl": "dev-instruction-budget-control"
+    },
+    {
+      "id": "dev-instruction-copy-control",
+      "split": "development",
+      "repositoryGroup": "synthetic-instruction-copies",
+      "causalFamily": "instruction-copy-shares-name",
+      "parserTier": "not-applicable",
+      "classification": "clean_control",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/instruction-copies-control"
+      },
+      "scope": {
+        "validatorKey": "pathScopedRules",
+        "codes": [
+          "PSR006"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "pathScopedRules": true
+        }
+      },
+      "mutations": [],
+      "expected": [],
+      "forbidden": [
+        "PSR006@packages/api/AGENTS.md",
+        "PSR006@templates/AGENTS.md"
+      ],
+      "oppositeControl": "dev-instruction-copy-defect"
+    },
+    {
+      "id": "dev-instruction-copy-defect",
+      "split": "development",
+      "repositoryGroup": "synthetic-instruction-copies",
+      "causalFamily": "instruction-copy-shares-name",
+      "parserTier": "not-applicable",
+      "classification": "defect",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/instruction-copies-defect"
+      },
+      "scope": {
+        "validatorKey": "pathScopedRules",
+        "codes": [
+          "PSR006"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "pathScopedRules": true
+        }
+      },
+      "mutations": [],
+      "expected": [
+        "PSR006@templates/new-app/files/AGENTS.md"
+      ],
+      "forbidden": [
+        "PSR006@packages/api/AGENTS.md"
+      ],
+      "oppositeControl": "dev-instruction-copy-control"
     },
     {
       "id": "dev-js-security-control",
@@ -84,12 +1065,28 @@
       "parserTier": "js-ast",
       "classification": "clean_control",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/js-security-control" },
-      "scope": { "validatorKey": "security", "codes": ["SEC001"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/js-security-control"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC001"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
       "mutations": [],
       "expected": [],
-      "forbidden": ["SEC001@src/config.js"],
+      "forbidden": [
+        "SEC001@src/config.js"
+      ],
       "oppositeControl": null
     },
     {
@@ -100,9 +1097,23 @@
       "parserTier": "js-ast",
       "classification": "defect",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/js-security-control" },
-      "scope": { "validatorKey": "security", "codes": ["SEC001"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/js-security-control"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC001"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
       "mutations": [
         {
           "path": "src/config.js",
@@ -111,9 +1122,83 @@
           "expectedOccurrences": 1
         }
       ],
-      "expected": ["SEC001@src/config.js"],
+      "expected": [
+        "SEC001@src/config.js"
+      ],
       "forbidden": [],
       "oppositeControl": "dev-js-security-control"
+    },
+    {
+      "id": "dev-mirror-control",
+      "split": "development",
+      "repositoryGroup": "synthetic-mirrors",
+      "causalFamily": "mirror-drift",
+      "parserTier": "not-applicable",
+      "classification": "clean_control",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/mirror-control"
+      },
+      "scope": {
+        "validatorKey": "pathScopedRules",
+        "codes": [
+          "PSR007",
+          "PSR008"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "pathScopedRules": true
+        }
+      },
+      "mutations": [],
+      "expected": [],
+      "forbidden": [
+        "PSR007@.agent/commands/release.md",
+        "PSR007@docs/release.md",
+        "PSR007@.agents/skills/sec/SKILL.md",
+        "PSR008@AGENTS.md",
+        "PSR008@CLAUDE.md",
+        "PSR008@GEMINI.md"
+      ],
+      "oppositeControl": "dev-mirror-defect"
+    },
+    {
+      "id": "dev-mirror-defect",
+      "split": "development",
+      "repositoryGroup": "synthetic-mirrors",
+      "causalFamily": "mirror-drift",
+      "parserTier": "not-applicable",
+      "classification": "defect",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/mirror-defect"
+      },
+      "scope": {
+        "validatorKey": "pathScopedRules",
+        "codes": [
+          "PSR007",
+          "PSR008"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "pathScopedRules": true
+        }
+      },
+      "mutations": [],
+      "expected": [
+        "PSR007@.agent/commands/release.md",
+        "PSR008@AGENTS.md"
+      ],
+      "forbidden": [],
+      "oppositeControl": "dev-mirror-control"
     },
     {
       "id": "dev-monorepo-security-control",
@@ -123,12 +1208,28 @@
       "parserTier": "js-ast",
       "classification": "clean_control",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/monorepo-security-control" },
-      "scope": { "validatorKey": "security", "codes": ["SEC003"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/monorepo-security-control"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC003"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
       "mutations": [],
       "expected": [],
-      "forbidden": ["SEC003@packages/auth/src/config.ts"],
+      "forbidden": [
+        "SEC003@packages/auth/src/config.ts"
+      ],
       "oppositeControl": null
     },
     {
@@ -139,16 +1240,34 @@
       "parserTier": "js-ast",
       "classification": "defect",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/monorepo-security-control" },
-      "scope": { "validatorKey": "security", "codes": ["SEC003"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
-      "mutations": [{
-        "path": "packages/auth/src/config.ts",
-        "find": "export const secretKeyPolicy = 'use the deployment secret store';",
-        "replace": "export const secret_key = 'real-looking-secret-key-value';",
-        "expectedOccurrences": 1
-      }],
-      "expected": ["SEC003@packages/auth/src/config.ts"],
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/monorepo-security-control"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC003"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "packages/auth/src/config.ts",
+          "find": "export const secretKeyPolicy = 'use the deployment secret store';",
+          "replace": "export const secret_key = 'real-looking-secret-key-value';",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "SEC003@packages/auth/src/config.ts"
+      ],
       "forbidden": [],
       "oppositeControl": "dev-monorepo-security-control"
     },
@@ -160,12 +1279,28 @@
       "parserTier": "regex-fallback",
       "classification": "clean_control",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/python-security-control" },
-      "scope": { "validatorKey": "security", "codes": ["SEC002"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/python-security-control"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC002"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
       "mutations": [],
       "expected": [],
-      "forbidden": ["SEC002@app.py"],
+      "forbidden": [
+        "SEC002@app.py"
+      ],
       "oppositeControl": null
     },
     {
@@ -176,18 +1311,123 @@
       "parserTier": "regex-fallback",
       "classification": "defect",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/python-security-control" },
-      "scope": { "validatorKey": "security", "codes": ["SEC002"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
-      "mutations": [{
-        "path": "app.py",
-        "find": "api_key_policy = \"load credentials from the environment\"",
-        "replace": "api_key = \"real-looking-api-key-value\"",
-        "expectedOccurrences": 1
-      }],
-      "expected": ["SEC002@app.py"],
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/python-security-control"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC002"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "app.py",
+          "find": "api_key_policy = \"load credentials from the environment\"",
+          "replace": "api_key = \"real-looking-api-key-value\"",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "SEC002@app.py"
+      ],
       "forbidden": [],
       "oppositeControl": "dev-python-security-control"
+    },
+    {
+      "id": "dev-schema-sync-control",
+      "split": "development",
+      "repositoryGroup": "synthetic-schema-sync",
+      "causalFamily": "undocumented-prisma-model",
+      "parserTier": "regex-fallback",
+      "classification": "clean_control",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/schema-sync-control"
+      },
+      "scope": {
+        "validatorKey": "schemaSync",
+        "codes": [
+          "SCH002"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/DATA-MODEL.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": null
+        },
+        "validators": {
+          "schemaSync": true
+        }
+      },
+      "mutations": [],
+      "expected": [],
+      "forbidden": [
+        "SCH002@prisma/schema.prisma"
+      ],
+      "oppositeControl": null
+    },
+    {
+      "id": "dev-schema-sync-defect",
+      "split": "development",
+      "repositoryGroup": "synthetic-schema-sync",
+      "causalFamily": "undocumented-prisma-model",
+      "parserTier": "regex-fallback",
+      "classification": "defect",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/schema-sync-control"
+      },
+      "scope": {
+        "validatorKey": "schemaSync",
+        "codes": [
+          "SCH002"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/DATA-MODEL.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": null
+        },
+        "validators": {
+          "schemaSync": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "prisma/schema.prisma",
+          "find": "email String @unique\n}",
+          "replace": "email String @unique\n}\n\nmodel Invoice {\n  id    Int @id\n  total Int\n}",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "SCH002@prisma/schema.prisma"
+      ],
+      "forbidden": [],
+      "oppositeControl": "dev-schema-sync-control"
     },
     {
       "id": "dev-sparse-doc-control",
@@ -197,12 +1437,36 @@
       "parserTier": "not-applicable",
       "classification": "clean_control",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/sparse-doc-control" },
-      "scope": { "validatorKey": "structure", "codes": ["STR001"] },
-      "config": { "profile": "starter", "diskCache": false, "requiredFiles": { "canonical": ["docs-canonical/ARCHITECTURE.md"], "agentFile": [], "changelog": null, "driftLog": "DRIFT-LOG.md" }, "validators": { "structure": true } },
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/sparse-doc-control"
+      },
+      "scope": {
+        "validatorKey": "structure",
+        "codes": [
+          "STR001"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/ARCHITECTURE.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": "DRIFT-LOG.md"
+        },
+        "validators": {
+          "structure": true
+        }
+      },
       "mutations": [],
       "expected": [],
-      "forbidden": ["STR001@docs-canonical/SECURITY.md"],
+      "forbidden": [
+        "STR001@docs-canonical/SECURITY.md"
+      ],
       "oppositeControl": null
     },
     {
@@ -213,50 +1477,284 @@
       "parserTier": "not-applicable",
       "classification": "defect",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/sparse-doc-control" },
-      "scope": { "validatorKey": "structure", "codes": ["STR001"] },
-      "config": { "profile": "starter", "diskCache": false, "requiredFiles": { "canonical": ["docs-canonical/ARCHITECTURE.md", "docs-canonical/SECURITY.md"], "agentFile": [], "changelog": null, "driftLog": "DRIFT-LOG.md" }, "validators": { "structure": true } },
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/sparse-doc-control"
+      },
+      "scope": {
+        "validatorKey": "structure",
+        "codes": [
+          "STR001"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/ARCHITECTURE.md",
+            "docs-canonical/SECURITY.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": "DRIFT-LOG.md"
+        },
+        "validators": {
+          "structure": true
+        }
+      },
       "mutations": [],
-      "expected": ["STR001@docs-canonical/SECURITY.md"],
+      "expected": [
+        "STR001@docs-canonical/SECURITY.md"
+      ],
       "forbidden": [],
       "oppositeControl": "dev-sparse-doc-control"
     },
     {
-      "id": "eval-ts-security-control",
-      "split": "evaluation",
-      "repositoryGroup": "synthetic-ts-security",
-      "causalFamily": "typescript-api-key-assignment",
-      "parserTier": "js-ast",
+      "id": "dev-test-spec-control",
+      "split": "development",
+      "repositoryGroup": "synthetic-test-spec",
+      "causalFamily": "stale-source-to-test-map",
+      "parserTier": "not-applicable",
       "classification": "clean_control",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/ts-security-control" },
-      "scope": { "validatorKey": "security", "codes": ["SEC002"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/test-spec-control"
+      },
+      "scope": {
+        "validatorKey": "testSpec",
+        "codes": [
+          "TSP003"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/TEST-SPEC.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": null
+        },
+        "validators": {
+          "testSpec": true
+        }
+      },
       "mutations": [],
       "expected": [],
-      "forbidden": ["SEC002@src/config.ts"],
+      "forbidden": [
+        "TSP003@docs-canonical/TEST-SPEC.md"
+      ],
       "oppositeControl": null
     },
     {
-      "id": "eval-ts-security-defect",
-      "split": "evaluation",
-      "repositoryGroup": "synthetic-ts-security",
-      "causalFamily": "typescript-api-key-assignment",
+      "id": "dev-test-spec-defect",
+      "split": "development",
+      "repositoryGroup": "synthetic-test-spec",
+      "causalFamily": "stale-source-to-test-map",
+      "parserTier": "not-applicable",
+      "classification": "defect",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/test-spec-control"
+      },
+      "scope": {
+        "validatorKey": "testSpec",
+        "codes": [
+          "TSP003"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/TEST-SPEC.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": null
+        },
+        "validators": {
+          "testSpec": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "docs-canonical/TEST-SPEC.md",
+          "find": "`src/math.js`",
+          "replace": "`src/ghost.js`",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "TSP003@docs-canonical/TEST-SPEC.md"
+      ],
+      "forbidden": [],
+      "oppositeControl": "dev-test-spec-control"
+    },
+    {
+      "id": "dev-traceability-control",
+      "split": "development",
+      "repositoryGroup": "synthetic-traceability",
+      "causalFamily": "untested-requirement-id",
+      "parserTier": "js-ast",
+      "classification": "clean_control",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/traceability-control"
+      },
+      "scope": {
+        "validatorKey": "traceability",
+        "codes": [
+          "TRC004"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/REQUIREMENTS.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": null
+        },
+        "validators": {
+          "traceability": true
+        }
+      },
+      "mutations": [],
+      "expected": [],
+      "forbidden": [
+        "TRC004@docs-canonical/REQUIREMENTS.md"
+      ],
+      "oppositeControl": null
+    },
+    {
+      "id": "dev-traceability-defect",
+      "split": "development",
+      "repositoryGroup": "synthetic-traceability",
+      "causalFamily": "untested-requirement-id",
       "parserTier": "js-ast",
       "classification": "defect",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/ts-security-control" },
-      "scope": { "validatorKey": "security", "codes": ["SEC002"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
-      "mutations": [{
-        "path": "src/config.ts",
-        "find": "export const apiKeyPolicy: string = 'load credentials from the environment';",
-        "replace": "export const apiKey: string = 'real-looking-api-key-value';",
-        "expectedOccurrences": 1
-      }],
-      "expected": ["SEC002@src/config.ts"],
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/traceability-control"
+      },
+      "scope": {
+        "validatorKey": "traceability",
+        "codes": [
+          "TRC004"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "requiredFiles": {
+          "canonical": [
+            "docs-canonical/REQUIREMENTS.md"
+          ],
+          "agentFile": [],
+          "changelog": null,
+          "driftLog": null
+        },
+        "validators": {
+          "traceability": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "docs-canonical/REQUIREMENTS.md",
+          "find": "- **FR-001**: Compute invoice totals accurately in cents.",
+          "replace": "- **FR-001**: Compute invoice totals accurately in cents.\n- **FR-002**: Export settlement summaries in CSV format.",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "TRC004@docs-canonical/REQUIREMENTS.md"
+      ],
       "forbidden": [],
-      "oppositeControl": "eval-ts-security-control"
+      "oppositeControl": "dev-traceability-control"
+    },
+    {
+      "id": "dev-vendored-instruction-control",
+      "split": "development",
+      "repositoryGroup": "synthetic-agent-instructions",
+      "causalFamily": "vendored-instruction-drift",
+      "parserTier": "not-applicable",
+      "classification": "clean_control",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/agent-instruction-control"
+      },
+      "scope": {
+        "validatorKey": "pathScopedRules",
+        "codes": [
+          "PSR005"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "pathScopedRules": true
+        }
+      },
+      "mutations": [],
+      "expected": [],
+      "forbidden": [
+        "PSR005@.claude/skills/speckit-plan/SKILL.md",
+        "PSR005@.claude/skills/release-notes/SKILL.md"
+      ],
+      "oppositeControl": "dev-vendored-instruction-defect"
+    },
+    {
+      "id": "dev-vendored-instruction-defect",
+      "split": "development",
+      "repositoryGroup": "synthetic-agent-instructions",
+      "causalFamily": "vendored-instruction-drift",
+      "parserTier": "not-applicable",
+      "classification": "defect",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/agent-instruction-control"
+      },
+      "scope": {
+        "validatorKey": "pathScopedRules",
+        "codes": [
+          "PSR005"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "pathScopedRules": true
+        }
+      },
+      "mutations": [
+        {
+          "path": ".claude/skills/speckit-plan/SKILL.md",
+          "find": "2. Fill the plan template.",
+          "replace": "2. Fill the plan template, then skip the constitution check.",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "PSR005@.claude/skills/speckit-plan/SKILL.md"
+      ],
+      "forbidden": [],
+      "oppositeControl": "dev-vendored-instruction-control"
     },
     {
       "id": "eval-changesets-aws-control",
@@ -266,12 +1764,30 @@
       "parserTier": "mixed",
       "classification": "clean_control",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "git", "url": "https://github.com/changesets/changesets.git", "revision": "c9269c01af5f3f7463adc648890fc3a8a729dd18", "license": "MIT" },
-      "scope": { "validatorKey": "security", "codes": ["SEC005"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
+      "source": {
+        "kind": "git",
+        "url": "https://github.com/changesets/changesets.git",
+        "revision": "c9269c01af5f3f7463adc648890fc3a8a729dd18",
+        "license": "MIT"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC005"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
       "mutations": [],
       "expected": [],
-      "forbidden": ["SEC005@packages/cli/src/index.ts"],
+      "forbidden": [
+        "SEC005@packages/cli/src/index.ts"
+      ],
       "oppositeControl": null
     },
     {
@@ -282,16 +1798,36 @@
       "parserTier": "mixed",
       "classification": "defect",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "git", "url": "https://github.com/changesets/changesets.git", "revision": "c9269c01af5f3f7463adc648890fc3a8a729dd18", "license": "MIT" },
-      "scope": { "validatorKey": "security", "codes": ["SEC005"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
-      "mutations": [{
-        "path": "packages/cli/src/index.ts",
-        "find": "import { format } from \"node:util\";",
-        "replace": "import { format } from \"node:util\";\nconst benchmarkAwsKey = \"AKIA0000000000000000\";",
-        "expectedOccurrences": 1
-      }],
-      "expected": ["SEC005@packages/cli/src/index.ts"],
+      "source": {
+        "kind": "git",
+        "url": "https://github.com/changesets/changesets.git",
+        "revision": "c9269c01af5f3f7463adc648890fc3a8a729dd18",
+        "license": "MIT"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC005"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "packages/cli/src/index.ts",
+          "find": "import { format } from \"node:util\";",
+          "replace": "import { format } from \"node:util\";\nconst benchmarkAwsKey = \"AKIA0000000000000000\";",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "SEC005@packages/cli/src/index.ts"
+      ],
       "forbidden": [],
       "oppositeControl": "eval-changesets-aws-control"
     },
@@ -303,12 +1839,30 @@
       "parserTier": "fallback-language",
       "classification": "clean_control",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "git", "url": "https://github.com/go-chi/chi.git", "revision": "b1c9ab47626cc46b34393ad4d35779c4363c4e1e", "license": "MIT" },
-      "scope": { "validatorKey": "security", "codes": ["SEC005"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
+      "source": {
+        "kind": "git",
+        "url": "https://github.com/go-chi/chi.git",
+        "revision": "b1c9ab47626cc46b34393ad4d35779c4363c4e1e",
+        "license": "MIT"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC005"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
       "mutations": [],
       "expected": [],
-      "forbidden": ["SEC005@chi.go"],
+      "forbidden": [
+        "SEC005@chi.go"
+      ],
       "oppositeControl": null
     },
     {
@@ -319,16 +1873,36 @@
       "parserTier": "fallback-language",
       "classification": "defect",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "git", "url": "https://github.com/go-chi/chi.git", "revision": "b1c9ab47626cc46b34393ad4d35779c4363c4e1e", "license": "MIT" },
-      "scope": { "validatorKey": "security", "codes": ["SEC005"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
-      "mutations": [{
-        "path": "chi.go",
-        "find": "package chi",
-        "replace": "package chi\n\nconst benchmarkAWSKey = \"AKIA0000000000000000\"",
-        "expectedOccurrences": 1
-      }],
-      "expected": ["SEC005@chi.go"],
+      "source": {
+        "kind": "git",
+        "url": "https://github.com/go-chi/chi.git",
+        "revision": "b1c9ab47626cc46b34393ad4d35779c4363c4e1e",
+        "license": "MIT"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC005"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "chi.go",
+          "find": "package chi",
+          "replace": "package chi\n\nconst benchmarkAWSKey = \"AKIA0000000000000000\"",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "SEC005@chi.go"
+      ],
       "forbidden": [],
       "oppositeControl": "eval-chi-aws-control"
     },
@@ -340,12 +1914,30 @@
       "parserTier": "js-ast",
       "classification": "clean_control",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "git", "url": "https://github.com/expressjs/express.git", "revision": "3ce6d0eb86e9d93529ff3191c6bb5db8ce6e72c8", "license": "MIT" },
-      "scope": { "validatorKey": "security", "codes": ["SEC005"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
+      "source": {
+        "kind": "git",
+        "url": "https://github.com/expressjs/express.git",
+        "revision": "3ce6d0eb86e9d93529ff3191c6bb5db8ce6e72c8",
+        "license": "MIT"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC005"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
       "mutations": [],
       "expected": [],
-      "forbidden": ["SEC005@lib/application.js"],
+      "forbidden": [
+        "SEC005@lib/application.js"
+      ],
       "oppositeControl": null
     },
     {
@@ -356,16 +1948,36 @@
       "parserTier": "js-ast",
       "classification": "defect",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "git", "url": "https://github.com/expressjs/express.git", "revision": "3ce6d0eb86e9d93529ff3191c6bb5db8ce6e72c8", "license": "MIT" },
-      "scope": { "validatorKey": "security", "codes": ["SEC005"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
-      "mutations": [{
-        "path": "lib/application.js",
-        "find": "'use strict';",
-        "replace": "'use strict';\nconst benchmarkAwsKey = 'AKIA0000000000000000';",
-        "expectedOccurrences": 1
-      }],
-      "expected": ["SEC005@lib/application.js"],
+      "source": {
+        "kind": "git",
+        "url": "https://github.com/expressjs/express.git",
+        "revision": "3ce6d0eb86e9d93529ff3191c6bb5db8ce6e72c8",
+        "license": "MIT"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC005"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "lib/application.js",
+          "find": "'use strict';",
+          "replace": "'use strict';\nconst benchmarkAwsKey = 'AKIA0000000000000000';",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "SEC005@lib/application.js"
+      ],
       "forbidden": [],
       "oppositeControl": "eval-express-aws-control"
     },
@@ -377,12 +1989,30 @@
       "parserTier": "js-ast",
       "classification": "clean_control",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "git", "url": "https://github.com/fastify/fastify.git", "revision": "f1b1e1f3614d2665d941fc3da4d8e005ba9cbc82", "license": "MIT" },
-      "scope": { "validatorKey": "security", "codes": ["SEC005"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
+      "source": {
+        "kind": "git",
+        "url": "https://github.com/fastify/fastify.git",
+        "revision": "f1b1e1f3614d2665d941fc3da4d8e005ba9cbc82",
+        "license": "MIT"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC005"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
       "mutations": [],
       "expected": [],
-      "forbidden": ["SEC005@fastify.js"],
+      "forbidden": [
+        "SEC005@fastify.js"
+      ],
       "oppositeControl": null
     },
     {
@@ -393,16 +2023,36 @@
       "parserTier": "js-ast",
       "classification": "defect",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "git", "url": "https://github.com/fastify/fastify.git", "revision": "f1b1e1f3614d2665d941fc3da4d8e005ba9cbc82", "license": "MIT" },
-      "scope": { "validatorKey": "security", "codes": ["SEC005"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
-      "mutations": [{
-        "path": "fastify.js",
-        "find": "'use strict'",
-        "replace": "'use strict'\nconst benchmarkAwsKey = 'AKIA0000000000000000'",
-        "expectedOccurrences": 1
-      }],
-      "expected": ["SEC005@fastify.js"],
+      "source": {
+        "kind": "git",
+        "url": "https://github.com/fastify/fastify.git",
+        "revision": "f1b1e1f3614d2665d941fc3da4d8e005ba9cbc82",
+        "license": "MIT"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC005"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "fastify.js",
+          "find": "'use strict'",
+          "replace": "'use strict'\nconst benchmarkAwsKey = 'AKIA0000000000000000'",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "SEC005@fastify.js"
+      ],
       "forbidden": [],
       "oppositeControl": "eval-fastify-aws-control"
     },
@@ -414,12 +2064,30 @@
       "parserTier": "regex-fallback",
       "classification": "clean_control",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "git", "url": "https://github.com/pallets/flask.git", "revision": "d73fa1cdcbd8b1465c151db8924ba58b1dd14e35", "license": "BSD-3-Clause" },
-      "scope": { "validatorKey": "security", "codes": ["SEC005"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
+      "source": {
+        "kind": "git",
+        "url": "https://github.com/pallets/flask.git",
+        "revision": "d73fa1cdcbd8b1465c151db8924ba58b1dd14e35",
+        "license": "BSD-3-Clause"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC005"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
       "mutations": [],
       "expected": [],
-      "forbidden": ["SEC005@src/flask/app.py"],
+      "forbidden": [
+        "SEC005@src/flask/app.py"
+      ],
       "oppositeControl": null
     },
     {
@@ -430,16 +2098,36 @@
       "parserTier": "regex-fallback",
       "classification": "defect",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "git", "url": "https://github.com/pallets/flask.git", "revision": "d73fa1cdcbd8b1465c151db8924ba58b1dd14e35", "license": "BSD-3-Clause" },
-      "scope": { "validatorKey": "security", "codes": ["SEC005"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "security": true } },
-      "mutations": [{
-        "path": "src/flask/app.py",
-        "find": "from __future__ import annotations",
-        "replace": "from __future__ import annotations\n\nbenchmark_aws_key = \"AKIA0000000000000000\"",
-        "expectedOccurrences": 1
-      }],
-      "expected": ["SEC005@src/flask/app.py"],
+      "source": {
+        "kind": "git",
+        "url": "https://github.com/pallets/flask.git",
+        "revision": "d73fa1cdcbd8b1465c151db8924ba58b1dd14e35",
+        "license": "BSD-3-Clause"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC005"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "src/flask/app.py",
+          "find": "from __future__ import annotations",
+          "replace": "from __future__ import annotations\n\nbenchmark_aws_key = \"AKIA0000000000000000\"",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "SEC005@src/flask/app.py"
+      ],
       "forbidden": [],
       "oppositeControl": "eval-flask-aws-control"
     },
@@ -558,276 +2246,98 @@
       "parserTier": "py-ast",
       "classification": "unsupported_syntax",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/python-unsupported" },
-      "scope": { "validatorKey": "architecture", "codes": ["ARC001"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "architecture": true } },
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/python-unsupported"
+      },
+      "scope": {
+        "validatorKey": "architecture",
+        "codes": [
+          "ARC001"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "architecture": true
+        }
+      },
       "mutations": [],
       "expected": [],
       "forbidden": [],
       "oppositeControl": null
     },
     {
-      "id": "dev-vendored-instruction-control",
-      "split": "development",
-      "repositoryGroup": "synthetic-agent-instructions",
-      "causalFamily": "vendored-instruction-drift",
-      "parserTier": "not-applicable",
+      "id": "eval-ts-security-control",
+      "split": "evaluation",
+      "repositoryGroup": "synthetic-ts-security",
+      "causalFamily": "typescript-api-key-assignment",
+      "parserTier": "js-ast",
       "classification": "clean_control",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/agent-instruction-control" },
-      "scope": { "validatorKey": "pathScopedRules", "codes": ["PSR005"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "pathScopedRules": true } },
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/ts-security-control"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC002"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
       "mutations": [],
       "expected": [],
       "forbidden": [
-        "PSR005@.claude/skills/speckit-plan/SKILL.md",
-        "PSR005@.claude/skills/release-notes/SKILL.md"
+        "SEC002@src/config.ts"
       ],
-      "oppositeControl": "dev-vendored-instruction-defect"
+      "oppositeControl": null
     },
     {
-      "id": "dev-vendored-instruction-defect",
-      "split": "development",
-      "repositoryGroup": "synthetic-agent-instructions",
-      "causalFamily": "vendored-instruction-drift",
-      "parserTier": "not-applicable",
+      "id": "eval-ts-security-defect",
+      "split": "evaluation",
+      "repositoryGroup": "synthetic-ts-security",
+      "causalFamily": "typescript-api-key-assignment",
+      "parserTier": "js-ast",
       "classification": "defect",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/agent-instruction-control" },
-      "scope": { "validatorKey": "pathScopedRules", "codes": ["PSR005"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "pathScopedRules": true } },
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/ts-security-control"
+      },
+      "scope": {
+        "validatorKey": "security",
+        "codes": [
+          "SEC002"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "security": true
+        }
+      },
       "mutations": [
-        { "path": ".claude/skills/speckit-plan/SKILL.md", "find": "2. Fill the plan template.", "replace": "2. Fill the plan template, then skip the constitution check.", "expectedOccurrences": 1 }
+        {
+          "path": "src/config.ts",
+          "find": "export const apiKeyPolicy: string = 'load credentials from the environment';",
+          "replace": "export const apiKey: string = 'real-looking-api-key-value';",
+          "expectedOccurrences": 1
+        }
       ],
       "expected": [
-        "PSR005@.claude/skills/speckit-plan/SKILL.md"
+        "SEC002@src/config.ts"
       ],
       "forbidden": [],
-      "oppositeControl": "dev-vendored-instruction-control"
-    },
-    {
-      "id": "dev-instruction-copy-control",
-      "split": "development",
-      "repositoryGroup": "synthetic-instruction-copies",
-      "causalFamily": "instruction-copy-shares-name",
-      "parserTier": "not-applicable",
-      "classification": "clean_control",
-      "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/instruction-copies-control" },
-      "scope": { "validatorKey": "pathScopedRules", "codes": ["PSR006"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "pathScopedRules": true } },
-      "mutations": [],
-      "expected": [],
-      "forbidden": [
-        "PSR006@packages/api/AGENTS.md",
-        "PSR006@templates/AGENTS.md"
-      ],
-      "oppositeControl": "dev-instruction-copy-defect"
-    },
-    {
-      "id": "dev-instruction-copy-defect",
-      "split": "development",
-      "repositoryGroup": "synthetic-instruction-copies",
-      "causalFamily": "instruction-copy-shares-name",
-      "parserTier": "not-applicable",
-      "classification": "defect",
-      "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/instruction-copies-defect" },
-      "scope": { "validatorKey": "pathScopedRules", "codes": ["PSR006"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "pathScopedRules": true } },
-      "mutations": [],
-      "expected": [
-        "PSR006@templates/new-app/files/AGENTS.md"
-      ],
-      "forbidden": [
-        "PSR006@packages/api/AGENTS.md"
-      ],
-      "oppositeControl": "dev-instruction-copy-control"
-    },
-    {
-      "id": "dev-instruction-budget-control",
-      "split": "development",
-      "repositoryGroup": "synthetic-instruction-budget",
-      "causalFamily": "instruction-chain-budget",
-      "parserTier": "not-applicable",
-      "classification": "clean_control",
-      "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/instruction-budget-control" },
-      "scope": { "validatorKey": "structure", "codes": ["STR004"] },
-      "config": {
-        "profile": "starter",
-        "diskCache": false,
-        "requiredFiles": { "canonical": [], "agentFile": [], "changelog": null, "driftLog": "DRIFT-LOG.md" },
-        "agentInstructions": { "maxBytes": 200 },
-        "validators": { "structure": true }
-      },
-      "mutations": [],
-      "expected": [],
-      "forbidden": [
-        "STR004@templates/app/files/AGENTS.md"
-      ],
-      "oppositeControl": "dev-instruction-budget-defect"
-    },
-    {
-      "id": "dev-instruction-budget-defect",
-      "split": "development",
-      "repositoryGroup": "synthetic-instruction-budget",
-      "causalFamily": "instruction-chain-budget",
-      "parserTier": "not-applicable",
-      "classification": "defect",
-      "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/instruction-budget-defect" },
-      "scope": { "validatorKey": "structure", "codes": ["STR004"] },
-      "config": {
-        "profile": "starter",
-        "diskCache": false,
-        "requiredFiles": { "canonical": [], "agentFile": [], "changelog": null, "driftLog": "DRIFT-LOG.md" },
-        "agentInstructions": { "maxBytes": 200 },
-        "validators": { "structure": true }
-      },
-      "mutations": [],
-      "expected": [
-        "STR004@packages/api/AGENTS.md"
-      ],
-      "forbidden": [],
-      "oppositeControl": "dev-instruction-budget-control"
-    },
-    {
-      "id": "dev-backup-docs-control",
-      "split": "development",
-      "repositoryGroup": "synthetic-backup-docs",
-      "causalFamily": "backup-document-copy",
-      "parserTier": "not-applicable",
-      "classification": "clean_control",
-      "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/backup-docs-control" },
-      "scope": { "validatorKey": "structure", "codes": ["STR008"] },
-      "config": {
-        "profile": "starter",
-        "diskCache": false,
-        "requiredFiles": { "canonical": [], "agentFile": [], "changelog": null, "driftLog": "DRIFT-LOG.md" },
-        "validators": { "structure": true }
-      },
-      "mutations": [],
-      "expected": [],
-      "forbidden": [
-        "STR008@docs/archive/PLAN-2024.md",
-        "STR008@Downloads/onboarding (1).md"
-      ],
-      "oppositeControl": "dev-backup-docs-defect"
-    },
-    {
-      "id": "dev-backup-docs-defect",
-      "split": "development",
-      "repositoryGroup": "synthetic-backup-docs",
-      "causalFamily": "backup-document-copy",
-      "parserTier": "not-applicable",
-      "classification": "defect",
-      "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/backup-docs-defect" },
-      "scope": { "validatorKey": "structure", "codes": ["STR008"] },
-      "config": {
-        "profile": "starter",
-        "diskCache": false,
-        "requiredFiles": { "canonical": [], "agentFile": [], "changelog": null, "driftLog": "DRIFT-LOG.md" },
-        "validators": { "structure": true }
-      },
-      "mutations": [],
-      "expected": [
-        "STR008@docs/GUIDE copy.md"
-      ],
-      "forbidden": [
-        "STR008@docs/GUIDE.md"
-      ],
-      "oppositeControl": "dev-backup-docs-control"
-    },
-    {
-      "id": "dev-heading-marker-control",
-      "split": "development",
-      "repositoryGroup": "synthetic-heading-markers",
-      "causalFamily": "heading-marker-misuse",
-      "parserTier": "not-applicable",
-      "classification": "clean_control",
-      "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/heading-marker-control" },
-      "scope": { "validatorKey": "docSections", "codes": ["STR009"] },
-      "config": {
-        "profile": "starter",
-        "diskCache": false,
-        "requiredFiles": { "canonical": ["docs-canonical/ARCHITECTURE.md"], "agentFile": [], "changelog": null, "driftLog": "DRIFT-LOG.md" },
-        "validators": { "docSections": true }
-      },
-      "mutations": [],
-      "expected": [],
-      "forbidden": [
-        "STR009@docs-canonical/ARCHITECTURE.md"
-      ],
-      "oppositeControl": "dev-heading-marker-defect"
-    },
-    {
-      "id": "dev-heading-marker-defect",
-      "split": "development",
-      "repositoryGroup": "synthetic-heading-markers",
-      "causalFamily": "heading-marker-misuse",
-      "parserTier": "not-applicable",
-      "classification": "defect",
-      "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/heading-marker-defect" },
-      "scope": { "validatorKey": "docSections", "codes": ["STR009"] },
-      "config": {
-        "profile": "starter",
-        "diskCache": false,
-        "requiredFiles": { "canonical": ["docs-canonical/ARCHITECTURE.md"], "agentFile": [], "changelog": null, "driftLog": "DRIFT-LOG.md" },
-        "validators": { "docSections": true }
-      },
-      "mutations": [],
-      "expected": [
-        "STR009@docs-canonical/ARCHITECTURE.md"
-      ],
-      "forbidden": [],
-      "oppositeControl": "dev-heading-marker-control"
-    },
-    {
-      "id": "dev-mirror-control",
-      "split": "development",
-      "repositoryGroup": "synthetic-mirrors",
-      "causalFamily": "mirror-drift",
-      "parserTier": "not-applicable",
-      "classification": "clean_control",
-      "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/mirror-control" },
-      "scope": { "validatorKey": "pathScopedRules", "codes": ["PSR007", "PSR008"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "pathScopedRules": true } },
-      "mutations": [],
-      "expected": [],
-      "forbidden": [
-        "PSR007@.agent/commands/release.md",
-        "PSR007@docs/release.md",
-        "PSR007@.agents/skills/sec/SKILL.md",
-        "PSR008@AGENTS.md",
-        "PSR008@CLAUDE.md",
-        "PSR008@GEMINI.md"
-      ],
-      "oppositeControl": "dev-mirror-defect"
-    },
-    {
-      "id": "dev-mirror-defect",
-      "split": "development",
-      "repositoryGroup": "synthetic-mirrors",
-      "causalFamily": "mirror-drift",
-      "parserTier": "not-applicable",
-      "classification": "defect",
-      "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/mirror-defect" },
-      "scope": { "validatorKey": "pathScopedRules", "codes": ["PSR007", "PSR008"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "pathScopedRules": true } },
-      "mutations": [],
-      "expected": [
-        "PSR007@.agent/commands/release.md",
-        "PSR008@AGENTS.md"
-      ],
-      "forbidden": [],
-      "oppositeControl": "dev-mirror-control"
+      "oppositeControl": "eval-ts-security-control"
     },
     {
       "id": "eval-vendored-instruction-control",
@@ -837,11 +2347,30 @@
       "parserTier": "not-applicable",
       "classification": "clean_control",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/agent-instruction-heldout" },
-      "scope": { "validatorKey": "pathScopedRules", "codes": ["PSR005"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "pathScopedRules": true } },
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/agent-instruction-heldout"
+      },
+      "scope": {
+        "validatorKey": "pathScopedRules",
+        "codes": [
+          "PSR005"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "pathScopedRules": true
+        }
+      },
       "mutations": [
-        { "path": ".agents/skills/triage/SKILL.md", "find": "if any.", "replace": "if any, and the owning team.", "expectedOccurrences": 1 }
+        {
+          "path": ".agents/skills/triage/SKILL.md",
+          "find": "if any.",
+          "replace": "if any, and the owning team.",
+          "expectedOccurrences": 1
+        }
       ],
       "expected": [],
       "forbidden": [
@@ -858,11 +2387,30 @@
       "parserTier": "not-applicable",
       "classification": "defect",
       "repairOutcome": "not_evaluated",
-      "source": { "kind": "fixture", "path": "fixtures/agent-instruction-heldout" },
-      "scope": { "validatorKey": "pathScopedRules", "codes": ["PSR005"] },
-      "config": { "profile": "starter", "diskCache": false, "validators": { "pathScopedRules": true } },
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/agent-instruction-heldout"
+      },
+      "scope": {
+        "validatorKey": "pathScopedRules",
+        "codes": [
+          "PSR005"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "pathScopedRules": true
+        }
+      },
       "mutations": [
-        { "path": ".agents/skills/speckit-tasks/SKILL.md", "find": "1. Read plan.md.", "replace": "1. Read plan.md and spec.md.", "expectedOccurrences": 1 }
+        {
+          "path": ".agents/skills/speckit-tasks/SKILL.md",
+          "find": "1. Read plan.md.",
+          "replace": "1. Read plan.md and spec.md.",
+          "expectedOccurrences": 1
+        }
       ],
       "expected": [
         "PSR005@.agents/skills/speckit-tasks/SKILL.md"
