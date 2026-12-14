@@ -12,7 +12,7 @@ import {
   lstatSync,
   readFileSync,
   realpathSync,
-  rmSync,
+  rmdirSync,
 } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { basename, dirname, extname, relative, resolve, sep } from 'node:path';
@@ -144,24 +144,41 @@ function assertCleanTrackedDocument(projectDir, input, label) {
 
 function assertNoLiveBackreferences(projectDir, files) {
   const selected = new Set(files);
-  const docs = trackedFiles(projectDir, ['*.md']);
+  const docs = git(projectDir, ['ls-files', '-z'])
+    .split('\0')
+    .filter(Boolean)
+    .map(toPosix)
+    .filter(file => DOCUMENT_EXTENSIONS.has(extname(file).toLowerCase()));
   for (const doc of docs) {
     if (selected.has(doc)) continue;
     const absolute = resolve(projectDir, doc);
     if (!existsSync(absolute)) continue;
     let content;
     try { content = readFileSync(absolute, 'utf8'); } catch { continue; }
-    const link = /!?\[[^\]]*\]\((?:<([^>]+)>|([^\s)]+))(?:\s+[^)]*)?\)/g;
-    let match;
-    while ((match = link.exec(content)) !== null) {
-      const raw = (match[1] || match[2] || '').split('#')[0].split('?')[0];
-      if (!raw || raw.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(raw)) continue;
-      let decoded = raw;
-      try { decoded = decodeURIComponent(raw); } catch { /* use literal path */ }
-      const target = toPosix(relative(projectDir, resolve(dirname(absolute), decoded)));
-      if (!selected.has(target)) continue;
-      const line = content.slice(0, match.index).split('\n').length;
-      throw new Error(`Retirement refuses ${target}; live backreference remains at ${doc}:${line}.`);
+    let fence = null;
+    const lines = content.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const lineText = lines[i];
+      const fm = lineText.match(/^\s{0,3}(`{3,}|~{3,})/);
+      if (fm) {
+        const ch = fm[1][0];
+        const len = fm[1].length;
+        if (!fence) fence = { ch, len };
+        else if (fence.ch === ch && len >= fence.len && lineText.slice(fm[0].length).trim() === '') fence = null;
+        continue;
+      }
+      if (fence) continue;
+      const link = /!?\[[^\]]*\]\((?:<([^>]+)>|([^\s)]+))(?:\s+[^)]*)?\)/g;
+      let match;
+      while ((match = link.exec(lineText)) !== null) {
+        const raw = (match[1] || match[2] || '').split('#')[0].split('?')[0];
+        if (!raw || raw.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(raw)) continue;
+        let decoded = raw;
+        try { decoded = decodeURIComponent(raw); } catch { /* use literal path */ }
+        const target = toPosix(relative(projectDir, resolve(dirname(absolute), decoded)));
+        if (!selected.has(target)) continue;
+        throw new Error(`Retirement refuses ${target}; live backreference remains at ${doc}:${i + 1}.`);
+      }
     }
   }
 }
@@ -296,7 +313,7 @@ function writeArchive(projectDir, config, flags) {
     .filter(path => path !== '.')
     .sort((a, b) => b.length - a.length);
   for (const directory of directories) {
-    try { rmSync(resolve(projectDir, directory)); } catch { /* non-empty directories remain */ }
+    try { rmdirSync(resolve(projectDir, directory)); } catch { /* non-empty directories remain */ }
   }
   return { status: 'ARCHIVED', strategy: 'git-history', manifest: MANIFEST_PATH, entries };
 }

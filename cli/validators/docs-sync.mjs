@@ -18,7 +18,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve, join, extname, basename } from 'node:path';
 import { resolveSourceRoots } from '../shared-source.mjs';
 import { roleMappingFix } from '../shared-doc-roles.mjs';
-import { DEFAULT_IGNORE_DIRS, relPosix, walkFiles as sharedWalkFiles, listCanonicalDocs, isNonProductPath } from '../shared-ignore.mjs';
+import { DEFAULT_IGNORE_DIRS, relPosix, walkFiles as sharedWalkFiles, listCanonicalDocs, isNonProductPath, shouldIgnore } from '../shared-ignore.mjs';
 import { mkFinding, resultFromFindings } from '../findings.mjs';
 import { findAllOpenApiSpecs } from '../shared-openapi.mjs';
 import { namesModule, namesDirectory, createUrlPathMatcher, treePaths } from '../scanners/doc-references.mjs';
@@ -418,13 +418,15 @@ export function validateDocsSync(projectDir, config) {
   if (openapiPaths.length > 0 && openapiFile) {
     // Check that route files have corresponding paths in OpenAPI spec (monorepo-aware)
     for (const routeDir of expandDirs(projectDir, config, ['src/routes', 'src/app/api', 'routes', 'app/api'])) {
-      const files = getFilesRecursive(routeDir);
+      const files = getFilesRecursive(routeDir, projectDir, config);
       for (const file of files) {
         const ext = extname(file);
         if (!['.ts', '.tsx', '.js', '.jsx', '.mjs'].includes(ext)) continue;
 
         const relPathForFilter = relPosix(projectDir, file);
+        if (!inScope(relPathForFilter)) continue;
         if (isTestFile(relPathForFilter)) continue;
+        if (isNonProductPath(relPathForFilter, config)) continue;
         if (!isValidRouteFile(relPathForFilter)) continue;
 
         // Skip index/middleware files
@@ -453,6 +455,12 @@ export function validateDocsSync(projectDir, config) {
           // A route-local path may omit an application mount prefix, so an
           // exact segment suffix is also accepted.
           matched = actualRoutes.some(route => routeMatchesOpenApi(route, openapiPaths));
+        } else if (rawName === 'route') {
+          // Next.js App Router: app/api/<segments>/route.ts exports handlers without router calls.
+          const appMatch = /(?:^|\/)(?:app\/)?(api(?:\/.*)?)\/route\.[^/]+$/i.exec(relPathForFilter);
+          if (appMatch) {
+            matched = routeMatchesOpenApi(appRouterPath(appMatch[1]), openapiPaths);
+          }
         } else {
           // Strategy 2 (fallback): Strip common suffixes and check filename
           // userRoutes.ts → 'user', conversationRoutes.ts → 'conversation'
@@ -493,8 +501,11 @@ export function validateDocsSync(projectDir, config) {
 // v0.29 consolidation: traversal delegates to the shared canonical walker;
 // IGNORE_DIRS stays local (its __tests__/__test__ entries are intentional —
 // co-located test dirs are not the source under documentation).
-function getFilesRecursive(dir) {
+function getFilesRecursive(dir, projectDir = dir, config = {}) {
   const results = [];
-  sharedWalkFiles(dir, (fullPath) => results.push(fullPath), { ignoreDirs: IGNORE_DIRS });
+  sharedWalkFiles(dir, (fullPath) => {
+    const rel = relPosix(projectDir, fullPath);
+    if (!shouldIgnore(rel, config)) results.push(fullPath);
+  }, { ignoreDirs: IGNORE_DIRS });
   return results;
 }

@@ -19,20 +19,6 @@
  * Pure file edits, no LLM. Zero NPM dependencies.
  */
 
-// v0.14-P1: resolve the suppression predicate at module load. Top-level
-// await is supported by ESM; if the import fails (e.g. partial install),
-// `_shouldSuppress` stays null and suppression is silently disabled —
-// fail-open, never block legit fixes.
-let _shouldSuppress = null;
-try {
-  const mod = await import('./fix-memory.mjs');
-  if (mod && typeof mod.shouldSuppressFix === 'function') {
-    _shouldSuppress = mod.shouldSuppressFix;
-  }
-} catch {
-  _shouldSuppress = null;
-}
-
 // v0.14-P3: section read/write API — loaded once at module init for the
 // regenerate-section applier. Same defensive pattern as the suppressor.
 let _sectionsModule = null;
@@ -43,9 +29,10 @@ try {
 }
 
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import { removeEndpoints, hasGeneratedMarker } from './api-reference.mjs';
 import { safeWrite } from './generate-io.mjs';
+import { appendFixes, shouldSuppressFix } from './fix-memory.mjs';
 import { assertMappedFullDocumentWrites, isMappedDocPath, mappedRolesForPath } from '../shared-doc-roles.mjs';
 import { loadConfig } from '../config.mjs';
 import { firstAlias, labelContext, unreleasedState } from '../shared-labels.mjs';
@@ -74,7 +61,7 @@ function applyReplaceCount(projectDir, fix, opts = {}) {
   // verified are bound to DocGuard. A fix lacking it is refused rather than risk
   // corrupting a correct, unrelated number.
   if (!fix.actualSource) {
-    return { applied: false, detail: `${fix.file}: skipped "${fix.found} ${fix.label}" → "${fix.actual}" — no provenance (actualSource) to prove same subject` };
+    return { applied: false, skipped: `${fix.file}: skipped "${fix.found} ${fix.label}" → "${fix.actual}" — no provenance (actualSource) to prove same subject` };
   }
   const content = readFileSync(full, 'utf-8');
   // v0.15.2 hotfix: case-insensitive label match. Mirrors the validator's
@@ -86,16 +73,20 @@ function applyReplaceCount(projectDir, fix, opts = {}) {
   // way, takes either spelling of the number and keeps the one the doc used
   // (docguard.consumer-report-precision#FR-001).
   const forms = [...new Set([String(fix.found), Number(fix.found).toLocaleString('en-US')])];
-  const re = new RegExp(`(?<![\\w,.#/-])(${forms.map(esc).join('|')})(\\s+(?:automated\\s+)?${esc(fix.label)}\\b)`, 'gi');
-  // Only rewrite occurrences on a DocGuard-bound line (same predicate as the
-  // validator's subject-binding) so a stray "<found> <label>" elsewhere in the
-  // file is never collateral-damaged by the global replace.
+  const stem = String(fix.label).replace(/s$/i, '');
+  const re = new RegExp(`(?<![\\w,.#/-])(${forms.map(esc).join('|')})(\\s+(?:automated\\s+)?${esc(stem)}s?\\b)`, 'gi');
+  // Only enforce the DocGuard-bound line filter for built-in DocGuard claims.
+  // User-declared `config.collections` (MET002, actualSource: docguard.collections.<key>)
+  // have requireBind: false and appear on arbitrary project lines without "docguard".
+  const needsDocguardBind = !String(fix.actualSource).startsWith('docguard.collections.') && fix.requireBind !== false;
   let changed = false;
   const next = content.replace(re, (m, number, tail, offset, str) => {
-    const lineStart = str.lastIndexOf('\n', offset) + 1;
-    let lineEnd = str.indexOf('\n', offset);
-    if (lineEnd === -1) lineEnd = str.length;
-    if (!/docguard/i.test(str.slice(lineStart, lineEnd))) return m; // not bound → leave untouched
+    if (needsDocguardBind) {
+      const lineStart = str.lastIndexOf('\n', offset) + 1;
+      let lineEnd = str.indexOf('\n', offset);
+      if (lineEnd === -1) lineEnd = str.length;
+      if (!/docguard/i.test(str.slice(lineStart, lineEnd))) return m; // not bound → leave untouched
+    }
     changed = true;
     return `${number.includes(',') ? Number(fix.actual).toLocaleString('en-US') : fix.actual}${tail}`;
   });
@@ -104,7 +95,10 @@ function applyReplaceCount(projectDir, fix, opts = {}) {
   return { applied: true, detail: `${fix.file}: "${fix.found} ${fix.label}" → "${fix.actual} ${fix.label}"` };
 }
 
-/** replace-version: stale version → current, ONLY in actionable contexts. */
+/**
+ * replace-version: stale version → current, ONLY in actionable contexts.
+ * @implements docguard.trust-and-safety-fixes#FR-001
+ */
 function applyReplaceVersion(projectDir, fix, opts = {}) {
   const full = resolve(projectDir, fix.file);
   if (!existsSync(full)) return { applied: false };
@@ -112,14 +106,39 @@ function applyReplaceVersion(projectDir, fix, opts = {}) {
   if (blocked) return { applied: false, skipped: blocked };
   const content = readFileSync(full, 'utf-8');
   const f = esc(fix.found);
-  // Mirror metadata-sync's actionable detection so we never touch prose.
-  const patterns = [
-    new RegExp(`((?:archive|tags|releases|download)\\/v?)${f}`, 'g'),
-    new RegExp(`(@)${f}`, 'g'),
-    new RegExp(`(version:\\s*["']?)${f}`, 'g'),
-  ];
+  const pkgName = typeof fix.packageName === 'string' && fix.packageName.trim() ? fix.packageName.trim() : null;
+  const lowerPkg = pkgName ? pkgName.toLowerCase() : null;
+  const tokenAround = (text, index) => {
+    let start = index;
+    while (start > 0 && !/[\s"'`(<>]/.test(text[start - 1])) start--;
+    let end = index;
+    while (end < text.length && !/[\s"'`)<>]/.test(text[end])) end++;
+    return text.slice(start, end).toLowerCase();
+  };
+
   let next = content;
-  for (const re of patterns) next = next.replace(re, `$1${fix.actual}`);
+  // 1. Release / archive URLs — when packageName is known, only rewrite URLs referencing it.
+  next = next.replace(new RegExp(`((?:archive|tags|releases|download)\\/v?)${f}(?![.\\d-])`, 'g'), (m, prefix, offset, str) => {
+    if (lowerPkg && !tokenAround(str, offset).includes(lowerPkg)) return m;
+    return `${prefix}${fix.actual}`;
+  });
+  // 2. Package@version specifiers (`pkg@1.0.0` or `pkg@v1.0.0`).
+  if (pkgName) {
+    next = next.replace(new RegExp(`(${esc(pkgName)}@v?)${f}(?![.\\d-])`, 'g'), `$1${fix.actual}`);
+  } else {
+    next = next.replace(new RegExp(`(@v?)${f}(?![.\\d-])`, 'g'), `$1${fix.actual}`);
+  }
+  // 3. YAML / config `version:` declarations. When packageName is known, require a
+  //    leading `version:` key on a doc that names the package (matching metadata-sync).
+  if (pkgName) {
+    const docMentionsPkg = content.toLowerCase().includes(lowerPkg);
+    next = next.replace(new RegExp(`(^\\s*(?:[-*]\\s+)?version:\\s*["']?)${f}(["']?(?![.\\d-]))`, 'gm'), (m, prefix, suffix) => {
+      if (!docMentionsPkg) return m;
+      return `${prefix}${fix.actual}${suffix}`;
+    });
+  } else {
+    next = next.replace(new RegExp(`(version:\\s*["']?)${f}(?![.\\d-])`, 'g'), `$1${fix.actual}`);
+  }
   if (next === content) return { applied: false };
   safeWrite(full, next);
   return { applied: true, detail: `${fix.file}: v${fix.found} → v${fix.actual}` };
@@ -239,12 +258,27 @@ function applyReplaceAnchor(projectDir, fix, opts = {}) {
   if (blocked) return { applied: false, skipped: blocked };
   const content = readFileSync(full, 'utf-8');
 
-  // Match an anchor inside a markdown link: `](#from)` OR `](path#from)`.
-  // Use a regex that captures the prefix and suffix so we only touch the
-  // anchor part — leaving the link text and path intact.
+  // Match an anchor inside a markdown link to the same doc (or an explicit targetFile):
+  // `](#from)`, `](./SELF.md#from)`, or `](${targetFile}#from)` — never external URLs
+  // (`https://...#from`) or unrelated documents.
   const fromEsc = esc(fix.from);
-  const re = new RegExp(`(\\]\\([^)]*#)${fromEsc}([)\\s])`, 'g');
-  const next = content.replace(re, `$1${fix.to}$2`);
+  const selfName = esc(basename(fix.doc));
+  const targetEsc = fix.targetFile ? esc(String(fix.targetFile).replace(/^\.\//, '')) : null;
+  const pathPart = targetEsc
+    ? `(?:\\.\\/)?${targetEsc}`
+    : `(?:(?:\\.\\/)?${selfName})?`;
+  const re = new RegExp(`(\\]\\(${pathPart}#)${fromEsc}([)\\s])`, 'g');
+  let next;
+  if (Number.isInteger(fix.line) && fix.line >= 1) {
+    const lines = content.split('\n');
+    const idx = fix.line - 1;
+    if (idx < lines.length) {
+      lines[idx] = lines[idx].replace(re, `$1${fix.to}$2`);
+    }
+    next = lines.join('\n');
+  } else {
+    next = content.replace(re, `$1${fix.to}$2`);
+  }
   if (next === content) {
     return { applied: false, skipped: `${fix.doc}: anchor #${fix.from} not found (already fixed?)` };
   }
@@ -270,6 +304,22 @@ export function applyMechanicalFix(projectDir, fix, opts = {}) {
   return fn(projectDir, fix, opts);
 }
 
+function fixMemoryRecord(fix, detail = null) {
+  const file = fix.file || fix.path || fix.doc || '';
+  const summary = fix.summary || (
+    fix.type === 'replace-count' && fix.found != null && fix.actual != null
+      ? `${fix.found} → ${fix.actual} ${fix.label || ''}`.trim()
+      : fix.type === 'replace-version' && fix.found && fix.actual
+        ? `v${fix.found} → v${fix.actual}`
+        : fix.type === 'remove-endpoint' && fix.method && fix.path
+          ? `remove ${fix.method} ${fix.path}`
+          : fix.type === 'regenerate-section' && fix.sectionId
+            ? `regenerate § ${fix.sectionId}`
+            : detail || `${fix.type} applied`
+  );
+  return { type: fix.type, file, summary };
+}
+
 /**
  * Apply a batch of fixes; returns a summary.
  *
@@ -285,13 +335,14 @@ export function applyMechanicalFixes(projectDir, fixes, opts = {}) {
   const skipped = [];
 
   for (const fix of fixes) {
+    const candidate = fixMemoryRecord(fix);
     // v0.14-P1: ping-pong suppression. If this same fingerprint has been
     // applied >= N times before (default 2) and --force-redo isn't set,
     // skip with a clear reason. Suppression is OFF when:
     //   - recordHistory === false (e.g. dry-run tests don't want this state)
     //   - forceRedo === true (user explicitly asked to re-apply)
-    if (opts.recordHistory !== false && !opts.forceRedo && _shouldSuppress) {
-      const decision = _shouldSuppress(projectDir, fix, {
+    if (opts.recordHistory !== false && !opts.forceRedo) {
+      const decision = shouldSuppressFix(projectDir, candidate, {
         pingPongThreshold: opts.pingPongThreshold,
       });
       if (decision.suppressed) {
@@ -300,23 +351,20 @@ export function applyMechanicalFixes(projectDir, fixes, opts = {}) {
       }
     }
     const r = applyMechanicalFix(projectDir, fix, opts);
-    if (r.applied) applied.push({ ...fix, detail: r.detail });
+    if (r.applied) applied.push({ ...fix, detail: r.detail, _memoryRecord: fixMemoryRecord(fix, r.detail) });
     else if (r.skipped) skipped.push({ ...fix, reason: r.skipped });
   }
 
   if (applied.length > 0 && opts.recordHistory !== false) {
-    // Lazy-import to avoid the circular risk and keep mechanical.mjs's
-    // synchronous-only contract clean for callers that don't want history.
-    import('./fix-memory.mjs').then(({ appendFixes }) => {
-      const entries = applied.map(f => ({
-        type: f.type,
-        file: f.file || f.path || '',
-        summary: f.summary || f.detail || `${f.type} applied`,
-      }));
+    try {
+      const entries = applied.map(f => f._memoryRecord || fixMemoryRecord(f, f.detail));
       appendFixes(projectDir, entries, opts.appliedBy || 'fix --write');
-    }).catch(() => {
+    } catch {
       // Never let history-write break the fix flow — it's auxiliary.
-    });
+    }
+    for (const item of applied) delete item._memoryRecord;
+  } else {
+    for (const item of applied) delete item._memoryRecord;
   }
 
   return { applied, skipped };

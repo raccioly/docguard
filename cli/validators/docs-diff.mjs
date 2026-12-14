@@ -427,7 +427,10 @@ export function extractDocumentedTests(markdown, config = {}) {
   // Strip fenced code blocks first — they contain shell commands like
   // `npx playwright test login.spec.ts` whose tokens were being mis-extracted
   // as documented test files.
-  const content = String(markdown).replace(/```[\s\S]*?```/g, '');
+  const content = String(markdown)
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/~~~[\s\S]*?~~~/g, '');
   const docTests = new Set();
   const testFileName = /^[^`\s]*\.(?:test|spec)\.[a-zA-Z0-9]+$/;
 
@@ -597,7 +600,7 @@ export function collectCodeTests(dir, config = {}) {
   for (const root of resolveSourceRoots(dir, config)) {
     for (const f of getFilesRecursive(root, config, dir)) {
       if (isTest(f)) {
-        const rel = relative(dir, f);
+        const rel = relative(dir, f).replace(/\\/g, '/');
         if (!shouldIgnore(rel, config)) codeTests.add(rel);
       }
     }
@@ -609,7 +612,7 @@ export function collectCodeTests(dir, config = {}) {
     if (!existsSync(testDir)) continue;
     for (const f of getFilesRecursive(testDir, config, dir)) {
       if (isTest(f)) {
-        const rel = relative(dir, f);
+        const rel = relative(dir, f).replace(/\\/g, '/');
         if (!shouldIgnore(rel, config)) codeTests.add(rel);
       }
     }

@@ -1,0 +1,13 @@
+.git
+node_modules
+tests
+benchmarks
+tools
+specs
+graphify-out
+.entire
+.wolf
+Research
+.worktrees
+*.tgz
+docs/media

@@ -34,7 +34,8 @@
 
 import { compactGuardResult } from '../shared-guard-json.mjs';
 import { createInterface } from 'node:readline';
-import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path, { resolve, dirname, basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runGuardInternal } from './guard.mjs';
@@ -324,10 +325,22 @@ function resolveTarget(args, serving) {
   }
   const cfgPath = resolve(dir, '.docguard.json');
   if (existsSync(cfgPath)) {
+    let cfgStat = null;
+    try { cfgStat = lstatSync(cfgPath); } catch { /* ignore */ }
+    if (cfgStat?.isSymbolicLink()) {
+      const cfgReal = realish(cfgPath);
+      if (!serving.roots.some((root) => isWithinRoot(root, cfgReal))) {
+        throw new Error(`Cannot read .docguard.json: symlink target is outside served roots.`);
+      }
+    }
     try { JSON.parse(readFileSync(cfgPath, 'utf-8')); }
     catch (e) { throw new Error(`Cannot parse ${cfgPath}: ${e.message}`); }
   }
-  return { dir, config: loadConfig(dir) };
+  try {
+    return { dir, config: loadConfig(dir, { throwOnError: true }) };
+  } catch (e) {
+    throw new Error(`Invalid .docguard.json in ${dir}: ${e.message}`);
+  }
 }
 
 const TOOL_HANDLERS = {
@@ -414,9 +427,16 @@ const TOOL_HANDLERS = {
     const spec = args && typeof args.spec === 'string' ? args.spec : null;
     const file = args && typeof args.file === 'string' ? args.file : null;
     const links = computed.links.filter(l => (!spec || l.specId === spec) && (!file || l.file === file));
+    const filteredSummary = (spec || file) ? {
+      ...computed.summary,
+      links: links.length,
+      ok: links.filter(l => l.state === 'ok').length,
+      changed: links.filter(l => l.state === 'changed' || l.state === 'suspect').length,
+      lost: computed.lost.filter(l => (!spec || l.requirement.startsWith(`${spec}#`)) && (!file || l.file === file)).length,
+    } : computed.summary;
     return {
       activated: computed.activated,
-      summary: { ...computed.summary, links: links.length },
+      summary: filteredSummary,
       links: links.slice(0, 200).map(({ entry, ...rest }) => rest),
       lost: computed.lost.filter(l => (!spec || l.requirement.startsWith(`${spec}#`)) && (!file || l.file === file)).slice(0, 100).map(({ entry, ...rest }) => rest),
       truncated: links.length > 200,
@@ -440,6 +460,10 @@ const TOOL_HANDLERS = {
         findings: (Array.isArray(v.findings) ? v.findings : []).map((f) => ({
           code: f.code,
           severity: f.severity,
+          effectiveSeverity: f.effectiveSeverity || f.severity,
+          confidence: f.confidence,
+          disposition: f.disposition,
+          evidence: f.evidence,
           message: f.message,
           location: f.location,
           suggestion: f.suggestion,
@@ -447,13 +471,20 @@ const TOOL_HANDLERS = {
       }));
     return {
       status: data.status,
+      exitCode: data.exitCode,
+      outcome: data.outcome,
       errors: data.errors,
+      effectiveErrors: data.effectiveErrors,
       warnings: data.warnings,
+      strict: data.strict,
+      verdicts: data.verdicts,
       nextStep: data.nextStep,
       problems,
-      hint: problems.length === 0
+      hint: data.exitCode === 0 && problems.length === 0
         ? 'Nothing to fix — guard is clean.'
-        : 'Fix errors first, then warnings. Use docguard_explain with a finding code for the full remediation help.',
+        : data.exitCode === 4 && problems.length === 0
+          ? 'Guard exited 4 (strict/required check unexamined or undecided). Inspect `strict` and `verdicts` fields for the Adopt steps.'
+          : 'Fix errors first, then warnings. Use docguard_explain with a finding code for the full remediation help.',
     };
   },
 };
@@ -471,10 +502,11 @@ function dispatchMessage(msg, serving) {
     return error(msg && msg.id !== undefined ? msg.id : null, E_INVALID_REQUEST, 'Invalid Request');
   }
   const { id, method, params } = msg;
-  const isNotification = id === undefined || id === null;
+  const isNotification = !Object.hasOwn(msg, 'id');
 
   switch (method) {
     case 'initialize': {
+      if (isNotification) return null;
       // docguard.update-awareness#FR-004: computed per session, so a server
       // left running for weeks reports its current age to each new client.
       const instructions = updateHintText(releaseAge(), 'mcp');
@@ -486,10 +518,11 @@ function dispatchMessage(msg, serving) {
       });
     }
     case 'ping':
-      return result(id, {});
+      return isNotification ? null : result(id, {});
     case 'tools/list':
-      return result(id, { tools: TOOLS });
+      return isNotification ? null : result(id, { tools: TOOLS });
     case 'tools/call': {
+      if (isNotification) return null;
       const handler = TOOL_HANDLERS[params?.name];
       if (!handler) return error(id, E_INVALID_PARAMS, `Unknown tool: ${params?.name}`);
       // In-tool failures are tool RESULTS (isError), not protocol errors —
@@ -588,7 +621,14 @@ export function runMcp(projectDir, _config, flags = {}) {
 const HTTP_BODY_CAP = 4 * 1024 * 1024; // 4 MiB — guard payloads are large but bounded
 
 function isLoopbackHost(host) {
-  return host === '127.0.0.1' || host === 'localhost' || host === '::1';
+  const clean = String(host || '').replace(/^\[(.*)\]$/, '$1').toLowerCase();
+  return clean === '127.0.0.1' || clean === 'localhost' || clean === '::1';
+}
+
+function constantTimeMatch(actual, expected) {
+  const a = createHash('sha256').update(String(actual)).digest();
+  const b = createHash('sha256').update(String(expected)).digest();
+  return timingSafeEqual(a, b);
 }
 
 async function runMcpHttp(serving, flags) {
@@ -612,7 +652,15 @@ async function runMcpHttp(serving, flags) {
     if (!apiKey) return true;
     const auth = req.headers['authorization'] || '';
     const xkey = req.headers['x-api-key'] || '';
-    return auth === `Bearer ${apiKey}` || xkey === apiKey;
+    return constantTimeMatch(auth, `Bearer ${apiKey}`) || constantTimeMatch(xkey, apiKey);
+  };
+
+  const hostAllowed = (req) => {
+    const rawHost = req.headers['host'];
+    if (!rawHost) return true;
+    const hostname = String(rawHost).replace(/:\d+$/, '');
+    if (isLoopbackHost(host)) return isLoopbackHost(hostname);
+    return hostname.replace(/^\[(.*)\]$/, '$1').toLowerCase() === String(host).replace(/^\[(.*)\]$/, '$1').toLowerCase();
   };
 
   const originAllowed = (req) => {
@@ -626,33 +674,50 @@ async function runMcpHttp(serving, flags) {
 
   const server = createServer((req, res) => {
     const answer = (status, body, headers = {}) => {
-      res.writeHead(status, { 'content-type': 'application/json', ...headers });
+      if (res.writableEnded) return;
+      const baseHeaders = body === undefined ? headers : { 'content-type': 'application/json', ...headers };
+      res.writeHead(status, baseHeaders);
       res.end(body === undefined ? '' : JSON.stringify(body));
     };
 
     const url = (req.url || '').split('?')[0];
     if (url !== mountPath) return answer(404, { error: 'not found' });
-    if (!originAllowed(req)) return answer(403, { error: 'origin not allowed' });
+    if (!hostAllowed(req) || !originAllowed(req)) return answer(403, { error: 'origin not allowed' });
     if (!authorized(req)) return answer(401, { error: 'unauthorized' }, { 'www-authenticate': 'Bearer' });
 
     if (req.method === 'GET') return answer(405, { error: 'SSE stream not offered — POST JSON-RPC to this endpoint' }, { allow: 'POST, DELETE' });
     if (req.method === 'DELETE') return answer(200, {}); // stateless — nothing to end
     if (req.method !== 'POST') return answer(405, { error: 'method not allowed' }, { allow: 'POST, DELETE' });
 
+    const contentType = String(req.headers['content-type'] || '').toLowerCase();
+    if (contentType && !contentType.startsWith('application/json')) {
+      return answer(415, { error: 'unsupported media type: expected application/json' });
+    }
+
     let size = 0;
+    let tooLarge = false;
     const chunks = [];
     req.on('data', (c) => {
+      if (tooLarge || res.writableEnded) return;
       size += c.length;
-      if (size > HTTP_BODY_CAP) { answer(413, { error: 'payload too large' }); req.destroy(); return; }
+      if (size > HTTP_BODY_CAP) {
+        tooLarge = true;
+        answer(413, { error: 'payload too large' });
+        req.destroy();
+        return;
+      }
       chunks.push(c);
     });
     req.on('end', () => {
-      if (res.writableEnded) return;
+      if (tooLarge || res.writableEnded) return;
       let parsed;
       try { parsed = JSON.parse(Buffer.concat(chunks).toString('utf-8')); }
       catch { return answer(400, { jsonrpc: '2.0', id: null, error: { code: E_PARSE, message: 'Parse error' } }); }
 
       try {
+        if (Array.isArray(parsed) && parsed.length === 0) {
+          return answer(400, { jsonrpc: '2.0', id: null, error: { code: E_INVALID_REQUEST, message: 'Invalid Request' } });
+        }
         const messages = Array.isArray(parsed) ? parsed : [parsed];
         const responses = messages.map((m) => dispatchMessage(m, serving)).filter(Boolean);
         // New sessions get an id on initialize; we accept any/none afterwards.
@@ -668,6 +733,11 @@ async function runMcpHttp(serving, flags) {
   });
 
   return new Promise((done) => {
+    server.on('error', (err) => {
+      process.stderr.write(`docguard mcp: server error: ${err.message}\n`);
+      process.exitCode = 1;
+      done();
+    });
     server.listen(port, host, () => {
       const addr = server.address();
       process.stderr.write(

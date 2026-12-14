@@ -15,7 +15,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve, join, extname, relative, dirname } from 'node:path';
 import { DEFAULT_IGNORE_DIRS, shouldIgnore, isNonProductPath, walkFiles as sharedWalkFiles } from '../shared-ignore.mjs';
-import { getWorkspaceDirs, languageOf } from '../shared-source.mjs';
+import { getWorkspaceDirs, isGeneratedPath, languageOf, MAX_SCAN_BYTES } from '../shared-source.mjs';
 import { astTierAvailable, parseJsTs, walk } from './js-ast.mjs';
 import { extractPythonFiles } from './py-ast.mjs';
 import { createAliasResolver } from './ts-paths.mjs';
@@ -24,7 +24,7 @@ import { createAliasResolver } from './ts-paths.mjs';
 // research notes and DocGuard's own documents. Templates are a file kind (specs/100-file-kinds), asked below.
 const IGNORE_DIRS = new Set([...DEFAULT_IGNORE_DIRS, 'configs', 'Research', 'docs-canonical', 'docs-implementation']);
 
-export const JS_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.mjs', '.cjs', '.jsx']);
+export const JS_EXTENSIONS = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.mjs', '.cjs', '.jsx']);
 
 // ── Import Graph Builder ────────────────────────────────────────────────────
 
@@ -144,6 +144,7 @@ function buildUncached(projectDir, config, allFiles) {
     graph.files.push(relPath);
 
     try {
+      if (isGeneratedPath(file) || statSync(file).size > MAX_SCAN_BYTES) continue;
       const content = readFileSync(file, 'utf-8');
       const { imports, namesBySpec, tier } = readImports(content, file);
       if (tier === 'regex-fallback') {
@@ -166,8 +167,9 @@ function buildUncached(projectDir, config, allFiles) {
           // load-time edge — it's the canonical way to BREAK an import cycle. So
           // it's excluded from the cycle-detection adjacency (fileMap) while still
           // recorded in graph.edges for layer-boundary checks (an import is still
-          // an import for layering).
-          if (!imp.dynamic) resolvedImports.push(resolved);
+          // an import for layering). TypeScript `import type` / `export type`
+          // also have zero runtime load edge and are excluded from cycle detection.
+          if (!imp.dynamic && !imp.typeOnly) resolvedImports.push(resolved);
         }
       }
 
@@ -364,7 +366,12 @@ function importsFromSyntaxTree(ast) {
   const unknown = new Set();
   const bound = new Set();
   const entry = spec => { if (!namesBySpec.has(spec)) namesBySpec.set(spec, emptyNames()); return namesBySpec.get(spec); };
-  const add = (spec, dynamic) => { imports.push({ spec, dynamic }); if (dynamic) unknown.add(spec); };
+  const add = (spec, dynamic, typeOnly = false) => {
+    const item = { spec, dynamic };
+    if (typeOnly) Object.defineProperty(item, 'typeOnly', { value: true, enumerable: false });
+    imports.push(item);
+    if (dynamic) unknown.add(spec);
+  };
 
   // `walk` visits a node before its children, so a declarator marks its
   // `require()` before the call itself is visited.
@@ -372,9 +379,12 @@ function importsFromSyntaxTree(ast) {
     switch (node.type) {
       case 'ImportDeclaration': {
         const spec = node.source.value;
-        add(spec, false);
+        const specs = node.specifiers || [];
+        const isTypeOnly = node.importKind === 'type'
+          || (specs.length > 0 && specs.every(s => s.type === 'ImportSpecifier' && s.importKind === 'type'));
+        add(spec, false, isTypeOnly);
         const into = entry(spec);
-        for (const s of node.specifiers) {
+        for (const s of specs) {
           if (s.type === 'ImportDefaultSpecifier') into.default = true;
           else if (s.type === 'ImportNamespaceSpecifier') into.namespace = s.local.name;
           else {
@@ -387,7 +397,13 @@ function importsFromSyntaxTree(ast) {
       }
       case 'ExportAllDeclaration':
       case 'ExportNamedDeclaration':
-        if (node.source) { add(node.source.value, false); entry(node.source.value).all = true; }
+        if (node.source) {
+          const specs = node.specifiers || [];
+          const isTypeOnly = node.exportKind === 'type'
+            || (specs.length > 0 && specs.every(s => s.exportKind === 'type'));
+          add(node.source.value, false, isTypeOnly);
+          entry(node.source.value).all = true;
+        }
         break;
       case 'TSImportEqualsDeclaration': {
         const spec = node.moduleReference?.type === 'TSExternalModuleReference' ? staticSpecifier(node.moduleReference.expression) : null;
@@ -471,28 +487,51 @@ export function extractImportsFromText(content) {
   return imports;
 }
 
+function isExistingFile(p) {
+  try { return existsSync(p) && statSync(p).isFile(); } catch { return false; }
+}
+
+const TS_ESM_REMAP = {
+  '.js': ['.ts', '.tsx'],
+  '.jsx': ['.tsx', '.ts'],
+  '.mjs': ['.mts'],
+  '.cjs': ['.cts'],
+};
+
 function resolveImport(fromDir, importPath, projectDir) {
   // Try to resolve the import to an actual file
-  const extensions = ['.ts', '.tsx', '.js', '.mjs', '.jsx', '.cjs'];
+  const extensions = ['.ts', '.tsx', '.mts', '.cts', '.js', '.mjs', '.jsx', '.cjs'];
   const basePath = resolve(fromDir, importPath);
 
-  // Direct file match
-  for (const ext of extensions) {
-    const candidate = basePath + ext;
-    if (existsSync(candidate)) {
-      return relative(projectDir, candidate);
+  // Exact file match (check .isFile() so directories fall through to index.<ext>)
+  if (isExistingFile(basePath)) {
+    return relative(projectDir, basePath);
+  }
+
+  // TypeScript ESM extension remapping: import './foo.js' -> ./foo.ts / ./foo.tsx
+  const impExt = extname(importPath).toLowerCase();
+  if (TS_ESM_REMAP[impExt]) {
+    const stem = basePath.slice(0, -impExt.length);
+    for (const targetExt of TS_ESM_REMAP[impExt]) {
+      const candidate = stem + targetExt;
+      if (isExistingFile(candidate)) {
+        return relative(projectDir, candidate);
+      }
     }
   }
 
-  // Exact match (has extension already)
-  if (existsSync(basePath)) {
-    return relative(projectDir, basePath);
+  // Direct file match (extensionless import)
+  for (const ext of extensions) {
+    const candidate = basePath + ext;
+    if (isExistingFile(candidate)) {
+      return relative(projectDir, candidate);
+    }
   }
 
   // Index file match
   for (const ext of extensions) {
     const candidate = join(basePath, `index${ext}`);
-    if (existsSync(candidate)) {
+    if (isExistingFile(candidate)) {
       return relative(projectDir, candidate);
     }
   }

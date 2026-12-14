@@ -287,20 +287,11 @@ function scanNextJsRoutes(dir) {
       const content = readFileSafe(filePath);
       if (!content) return;
 
-      // Path from directory structure. The HTTP base in Next.js App Router is
-      // `/api/...` — Next strips everything up to and including the `app/`
-      // segment. Compute the relative path from the directory ABOVE `api/`
-      // so both `app/api` (no src layout) and `src/app/api` (src layout)
-      // produce `/api/<segments>`. Previously `appDir.split('/')[0]` stripped
-      // only `src/` for the src layout, leaking `app/` into the emitted path.
       const apiBase = appDir.slice(0, appDir.lastIndexOf('/'));
       const apiPath = appRouterPath(relative(resolve(dir, apiBase), dirname(filePath)));
 
-      // Extract exported HTTP methods. Each handler is judged by its own body
-      // (AST), or by its own export's text when the file does not parse, plus
-      // a `middleware` file whose matcher covers the path
-      // (docguard.js-ts-extraction#FR-002).
       const handlers = nextRouteHandlers(content, filePath);
+      const fileLabel = relative(dir, filePath);
       const methods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'];
       for (const method of methods) {
         // Match: export async function GET, export function GET, export const GET
@@ -316,7 +307,7 @@ function scanNextJsRoutes(dir) {
               method,
               path: apiPath,
               handler: method,
-              file: relative(dir, filePath),
+              file: fileLabel,
               line: viaAst?.line ?? (match ? lineAt(content, match.index) : null),
               source: 'nextjs-app-router',
               auth: (viaAst ? viaAst.auth : exportSegmentAuth(content, match.index)) || middlewareAuth(apiPath),
@@ -440,6 +431,7 @@ function scanExpressRoutes(dir, roots = null, unresolved = null) {
   const routes = [];
   for (const { content, filePath, fileLabel } of files) {
     const mounts = mountMap.get(filePath) || [];
+    const ast = extractJsRouteCalls(content, filePath, mountMap.importedConstants?.get(filePath));
     const emit = (r) => {
       const matching = mounts.filter(m => m.receiver === null || m.receiver === r.receiver);
       const applicable = matching.filter(m => !m.omitted);
@@ -465,7 +457,6 @@ function scanExpressRoutes(dir, roots = null, unresolved = null) {
         }, target.insensitive));
       }
     };
-    const ast = extractJsRouteCalls(content, filePath, mountMap.importedConstants?.get(filePath));
     if (ast) {
       for (const r of ast) emit({ ...r, receiver: r.receiver ?? null });
       recordUnresolvedPaths(unresolved, 'Express', fileLabel, ast.unresolved);
@@ -861,6 +852,8 @@ function scanFastifyRoutes(dir, roots = null, unresolved = null) {
   }
   const importedConstants = importedConstantsByFile(found, metadata, createAliasResolver(dir));
   for (const { filePath, fileLabel, content } of found) {
+    const calls = extractJsRouteCalls(content, filePath, importedConstants.get(filePath));
+    const objs = extractJsRouteObjects(content, filePath);
     const emit = (method, path, index, auth, line) => routes.push({
       method: method.toUpperCase(),
       path,
@@ -876,8 +869,6 @@ function scanFastifyRoutes(dir, roots = null, unresolved = null) {
     // object form (fastify.route({ method, url })) the regex never matched.
     // Both return null only on parse failure → regex fallback. Auth is the
     // route's own evidence (docguard.js-ts-extraction#FR-002).
-    const calls = extractJsRouteCalls(content, filePath, importedConstants.get(filePath));
-    const objs = extractJsRouteObjects(content, filePath);
     if (calls || objs) {
       for (const r of calls || []) emit(r.method, r.path, r.start, r.auth, r.line);
       for (const r of objs || []) emit(r.method, r.path, r.start, r.auth, r.line);

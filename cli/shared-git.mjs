@@ -205,14 +205,14 @@ export function getFileHistory(dir, filePath, limit = 100) {
 export function getRenameHistory(dir, filePath) {
   try {
     const raw = execGit(dir,
-      ['log', '--follow', '--name-only', '--format=', '--', filePath],
+      ['log', '--follow', '-z', '--name-only', '--format=', '--', filePath],
       { encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'] }
-    ).trim();
+    );
     if (!raw) return [filePath];
     const seen = new Set();
     const paths = [];
-    for (const line of raw.split('\n')) {
-      const p = line.trim();
+    for (const token of raw.split('\0')) {
+      const p = token.trim();
       if (p && !seen.has(p)) {
         seen.add(p);
         paths.push(p);
@@ -256,13 +256,43 @@ export function countCommitsSince(dir, date, pathPatterns = ['*.js', '*.mjs', '*
 export function changedFilesSince(dir, ref = 'HEAD~1') {
   try {
     const raw = execGit(dir,
-      ['diff', '--name-only', '--diff-filter=ACMR', ref, 'HEAD'],
+      ['diff', '-z', '--name-only', '--diff-filter=ACMR', ref, 'HEAD'],
       { encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'] }
-    ).trim();
+    );
     if (!raw) return [];
-    return raw.split('\n').filter(Boolean);
+    return raw.split('\0').filter(Boolean);
   } catch (err) {
     noteExecFailure(dir, 'git diff --name-only', err);
+    return [];
+  }
+}
+
+/**
+ * Staged and unstaged working-tree changes (added, copied, modified, renamed, untracked)
+ * as POSIX paths relative to `dir`. Used by `--changed-only` when no explicit `--since`
+ * ref is passed so pre-commit hooks inspect the changes about to be committed.
+ */
+export function workingTreeChangedFiles(dir) {
+  try {
+    const raw = execGit(dir,
+      ['status', '--porcelain', '-z', '--untracked-files=all'],
+      { encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'] }
+    );
+    if (!raw) return [];
+    const tokens = raw.split('\0');
+    const paths = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const entry = tokens[i];
+      if (!entry) continue;
+      const xy = entry.slice(0, 2);
+      const p = entry.slice(3);
+      if (xy.includes('R') || xy.includes('C')) i++; // skip old path token
+      if (xy.includes('D') && !xy.includes('A') && !xy.includes('M') && !xy.includes('?')) continue;
+      if (p) paths.push(p);
+    }
+    return paths;
+  } catch (err) {
+    noteExecFailure(dir, 'git status --porcelain', err);
     return [];
   }
 }

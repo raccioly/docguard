@@ -6,7 +6,7 @@
 <!-- docguard:status active -->
 <!-- docguard:last-reviewed 2026-11-03 -->
 
-> The DocGuard CLI needs no environment variables. Three optional ones exist: `DOCGUARD_API_KEY` for the HTTP MCP server, `DOCGUARD_SPECIFY_TIMEOUT_MS` for the calls `docguard init` and `docguard upgrade --apply` make to the `specify` CLI, and `DOCGUARD_NO_UPDATE_HINT` to silence the version-age note. DocGuard has a single optional-load npm dependency (`@babel/parser`) and optionally uses the developer's own `python3`; everything else is Node.js built-ins.
+> The DocGuard CLI needs no environment variables. Four optional ones exist: `DOCGUARD_API_KEY` for the HTTP MCP server, `DOCGUARD_BIN` for the DocGuard AI-DLC sensor wrapper, `DOCGUARD_SPECIFY_TIMEOUT_MS` for the calls `docguard init` and `docguard upgrade --apply` make to the `specify` CLI, and `DOCGUARD_NO_UPDATE_HINT` to silence the version-age note. DocGuard has a single optional-load npm dependency (`@babel/parser`) and optionally uses the developer's own `python3`; everything else is Node.js built-ins.
 
 | Metadata | Value |
 |----------|-------|
@@ -32,7 +32,7 @@
 > credential of any kind. (Its one npm dependency, `@babel/parser`, needs no
 > configuration.)
 
-Three **optional** variables exist:
+Four **optional** variables exist:
 
 | Variable | When it applies | Purpose |
 |----------|-----------------|---------|

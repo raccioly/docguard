@@ -168,7 +168,9 @@ export function validateSpecRegistry(projectDir, config = {}) {
     const lifecycle = spec.reviewed?.lifecycle || {};
     if (lifecycle.context && lifecycle.context !== 'current') continue;
     const latest = (spec.reviewed?.reconciliation?.outcomes || []).at(-1);
-    const records = [['approve', lifecycle.approvedBy], ['complete', latest?.approvedBy]];
+    const records = [];
+    if (lifecycle.approval === 'approved') records.push(['approve', lifecycle.approvedBy]);
+    if (latest) records.push(['complete', latest.approvedBy]);
     for (const [step, by] of records) {
       const kind = by?.kind || 'person';
       if (approvers.policy[step].includes(kind)) continue;

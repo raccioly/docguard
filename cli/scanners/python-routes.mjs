@@ -371,10 +371,11 @@ function resolveAppRoutes(dir, index, byFile, limitations) {
       let next;
       if (e.kind === 'register_blueprint') {
         const own = e.prefix ?? child.prefix;
-        const rel = evalPrefix(child, own, { value: '', incomplete: false, reasons: [] });
+        const prefixOwner = e.prefix !== undefined && e.prefix !== null ? { file: e.file } : child;
+        const rel = evalPrefix(prefixOwner, own, { value: '', incomplete: false, reasons: [] });
         next = { value: joinFlask(base.value, rel.value), incomplete: base.incomplete || rel.incomplete, reasons: [...base.reasons, ...rel.reasons] };
       } else {
-        next = evalPrefix(e.prefixFile ? { file: e.prefixFile } : obj, e.prefix, base);
+        next = evalPrefix(e.file ? { file: e.file } : obj, e.prefix, base);
       }
       visit(child, next, guarded || authFrom(e.deps), mounted, new Set([...stack, e.child]));
     }

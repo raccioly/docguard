@@ -10,7 +10,18 @@
 
 import { relative, resolve } from 'node:path';
 import { specRootConfig, specRootOf, specRootWildcards, specRoots } from '../shared-spec-roots.mjs';
-import { parseSpecId } from './spec-registry.mjs';
+
+/**
+ * Extract an explicit Spec ID from the top of a spec markdown file.
+ * @param {string} content
+ * @returns {string | null}
+ */
+export function parseSpecId(content) {
+  const header = content.split('\n').slice(0, 80).join('\n');
+  const comment = header.match(/<!--\s*docguard:spec-id\s+([^\s>]+)\s*-->/i);
+  const field = header.match(/(?:^|\n)\s*(?:#{1,6}\s*)?(?:\*\*)?Spec ID(?:\*\*)?\s*:\s*(?:`([^`]+)`|([^\s\n]+))/i);
+  return (comment?.[1] || field?.[1] || field?.[2] || '').trim() || null;
+}
 
 /**
  * The project's ID rule and any problem with it.

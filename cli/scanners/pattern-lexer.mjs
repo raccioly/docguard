@@ -392,11 +392,32 @@ function generic(S, i, P) {
 
 const JS_REGEX_AFTER = new Set(['return', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete', 'void', 'throw', 'case', 'do', 'else', 'yield', 'await']);
 
-function regexAllowed(prev) {
+const JS_CONTROL_PAREN = new Set(['if', 'while', 'for', 'with']);
+
+function isControlParenClose(tokens) {
+  if (!Array.isArray(tokens) || tokens.length < 2) return false;
+  let depth = 0;
+  for (let i = tokens.length - 1; i >= 0; i--) {
+    const tok = tokens[i];
+    if (tok.t !== 'punct') continue;
+    if (tok.v === ')') depth++;
+    else if (tok.v === '(') {
+      depth--;
+      if (depth === 0) {
+        const before = tokens[i - 1];
+        return !!before && before.t === 'id' && JS_CONTROL_PAREN.has(before.v);
+      }
+    }
+  }
+  return false;
+}
+
+function regexAllowed(prev, tokens) {
   if (!prev) return true;
   if (prev.t === 'num' || prev.t === 'str') return false;
   if (prev.t === 'id') return JS_REGEX_AFTER.has(prev.v);
-  return prev.v !== ')' && prev.v !== ']';  // after `}` a block ended more often than an object literal
+  if (prev.v === ')') return isControlParenClose(tokens);
+  return prev.v !== ']';  // after `}` a block ended more often than an object literal
 }
 
 function jsRegex(S, i) {
@@ -457,7 +478,7 @@ function jsStep(S, i) {
   if (i === 0 && S.src.startsWith('#!')) return lineComment(S, 0, 2);
   const k = cComment(S, i);
   if (k >= 0) return k;
-  if (S.src[i] === '/' && !regexAllowed(S.last())) return -1;
+  if (S.src[i] === '/' && !regexAllowed(S.last(), S.tokens)) return -1;
   const e = jsLiteral(S, i, false);
   if (e < 0) return -1;
   S.token('str', i, e);
@@ -734,7 +755,7 @@ function phpLiteral(S, i) {
     PHP_HEREDOC.lastIndex = i;
     const m = PHP_HEREDOC.exec(src);
     if (!m) return -1;
-    const closer = new RegExp(`\\n[ \\t]*${m[2]}(?![A-Za-z0-9_\\x80-\\uffff])`, 'g');
+    const closer = new RegExp(`\\n[ \\t]*${m[2]}(?=[;,\\)\\]\\r\\n]|$)`, 'g');
     closer.lastIndex = i + m[0].length - 1;
     const r = closer.exec(src);
     if (!r) { S.fail('unterminated heredoc', i); return n; }

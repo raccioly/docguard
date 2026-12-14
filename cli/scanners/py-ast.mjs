@@ -158,6 +158,8 @@ def doc_line(fn):
 BLOCKS = (ast.If, ast.For, ast.While, ast.With, ast.Try, ast.AsyncFor, ast.AsyncWith)
 if hasattr(ast, "TryStar"):
     BLOCKS = BLOCKS + (getattr(ast, "TryStar"),)
+if hasattr(ast, "Match"):
+    BLOCKS = BLOCKS + (getattr(ast, "Match"),)
 
 # scope: "module" keeps assignments, calls, classes and functions; "class"
 # keeps assignments, methods and nested classes; "function" keeps nested
@@ -173,6 +175,8 @@ def outline_of(body, scope, depth=0):
             inner = list(getattr(s, "body", []))
             for h in getattr(s, "handlers", []):
                 inner.extend(h.body)
+            for c in getattr(s, "cases", []):
+                inner.extend(c.body)
             inner += list(getattr(s, "orelse", [])) + list(getattr(s, "finalbody", []))
             out.extend(outline_of(inner, scope, depth))
         elif isinstance(s, ast.ClassDef):

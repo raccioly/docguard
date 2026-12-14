@@ -55,6 +55,16 @@ export function runCI(projectDir, config, flags) {
       return;
     }
   }
+  if (flags.threshold !== undefined && flags.threshold !== true) {
+    const rawThreshold = String(flags.threshold).trim();
+    if (!/^\d+$/.test(rawThreshold)) {
+      const message = `--threshold must be a non-negative integer; got "${flags.threshold}"`;
+      if (flags.format === 'json') process.stdout.write(`${JSON.stringify({ status: 'ERROR', error: message, exitCode: 2 }, null, 2)}\n`);
+      else console.error(`Error: ${message}`);
+      process.exitCode = 2;
+      return;
+    }
+  }
   const threshold = parseInt(flags.threshold || '0', 10);
   const failOnWarning = flags.failOnWarning || false;
   const failOnInconclusive = flags.failOnInconclusive || false;
@@ -155,7 +165,7 @@ export function runCI(projectDir, config, flags) {
       threshold,
       thresholdMet,
       status,
-      exitCode,
+      exitCode: ratchet ? ratchet.exitCode : exitCode,
       outcome,
       // docguard.lifecycle-visibility#FR-006: every cause that blocks, beside `outcome`.
       blockedBy: assessment.blockedBy,

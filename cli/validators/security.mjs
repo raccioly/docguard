@@ -15,7 +15,7 @@
 
 import { fileKind } from '../shared-file-kind.mjs';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { resolve, join, extname } from 'node:path';
+import { basename, resolve, join, extname } from 'node:path';
 import { shouldIgnore, relPosix, isNonProductPath, walkFiles as sharedWalkFiles } from '../shared-ignore.mjs';
 import { mkFinding, resultFromFindings, lineSuppresses } from '../findings.mjs';
 import { parseJsTs, walk } from '../scanners/js-ast.mjs';
@@ -545,12 +545,25 @@ function configSecretFindings(kind, content, relPath, context) {
  * files with a scanned extension, minus the dotenv files it skips on purpose.
  * @returns {string[]} project-relative POSIX paths
  */
+const PROVIDER_SECRET_PATTERNS = SECRET_PATTERNS.filter(
+  p => p.label === 'AWS Access Key ID' || p.label === 'API secret key (Stripe/OpenAI pattern)'
+);
+const isSkippedDotEnvName = (filePath) => {
+  const lower = basename(filePath).toLowerCase();
+  return lower === '.env' || lower === '.env.local' || lower === '.env.example' || lower === '.env.sample' || lower === '.env.template';
+};
+const isExtraDotEnvFile = (filePath) => {
+  const base = basename(filePath);
+  return base.startsWith('.env.') && !isSkippedDotEnvName(filePath);
+};
+
 function candidateFiles(projectDir) {
   const found = [];
   walkDir(projectDir, (filePath) => {
     const rel = relPosix(projectDir, filePath);
-    if (!CODE_EXTENSIONS.has(extname(filePath)) && !configSecretKind(rel)) return;
-    if (filePath.endsWith('.env') || filePath.endsWith('.env.local') || filePath.endsWith('.env.example')) return;
+    const extraEnv = isExtraDotEnvFile(filePath);
+    if (!CODE_EXTENSIONS.has(extname(filePath)) && !configSecretKind(rel) && !extraEnv) return;
+    if (isSkippedDotEnvName(filePath)) return;
     found.push(rel);
   });
   return found;
@@ -595,8 +608,9 @@ export function validateSecurity(projectDir, config) {
 
   walkDir(projectDir, (filePath) => {
     const ext = extname(filePath);
+    const extraEnv = isExtraDotEnvFile(filePath);
     const configKind = CODE_EXTENSIONS.has(ext) ? null : configSecretKind(relPosix(projectDir, filePath));
-    if (!CODE_EXTENSIONS.has(ext) && !configKind) {
+    if (!CODE_EXTENSIONS.has(ext) && !configKind && !extraEnv) {
       // docguard.analysis-disclosure#FR-003: a file DocGuard recognizes and does not scan is counted, not hidden.
       const rel = relPosix(projectDir, filePath);
       const lang = languageFor(rel);
@@ -604,10 +618,8 @@ export function validateSecurity(projectDir, config) {
       return;
     }
 
-    // Skip .env files — they're supposed to have secrets
-    if (filePath.endsWith('.env') || filePath.endsWith('.env.local')) return;
-    // Skip .env.example — it should have placeholder values
-    if (filePath.endsWith('.env.example')) return;
+    // Skip .env, .env.local, and template/example files; scan .env.production, .env.staging, etc.
+    if (isSkippedDotEnvName(filePath)) return;
 
     const relPath = relPosix(projectDir, filePath);
 
@@ -617,11 +629,43 @@ export function validateSecurity(projectDir, config) {
     scanned++;
     const context = secretContext(relPath, config);
     const content = readFileSync(filePath, 'utf-8');
-    if (configKind) {
-      // docguard.analysis-disclosure#FR-001: config files are read by key, not by the code pattern.
-      const found = configSecretFindings(configKind, content, relPath, context);
+    if (configKind || extraEnv) {
+      // docguard.analysis-disclosure#FR-001: config files and .env.* are read by key, plus provider-signature regexes (SEC005/SEC006).
+      const effectiveKind = configKind || 'properties';
+      const found = configSecretFindings(effectiveKind, content, relPath, context);
       realSecretCount += found.filter(f => f.severity === 'error').length;
       findings.push(...found);
+      const lines = content.split('\n');
+      for (const { pattern, label } of PROVIDER_SECRET_PATTERNS) {
+        pattern.lastIndex = 0;
+        let match;
+        while ((match = pattern.exec(content)) !== null) {
+          const lineNo = content.slice(0, match.index).split('\n').length;
+          const matchLine = lines[lineNo - 1] || '';
+          const prevLine = lines[lineNo - 2] || '';
+          if (isSafePlaceholder(matchLine, match[0], label)) continue;
+          const code = LABEL_TO_CODE[label];
+          if (code && lineSuppresses(code, matchLine, prevLine)) continue;
+          const location = `${relPath}:${lineNo}`;
+          if (found.some(f => f.location === location && f.code === code)) continue;
+          realSecretCount++;
+          findings.push(mkFinding({
+            context,
+            code,
+            validator: 'security',
+            severity: 'error',
+            confidence: 'high',
+            message: `${location}: possible ${label} in ${extraEnv ? 'dotenv' : 'config'} file`,
+            location,
+            suggestion: {
+              kind: 'fix',
+              text: 'Remove the provider key from config and supply it via environment or a secret manager.',
+              command: `docguard explain ${code}`,
+              pragma: `# docguard:ignore ${code} — reason (only if a confirmed false positive)`,
+            },
+          }));
+        }
+      }
       return;
     }
     let lines = null;
@@ -807,7 +851,16 @@ export function validateSecurity(projectDir, config) {
   const gitignorePath = resolve(projectDir, '.gitignore');
   if (existsSync(gitignorePath)) {
     const gitignore = readFileSync(gitignorePath, 'utf-8');
-    if (gitignore.includes('.env') || gitignore.includes('.env.local')) {
+    const ignoresEnv = gitignore.split(/\r?\n/).some((rawLine) => {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#') || line.startsWith('!')) return false;
+      const normalized = line.replace(/^\/+/, '');
+      return /^\.env(?:\.local|\*|\.\*|$)/.test(normalized)
+        && !normalized.startsWith('.env.example')
+        && !normalized.startsWith('.env.sample')
+        && !normalized.startsWith('.env.template');
+    });
+    if (ignoresEnv) {
       passed++;
     } else {
       findings.push(mkFinding({
@@ -841,7 +894,7 @@ export function validateSecurity(projectDir, config) {
 function walkDir(dir, callback) {
   sharedWalkFiles(dir, callback, {
     ignoreDirs: IGNORE_DIRS,
-    keepDot: (entry) => entry === '.env',
+    keepDot: (entry) => entry === '.env' || entry.startsWith('.env.'),
     // Security reads every kind of file, a nested checkout included: a secret in a copy is still a leaked secret
     // (specs/100-file-kinds). It only labels the context (`secretContext`); it never skips a kind.
     nestedCheckouts: false,

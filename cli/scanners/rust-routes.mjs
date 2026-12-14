@@ -52,7 +52,7 @@ function readFiles(sources) {
   const files = [];
   for (const s of sources || []) {
     if (!s || typeof s.content !== 'string') continue;
-    const { code, lits } = lexCLike(s.content, { nestedComments: true });
+    const { code, lits } = lexCLike(s.content, { nestedComments: true, rustRaw: true, multilineStrings: true });
     files.push({ file: s.file, code, lits, pairs: matchPairs(code), stem: moduleNames(s.file) });
   }
   return files;

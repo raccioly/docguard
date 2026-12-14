@@ -32,7 +32,7 @@ export const STRING_FILL = '\u0001';
  * @param {boolean} [opts.templates]      Kotlin `$name` / `${…}` makes a literal unknown
  * @returns {{ code: string, lits: Map<number, { value: string|null, end: number }> }}
  */
-export function lexCLike(src, { backtickRaw = false, tripleQuote = false, nestedComments = false, templates = false } = {}) {
+export function lexCLike(src, { backtickRaw = false, tripleQuote = false, nestedComments = false, templates = false, rustRaw = false, multilineStrings = false } = {}) {
   const n = src.length;
   const out = src.split('');
   const lits = new Map();
@@ -79,10 +79,26 @@ export function lexCLike(src, { backtickRaw = false, tripleQuote = false, nested
       i = end;
       continue;
     }
+    if (rustRaw && (c === 'r' || (c === 'b' && d === 'r'))) {
+      const m = /^(?:b?r)(#*)"/.exec(src.slice(i, i + 64));
+      if (m) {
+        const hashes = m[1];
+        const quoteIdx = i + m[0].length - 1;
+        const closeToken = `"${hashes}`;
+        const closeIdx = src.indexOf(closeToken, quoteIdx + 1);
+        const end = closeIdx < 0 ? n : closeIdx + closeToken.length;
+        const raw = src.slice(quoteIdx + 1, closeIdx < 0 ? n : closeIdx);
+        // Blank leading `r`/`b`/`#` prefix up to the opening quote, then mask as `"..."` literal.
+        for (let k = i; k < quoteIdx; k++) out[k] = ' ';
+        literal(quoteIdx, end, isTemplate(raw, false) ? null : raw);
+        i = end;
+        continue;
+      }
+    }
     if (c === '"') {
       let j = i + 1;
       let value = '';
-      while (j < n && src[j] !== '"' && src[j] !== '\n') {
+      while (j < n && src[j] !== '"' && (multilineStrings || src[j] !== '\n')) {
         if (src[j] === '\\' && j + 1 < n) {
           const e = src[j + 1];
           value += e === 'n' ? '\n' : e === 't' ? '\t' : e;

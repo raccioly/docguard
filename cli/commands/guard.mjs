@@ -32,7 +32,7 @@ import { detectAgentMode, isSpecKitInitialized } from '../ensure-skills.mjs';
 import { readAgentSurface, agentCommand, commandHint } from '../agent-surface.mjs';
 import { findConstitution } from '../scanners/speckit.mjs';
 import { checkUpgradeStatus } from './upgrade.mjs';
-import { changedFilesSince, isGitRepo, listTrackedFiles } from '../shared-git.mjs';
+import { changedFilesSince, isGitRepo, listTrackedFiles, workingTreeChangedFiles } from '../shared-git.mjs';
 import { claimDocumentsNotSupported, extractSemanticClaims } from '../scanners/semantic-claims.mjs';
 import { toSarif } from '../writers/sarif.mjs';
 import { toJUnit } from '../writers/junit.mjs';
@@ -609,77 +609,82 @@ export function runGuardInternal(projectDir, config) {
   // docguard.verdict-contract#FR-005: the run-level list collects gaps a shared
   // cache or helper records between validator brackets; each validator's own
   // list sits on top of it while that validator runs.
+  let runGaps = [];
   openObservations();
+  try {
+    // v0.14-Q2: per-validator timing. Cheap (one `performance.now()` pair per
+    // validator) and the data is what we'd need to optimize anything later.
+    // Exposed via --profile in the public guard.
+    for (const { key, parent, name, fn, volatile } of validatorMap) {
+      const naKey = naMarkers.has(key) ? key : parent && naMarkers.has(parent) ? parent : null;
+      if (naKey) {
+        results.push({ ...naResult(name, naKey), key, ...(parent ? { parent } : {}) });
+        continue;
+      }
+      if (validators[key] === false || (parent && validators[key] === undefined && validators[parent] === false)) {
+        results.push({ name, key, ...(parent ? { parent } : {}), status: 'skipped', quality: null, errors: [], warnings: [], passed: 0, total: 0, durationMs: 0 });
+        continue;
+      }
 
-  // v0.14-Q2: per-validator timing. Cheap (one `performance.now()` pair per
-  // validator) and the data is what we'd need to optimize anything later.
-  // Exposed via --profile in the public guard.
-  for (const { key, parent, name, fn, volatile } of validatorMap) {
-    const naKey = naMarkers.has(key) ? key : parent && naMarkers.has(parent) ? parent : null;
-    if (naKey) {
-      results.push({ ...naResult(name, naKey), key, ...(parent ? { parent } : {}) });
-      continue;
-    }
-    if (validators[key] === false || (parent && validators[key] === undefined && validators[parent] === false)) {
-      results.push({ name, key, ...(parent ? { parent } : {}), status: 'skipped', quality: null, errors: [], warnings: [], passed: 0, total: 0, durationMs: 0 });
-      continue;
+      const start = performance.now();
+      openObservations();
+      try {
+        const result = fn();
+        const durationMs = Math.round((performance.now() - start) * 100) / 100;
+        results.push({ ...result, name, key, ...(parent ? { parent } : {}), ...(volatile ? { volatile } : {}), durationMs, ...classifyResult(result) });
+      } catch (err) {
+        const durationMs = Math.round((performance.now() - start) * 100) / 100;
+        const msg = err && typeof err === 'object' && 'message' in err ? err.message : String(err);
+        results.push({ name, key, ...(parent ? { parent } : {}), status: 'fail', quality: 'LOW', applicability: { status: 'error', reason: 'Validator could not complete: ' + msg }, errors: [msg], warnings: [], passed: 0, total: 1, durationMs });
+      } finally {
+        // docguard.verdict-contract#FR-005: every gap belongs to the validator during whose run it happened.
+        results[results.length - 1].observations = closeObservations();
+      }
     }
 
-    const start = performance.now();
-    openObservations();
-    try {
-      const result = fn();
-      const durationMs = Math.round((performance.now() - start) * 100) / 100;
-      results.push({ ...result, name, key, ...(parent ? { parent } : {}), ...(volatile ? { volatile } : {}), durationMs, ...classifyResult(result) });
-    } catch (err) {
-      const durationMs = Math.round((performance.now() - start) * 100) / 100;
-      results.push({ name, key, ...(parent ? { parent } : {}), status: 'fail', quality: 'LOW', applicability: { status: 'error', reason: 'Validator could not complete: ' + err.message }, errors: [err.message], warnings: [], passed: 0, total: 1, durationMs });
-    } finally {
-      // docguard.verdict-contract#FR-005: every gap belongs to the validator during whose run it happened.
-      results[results.length - 1].observations = closeObservations();
+    // ── Canonical-Sync runs AFTER main loop, BEFORE metrics-consistency.
+    //    Needs the live validator results to count "real" validators that ran.
+    //    (Pre-canonical-sync ordering — comes before metrics-consistency so the
+    //    metrics validator sees a stable surface count.)
+    if (naMarkers.has('canonicalSync')) {
+      results.push(naResult('Canonical-Sync', 'canonicalSync'));
+    } else if (validators.canonicalSync !== false) {
+      const start = performance.now();
+      openObservations();
+      try {
+        const result = validateCanonicalSync(projectDir, config, results);
+        const durationMs = Math.round((performance.now() - start) * 100) / 100;
+        results.push({ ...result, name: 'Canonical-Sync', key: 'canonicalSync', durationMs, ...classifyResult(result) });
+      } catch (err) {
+        const durationMs = Math.round((performance.now() - start) * 100) / 100;
+        const msg = err && typeof err === 'object' && 'message' in err ? err.message : String(err);
+        results.push({ name: 'Canonical-Sync', key: 'canonicalSync', status: 'fail', quality: 'LOW', applicability: { status: 'error', reason: 'Validator could not complete: ' + msg }, errors: [msg], warnings: [], passed: 0, total: 1, durationMs });
+      } finally {
+        results[results.length - 1].observations = closeObservations();
+      }
     }
+
+    // ── Metrics-Consistency runs AFTER all other validators (needs their results) ──
+    if (naMarkers.has('metricsConsistency')) {
+      results.push(naResult('Metrics-Consistency', 'metricsConsistency'));
+    } else if (validators.metricsConsistency !== false) {
+      const start = performance.now();
+      openObservations();
+      try {
+        const result = validateMetricsConsistency(projectDir, config, results);
+        const durationMs = Math.round((performance.now() - start) * 100) / 100;
+        results.push({ ...result, name: 'Metrics-Consistency', key: 'metricsConsistency', durationMs, ...classifyResult(result) });
+      } catch (err) {
+        const durationMs = Math.round((performance.now() - start) * 100) / 100;
+        const msg = err && typeof err === 'object' && 'message' in err ? err.message : String(err);
+        results.push({ name: 'Metrics-Consistency', key: 'metricsConsistency', status: 'fail', quality: 'LOW', applicability: { status: 'error', reason: 'Validator could not complete: ' + msg }, errors: [msg], warnings: [], passed: 0, total: 1, durationMs });
+      } finally {
+        results[results.length - 1].observations = closeObservations();
+      }
+    }
+  } finally {
+    runGaps = closeObservations();
   }
-
-  // ── Canonical-Sync runs AFTER main loop, BEFORE metrics-consistency.
-  //    Needs the live validator results to count "real" validators that ran.
-  //    (Pre-canonical-sync ordering — comes before metrics-consistency so the
-  //    metrics validator sees a stable surface count.)
-  if (naMarkers.has('canonicalSync')) {
-    results.push(naResult('Canonical-Sync', 'canonicalSync'));
-  } else if (validators.canonicalSync !== false) {
-    const start = performance.now();
-    openObservations();
-    try {
-      const result = validateCanonicalSync(projectDir, config, results);
-      const durationMs = Math.round((performance.now() - start) * 100) / 100;
-      results.push({ ...result, name: 'Canonical-Sync', key: 'canonicalSync', durationMs, ...classifyResult(result) });
-    } catch (err) {
-      const durationMs = Math.round((performance.now() - start) * 100) / 100;
-      results.push({ name: 'Canonical-Sync', key: 'canonicalSync', status: 'fail', quality: 'LOW', applicability: { status: 'error', reason: 'Validator could not complete: ' + err.message }, errors: [err.message], warnings: [], passed: 0, total: 1, durationMs });
-    } finally {
-      results[results.length - 1].observations = closeObservations();
-    }
-  }
-
-  // ── Metrics-Consistency runs AFTER all other validators (needs their results) ──
-  if (naMarkers.has('metricsConsistency')) {
-    results.push(naResult('Metrics-Consistency', 'metricsConsistency'));
-  } else if (validators.metricsConsistency !== false) {
-    const start = performance.now();
-    openObservations();
-    try {
-      const result = validateMetricsConsistency(projectDir, config, results);
-      const durationMs = Math.round((performance.now() - start) * 100) / 100;
-      results.push({ ...result, name: 'Metrics-Consistency', key: 'metricsConsistency', durationMs, ...classifyResult(result) });
-    } catch (err) {
-      const durationMs = Math.round((performance.now() - start) * 100) / 100;
-      results.push({ name: 'Metrics-Consistency', key: 'metricsConsistency', status: 'fail', quality: 'LOW', applicability: { status: 'error', reason: 'Validator could not complete: ' + err.message }, errors: [err.message], warnings: [], passed: 0, total: 1, durationMs });
-    } finally {
-      results[results.length - 1].observations = closeObservations();
-    }
-  }
-
-  const runGaps = closeObservations();
 
   // ── Mirrors (specs/100-file-kinds FR-014) ──
   // A finding a validator raised on each of several identical copies (AGENTS.md, CLAUDE.md and the Copilot file; a
@@ -746,7 +751,14 @@ export function runGuardInternal(projectDir, config) {
       r.errors = kept.filter(f => f.severity === 'error').map(f => f.message);
       r.warnings = kept.filter(f => f.severity !== 'error').map(f => f.message);
       r.total = r.passed + kept.length;
-      Object.assign(r, classifyResult(r));
+      if (r.total === 0) {
+        r.performed = Math.max(r.performed || 0, removed);
+        r.status = 'pass';
+        r.quality = 'HIGH';
+        r.applicability = { status: 'checked', reason: `Checked (${removed} pre-existing finding(s) suppressed by baseline)` };
+      } else {
+        Object.assign(r, classifyResult(r));
+      }
     }
     // Both numbers fall out of the loop above at no extra cost. A fingerprint
     // whose budget was consumed still fires today (frozen, never resolved); one
@@ -780,6 +792,7 @@ export function runGuardInternal(projectDir, config) {
       result.findings = kept;
       result.errors = kept.filter(f => f.severity === 'error').map(f => f.message);
       result.warnings = kept.filter(f => f.severity !== 'error').map(f => f.message);
+      result.total = result.passed + kept.length;
       result.withheld = withheld;
       Object.assign(result, classifyResult(result));
       result.observations = result.observations.map((g, i) => (i === 0 ? { ...g, withheld } : g));
@@ -1050,9 +1063,16 @@ export function liteValidatorsConfig(config = {}) {
   const userValidators = (config && config.validators) || {};
   const exactHighValidators = new Set(
     Object.entries(config.findingSeverity || {})
-      .filter(([, level]) => typeof level === 'string' && level.toLowerCase() === 'high')
+      .filter(([, level]) => {
+        if (typeof level === 'string') return level.toLowerCase() === 'high';
+        if (level && typeof level === 'object' && !Array.isArray(level)) {
+          return Object.values(level).some(v => typeof v === 'string' && v.toLowerCase() === 'high');
+        }
+        return false;
+      })
       .map(([code]) => CODES[code.toUpperCase()]?.validator)
       .filter(Boolean)
+      .map(v => v.replace(/-([a-z])/g, (_, ch) => ch.toUpperCase()))
   );
   const out = {};
   for (const k of all) {
@@ -1081,7 +1101,12 @@ export function runGuard(projectDir, config, flags) {
     // committed state"). Validators that opt into `config.changedFiles` can
     // scope to this list; others run normally over the whole tree.
     const ref = flags.since || 'HEAD~1';
-    const changed = isGitRepo(projectDir) ? changedFilesSince(projectDir, ref) : [];
+    let changed = [];
+    if (isGitRepo(projectDir)) {
+      const wt = !flags.since ? workingTreeChangedFiles(projectDir) : [];
+      const sinceFiles = changedFilesSince(projectDir, ref);
+      changed = wt.length > 0 ? [...new Set([...wt, ...sinceFiles])] : sinceFiles;
+    }
     const liteVals = liteValidatorsConfig(config);
     // Validators that ran beyond the lite set because they're severity=high.
     const escalated = Object.keys(liteVals).filter(
@@ -1281,9 +1306,11 @@ export function runGuard(projectDir, config, flags) {
       items = [...items.filter(i => i.code !== 'FRS002'), ...frs002.slice(0, FRS002_SHOWN)];
     }
     for (const item of items) {
-      if (item.severity === 'error' && !showErr) continue;
-      if (item.severity === 'warn' && !showWarn) continue;
       const effective = item.effectiveSeverity || item.severity;
+      if (effective !== 'error') {
+        if (item.severity === 'error' && !showErr) continue;
+        if (item.severity === 'warn' && !showWarn) continue;
+      }
       const mark = effective === 'error' ? `${c.red}✗` : effective === 'info' ? `${c.cyan}•` : `${c.yellow}⚠`;
       const codeTag = item.code ? `${c.dim}[${item.code}]${c.reset} ` : '';
       // Two distinct annotations, because they answer different questions.

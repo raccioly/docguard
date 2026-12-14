@@ -344,11 +344,23 @@ function classifyChars(content, ext) {
       if (i < n) { kind[i++] = 1; if (i < n) kind[i++] = 1; if (i < n) kind[i++] = 1; }
       continue;
     }
+    if (ch === "'" && ext === '.rs') {
+      // In Rust `'a` / `'static` are lifetimes, not unclosed char literals; only
+      // short `'x'`, `'\n'`, `'\x7f'`, `'\u{10FFFF}'` forms are char literals.
+      const m = /^'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]{1,6}\}|.)|[^'\\\n])'/.exec(content.slice(i, i + 16));
+      if (m) {
+        for (let k = 0; k < m[0].length; k++) kind[i++] = 1;
+        continue;
+      }
+      kind[i++] = 0;
+      continue;
+    }
     if (ch === '"' || ch === "'" || ch === '`') {
       const q = ch;
+      const rawBacktick = q === '`' && ext === '.go';
       kind[i++] = 1; // opening quote
       while (i < n && content[i] !== q) {
-        if (content[i] === '\\') { kind[i++] = 1; if (i < n) kind[i++] = 1; continue; }
+        if (!rawBacktick && content[i] === '\\') { kind[i++] = 1; if (i < n) kind[i++] = 1; continue; }
         if (content[i] === '\n' && q !== '`') break; // unterminated single-line string — bail
         kind[i++] = 1;
       }

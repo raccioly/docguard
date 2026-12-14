@@ -140,18 +140,42 @@ const TECH_VOCAB = new Set([
 function extractProse(content, unicode = false, unspaced = false) {
   const lines = content.split('\n');
   const proseLines = [];
-  let inCodeBlock = false;
+  let fenceChar = null;
+  let fenceLen = 0;
   let inHtmlComment = false;
+  let inFrontmatter = false;
 
-  for (const rawLine of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const rawLine = lines[i];
     const line = rawLine.trim();
 
-    // Track code block boundaries (``` and ````)
-    if (/^`{3,}/.test(line)) {
-      inCodeBlock = !inCodeBlock;
+    // Track YAML frontmatter at top of document
+    if (i === 0 && /^---\s*$/.test(line)) {
+      inFrontmatter = true;
       continue;
     }
-    if (inCodeBlock) continue;
+    if (inFrontmatter) {
+      if (/^(?:---|\.\.\.)\s*$/.test(line)) inFrontmatter = false;
+      continue;
+    }
+
+    // Track variable-length ``` and ~~~ code block boundaries
+    const fence = /^(`{3,}|~{3,})/.exec(line);
+    if (fence) {
+      const ch = fence[1][0];
+      const len = fence[1].length;
+      if (!fenceChar) {
+        fenceChar = ch;
+        fenceLen = len;
+        continue;
+      }
+      if (ch === fenceChar && len >= fenceLen && line.slice(len).trim() === '') {
+        fenceChar = null;
+        fenceLen = 0;
+        continue;
+      }
+    }
+    if (fenceChar) continue;
 
     // Track multi-line HTML comments
     if (line.includes('<!--') && !line.includes('-->')) {
@@ -174,11 +198,11 @@ function extractProse(content, unicode = false, unspaced = false) {
     if (/^---\s*$/.test(line)) continue;                   // YAML frontmatter
     if (line.length === 0) continue;                        // Empty lines
 
-    // Clean the line: extract text from markdown formatting
+    // Clean the line: extract text from markdown formatting (images before links!)
     let cleaned = line;
+    cleaned = cleaned.replace(/!\[[^\]]*\]\([^)]*\)/g, '');        // Remove inline images first
     cleaned = cleaned.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');   // Links → text only
     cleaned = cleaned.replace(/`[^`]+`/g, '');                     // Remove inline code
-    cleaned = cleaned.replace(/!\[.*?\]\(.*?\)/g, '');             // Remove images
     cleaned = cleaned.replace(/\*{1,3}([^*]+)\*{1,3}/g, '$1');   // Bold/italic → text
     cleaned = cleaned.replace(/_{1,3}([^_]+)_{1,3}/g, '$1');     // Underline emphasis
     cleaned = cleaned.replace(/^[-*+]\s+/, '');                    // List markers
@@ -337,7 +361,7 @@ export function tokenizeWords(text, { unicode = false } = {}) {
 function measurePassiveVoice(sentences) {
   if (sentences.length === 0) return { ratio: 0, count: 0, total: 0 };
 
-  const passivePattern = /\b(is|was|were|been|being|are|be|am)\s+([\w]+\s+)?([\w]*(?:ed|en|wn|lt|nt|pt|ft|zed))\b/i;
+  const passivePattern = /\b(is|was|were|been|being|are|be|am)\s+([\w]+\s+)?(?:(?!often|even|open|between|screen|token|seven|eleven\b)[\w]*(?:ed|en|wn|zed)|built|dealt|felt|knelt|spilt|spoilt|smelt|spelt|dwelt|learnt|burnt|meant|sent|spent|lent|bent|kept|slept|swept|wept|crept|leapt|left|lost)\b/i;
 
   let passiveCount = 0;
   for (const sentence of sentences) {
@@ -991,7 +1015,8 @@ function sentenceLimitFinding(doc, loc, content, config, unicode) {
 function stepVerbFinding(doc, loc, content, steps) {
   if (parseQualityOverride(content, 'step-verbs')?.off) return null;
   const lines = content.split(/\r?\n/);
-  const bad = steps.filter(s => s.firstWord && startsWithNonVerb(s.firstWord) && !suppressesCode(lines[s.line - 1], 'DQ010'));
+  const isNegatedImperative = lineText => /^\s*(?:\d+[.)]\s+)?(?:do\s+not|don['’]t)\s+[a-z]/i.test(lineText || '');
+  const bad = steps.filter(s => s.firstWord && startsWithNonVerb(s.firstWord) && !isNegatedImperative(lines[s.line - 1]) && !suppressesCode(lines[s.line - 1], 'DQ010'));
   if (bad.length === 0) return null;
   return mkFinding({
     code: 'DQ010',

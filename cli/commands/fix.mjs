@@ -694,7 +694,6 @@ function generateDocPrompt(projectDir, config, docName, { json = false } = {}) {
 // ── Auto-Fix (skeleton creation only) ──────────────────────────────────────
 
 function autoFixIssues(projectDir, config, issues) {
-  let fixed = 0;
   const autoFixable = issues.filter(i => i.autoFixable);
 
   if (autoFixable.length === 0) return 0;
@@ -704,16 +703,27 @@ function autoFixIssues(projectDir, config, issues) {
     mkdirSync(docsDir, { recursive: true });
   }
 
+  const candidateFiles = (config?.requiredFiles?.canonical || [
+    'docs-canonical/ARCHITECTURE.md',
+    'docs-canonical/DATA-MODEL.md',
+    'docs-canonical/SECURITY.md',
+    'docs-canonical/TEST-SPEC.md',
+    'docs-canonical/ENVIRONMENT.md',
+  ]).filter(Boolean);
+  const beforeMissing = candidateFiles.filter(rel => !existsSync(resolve(projectDir, rel)));
+
   try {
     const cliPath = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'docguard.mjs');
-    execFileSync(process.execPath, [cliPath, 'init', '--dir', projectDir], {
+    execFileSync(process.execPath, [cliPath, 'init', '--dir', projectDir, '--skeleton', '--skip-prompts'], {
       encoding: 'utf-8',
       stdio: 'pipe',
     });
-    fixed = autoFixable.length;
-  } catch { /* init may partially succeed */ }
-
-  return fixed;
+    const created = beforeMissing.filter(rel => existsSync(resolve(projectDir, rel))).length;
+    return created;
+  } catch (err) {
+    console.error(`${c.yellow}⚠ docguard fix --auto: skeleton init failed (${err.message})${c.reset}`);
+    return beforeMissing.filter(rel => existsSync(resolve(projectDir, rel))).length;
+  }
 }
 
 // ── Output ─────────────────────────────────────────────────────────────────

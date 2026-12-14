@@ -17,7 +17,8 @@ import { execFileSync } from 'node:child_process';
 import { buildIgnoreFilter, loadDocguardIgnore, DEFAULT_IGNORE_DIRS, relPosix } from '../shared-ignore.mjs';
 import { fileKind } from '../shared-file-kind.mjs';
 // FR-005: the shared helper, not a private copy of `git rev-parse`.
-import { gitMetadataStatus, isShallowRepository, unreadableGitApplicability } from '../shared-git.mjs';
+import { gitMetadataStatus, isShallowRepository, unreadableGitApplicability, getLastCommitDate as _sharedGetLastCommitDate } from '../shared-git.mjs';
+import { recordGap } from '../observations.mjs';
 import { DRIFT_COMMENT, driftReadsPath } from '../shared-drift.mjs';
 import { agentInstructionDocs } from '../shared-agent-instructions.mjs';
 import { contractFields } from '../shared-result-contract.mjs';
@@ -89,23 +90,7 @@ function collectDocs(dir, config, ignored) {
   return [...files].filter(file => !tracking.includes(file)).sort();
 }
 
-// B-5 fix (v0.13.1): use a defensive import. If `shared-git.mjs` is missing
-// or unloadable in the end-user install (whatever the root cause — partial
-// upgrade, package corruption, weird module resolution), we fall back to
-// the original inline implementation below. The worst-case outcome is
-// "rename detection doesn't work", NOT "validator crashes with a useless
-// ReferenceError". Reported by an enterprise client project v0.13.x feedback.
-let _sharedGetLastCommitDate = null;
-try {
-  const mod = await import('../shared-git.mjs');
-  if (mod && typeof mod.getLastCommitDate === 'function') {
-    _sharedGetLastCommitDate = mod.getLastCommitDate;
-  }
-} catch {
-  // Silently fall back. Test in tests/freshness-resilience.test.mjs verifies
-  // the validator stays operational when the import goes sideways.
-  _sharedGetLastCommitDate = null;
-}
+// `_sharedGetLastCommitDate` is imported statically above; if unavailable, `getLastGitDate()` falls back safely.
 
 /**
  * Read the `<!-- docguard:last-reviewed YYYY-MM-DD -->` header from a doc file.
@@ -282,7 +267,8 @@ export function validateFreshness(dir, config) {
   const docFiles = collectDocs(dir, config, ignored);
   results.facts.docs = docFiles.length;
   let history;
-  try { history = getCodeHistory(dir, ignored); } catch {
+  try { history = getCodeHistory(dir, ignored); } catch (err) {
+    recordGap({ operation: 'git log', cause: err?.code || 'git-failed', scope: { count: 1 } });
     return [{ status: 'skip', message: 'Code history unavailable — freshness check skipped' }];
   }
   const latestCodeDate = history[0]?.date || null;
@@ -405,68 +391,80 @@ export function validateFreshness(dir, config) {
   }
 
   // ── 2. Check CHANGELOG.md was updated in the last 5 code commits ──
-  const changelogPath = resolve(dir, config.requiredFiles?.changelog || 'CHANGELOG.md');
-  if (!ignored(relPosix(dir, changelogPath)) && safeExistingPath(dir, changelogPath)
+  const changelogRel = relPosix(dir, resolve(dir, config.requiredFiles?.changelog || 'CHANGELOG.md'));
+  const changelogPath = resolve(dir, changelogRel);
+  if (!ignored(changelogRel) && safeExistingPath(dir, changelogPath)
     && !['historical', 'superseded', 'deprecated'].includes(readDocStatus(changelogPath))) {
-    const changelogDate =
-      readLastReviewedDate(changelogPath) ||
-      getLastGitDate(config.requiredFiles?.changelog || 'CHANGELOG.md', dir);
-    if (changelogDate && latestCodeDate) {
-      const daysDiff = Math.floor((latestCodeDate - changelogDate) / (1000 * 60 * 60 * 24));
-      if (daysDiff > 7) {
-        results.push({
-          status: 'warn',
-          code: 'FRS004',
-          doc: config.requiredFiles?.changelog || 'CHANGELOG.md',
-          message: `${config.requiredFiles?.changelog || 'CHANGELOG.md'} — review due: last updated ${daysDiff} days before latest code change; verify whether release notes are needed`,
-        });
-      } else {
-        results.push({
-          status: 'pass',
-          message: `${config.requiredFiles?.changelog || 'CHANGELOG.md'} — no review due by the history heuristic (not semantic verification)`,
-        });
+    if (stagedPaths.has(changelogRel)) {
+      results.push({ status: 'skip', doc: config.requiredFiles?.changelog || 'CHANGELOG.md',
+        message: `${config.requiredFiles?.changelog || 'CHANGELOG.md'} is staged in this change — review not due; the document is being updated now` });
+    } else {
+      const changelogDate =
+        readLastReviewedDate(changelogPath) ||
+        getLastGitDate(config.requiredFiles?.changelog || 'CHANGELOG.md', dir);
+      if (changelogDate && latestCodeDate) {
+        const daysDiff = Math.floor((latestCodeDate - changelogDate) / (1000 * 60 * 60 * 24));
+        if (daysDiff > 7) {
+          results.push({
+            status: 'warn',
+            code: 'FRS004',
+            doc: config.requiredFiles?.changelog || 'CHANGELOG.md',
+            message: `${config.requiredFiles?.changelog || 'CHANGELOG.md'} — review due: last updated ${daysDiff} days before latest code change; verify whether release notes are needed`,
+          });
+        } else {
+          results.push({
+            status: 'pass',
+            message: `${config.requiredFiles?.changelog || 'CHANGELOG.md'} — no review due by the history heuristic (not semantic verification)`,
+          });
+        }
       }
     }
   }
 
   // ── 3. Check DRIFT-LOG.md was updated if there are DRIFT comments ──
-  const driftPath = resolve(dir, config.requiredFiles?.driftLog || 'DRIFT-LOG.md');
-  if (history.length && !ignored(relPosix(dir, driftPath)) && safeExistingPath(dir, driftPath)
+  const driftRel = relPosix(dir, resolve(dir, config.requiredFiles?.driftLog || 'DRIFT-LOG.md'));
+  const driftPath = resolve(dir, driftRel);
+  if (history.length && !ignored(driftRel) && safeExistingPath(dir, driftPath)
     && !['historical', 'superseded', 'deprecated'].includes(readDocStatus(driftPath))) {
-    const driftDate = getLastGitDate(config.requiredFiles?.driftLog || 'DRIFT-LOG.md', dir);
-    // Check for recent DRIFT comments ADDED to code. The old approach piped
-    // `git log --all -p | grep -c DRIFT:`, which counted DRIFT: on removed
-    // lines, unchanged context, and every branch (`--all`) — wildly inflating
-    // the count and depending on `grep`. Here we read the last-5-commits diff
-    // for the current branch and count only ADDED lines (`+`, not the `+++`
-    // file header) that introduce a DRIFT comment, in a file Drift reads and in
-    // Drift's comment form: a `// DRIFT:` inside a test's string fixture is not
-    // a deviation to log (spec 013 FR-022).
-    try {
-      const diff = execFileSync(
-        'git',
-        ['log', '-5', '-p', '--src-prefix=a/', '--dst-prefix=b/', '--', ...[...new Set(history.slice(0, 5).flatMap(commit => commit.paths))]
-          .map(path => `:(literal)${path}`)],
-        { cwd: dir, encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'] }
-      );
-      let file = null;
-      let driftCount = 0;
-      for (const l of diff.split('\n')) {
-        if (l.startsWith('+++ ')) file = l.startsWith('+++ b/') ? l.slice(6) : null;
-        else if (file && /^\+(?!\+\+)/.test(l) && DRIFT_COMMENT.test(l) && driftReadsPath(file, config)) driftCount++;
-      }
-      if (driftCount > 0 && driftDate) {
-        const codeCommitsSince = getCodeCommitsSince(driftDate);
-        if (codeCommitsSince > 3) {
-          results.push({
-            status: 'warn',
-            code: 'FRS005',
-            doc: config.requiredFiles?.driftLog || 'DRIFT-LOG.md',
-            message: `${config.requiredFiles?.driftLog || 'DRIFT-LOG.md'} — review due: ${driftCount} added DRIFT comment lines found in recent commits; verify whether deviations are already recorded`,
-          });
+    if (stagedPaths.has(driftRel)) {
+      results.push({ status: 'skip', doc: config.requiredFiles?.driftLog || 'DRIFT-LOG.md',
+        message: `${config.requiredFiles?.driftLog || 'DRIFT-LOG.md'} is staged in this change — review not due; the document is being updated now` });
+    } else {
+      const driftDate = getLastGitDate(config.requiredFiles?.driftLog || 'DRIFT-LOG.md', dir);
+      // Check for recent DRIFT comments ADDED to code. The old approach piped
+      // `git log --all -p | grep -c DRIFT:`, which counted DRIFT: on removed
+      // lines, unchanged context, and every branch (`--all`) — wildly inflating
+      // the count and depending on `grep`. Here we read the last-5-commits diff
+      // for the current branch and count only ADDED lines (`+`, not the `+++`
+      // file header) that introduce a DRIFT comment, in a file Drift reads and in
+      // Drift's comment form: a `// DRIFT:` inside a test's string fixture is not
+      // a deviation to log (spec 013 FR-022).
+      try {
+        const diff = execFileSync(
+          'git',
+          ['log', '-5', '-p', '--src-prefix=a/', '--dst-prefix=b/', '--', ...[...new Set(history.slice(0, 5).flatMap(commit => commit.paths))]
+            .map(path => `:(literal)${path}`)],
+          { cwd: dir, encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'] }
+        );
+        let file = null;
+        let driftCount = 0;
+        for (const l of diff.split('\n')) {
+          if (l.startsWith('+++ ')) file = l.startsWith('+++ b/') ? l.slice(6) : null;
+          else if (file && /^\+(?!\+\+)/.test(l) && DRIFT_COMMENT.test(l) && driftReadsPath(file, config)) driftCount++;
         }
-      }
-    } catch { /* skip */ }
+        if (driftCount > 0 && driftDate) {
+          const codeCommitsSince = getCodeCommitsSince(driftDate);
+          if (codeCommitsSince > 3) {
+            results.push({
+              status: 'warn',
+              code: 'FRS005',
+              doc: config.requiredFiles?.driftLog || 'DRIFT-LOG.md',
+              message: `${config.requiredFiles?.driftLog || 'DRIFT-LOG.md'} — review due: ${driftCount} added DRIFT comment lines found in recent commits; verify whether deviations are already recorded`,
+            });
+          }
+        }
+      } catch { /* skip */ }
+    }
   }
 
   // ── 4. Recorded reviews and per-reference staleness (spec 095) ──

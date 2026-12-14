@@ -12,11 +12,21 @@ Usage:
     docguard diagnose
     docguard score
 """
+# @implements docguard.trust-and-safety-fixes#FR-004
 
+from importlib.metadata import PackageNotFoundError, version as pkg_version
 import os
 import shutil
 import subprocess
 import sys
+
+
+def _package_version():
+    """Return the installed docguard-cli PyPI version, or 'latest' if unavailable."""
+    try:
+        return pkg_version("docguard-cli")
+    except PackageNotFoundError:
+        return "latest"
 
 
 def find_node():
@@ -31,7 +41,7 @@ def find_node():
                 major = int(version.lstrip("v").split(".")[0])
                 if major >= 18:
                     return path
-            except (subprocess.CalledProcessError, ValueError):
+            except (subprocess.CalledProcessError, ValueError, OSError):
                 continue
     return None
 
@@ -46,20 +56,27 @@ def find_local_cli():
 
     Checked BEFORE npx (see main) so a project that pins `docguard-cli` runs the
     PINNED version — offline-friendly and reproducible — instead of npx fetching
-    `@latest` from the network. The previous implementation returned None as soon
-    as npx existed (i.e. always), making the local install dead code.
-
-    Resolves `node_modules/docguard-cli/cli/docguard.mjs` (the real entry, run as
-    `node <path>` on every platform — unlike the `.bin` shim, which is a shell/cmd
-    script). Walks up from cwd so it also works from a project subdirectory.
+    from the network. Walks up from cwd only within the current repository/package
+    boundary (stopping once `.git` or `package.json` is reached) and verifies that
+    symlinks stay inside that directory.
     """
     directory = os.getcwd()
     while True:
+        real_dir = os.path.realpath(directory)
         entry = os.path.join(
             directory, "node_modules", "docguard-cli", "cli", "docguard.mjs"
         )
         if os.path.isfile(entry):
-            return entry
+            real_entry = os.path.realpath(entry)
+            try:
+                if os.path.commonpath([real_dir, real_entry]) == real_dir:
+                    return real_entry
+            except ValueError:
+                pass
+        if os.path.exists(os.path.join(directory, ".git")) or os.path.isfile(
+            os.path.join(directory, "package.json")
+        ):
+            return None
         parent = os.path.dirname(directory)
         if parent == directory:
             return None
@@ -87,8 +104,8 @@ def main():
         # Use locally installed DocGuard
         cmd = [node, local_cli] + args
     elif npx:
-        # Use npx to run DocGuard (auto-downloads if needed)
-        cmd = [npx, "-y", "docguard-cli@latest"] + args
+        # Pin npx to the matching PyPI package version rather than @latest.
+        cmd = [npx, "-y", f"docguard-cli@{_package_version()}"] + args
     else:
         print(
             "Error: npx not found. Install Node.js 18+ which includes npm/npx.\n"

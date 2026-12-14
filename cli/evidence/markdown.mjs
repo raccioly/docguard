@@ -55,9 +55,16 @@ export function selectMarkdownStatement(content, target, predicateKind) {
   const section = lines.filter(row => row.line > heading.endLine && (!next || row.line < next.line));
   const valueMode = predicateKind !== 'no-findings';
   const pieces = target.statement.split('{{value}}');
-  const pattern = valueMode
-    ? `${escapeRegex(pieces[0])}(.+?)${escapeRegex(pieces[1])}`
-    : escapeRegex(target.statement);
+  let pattern;
+  if (!valueMode) {
+    pattern = escapeRegex(target.statement);
+  } else if (pieces[1] === '') {
+    pattern = `${escapeRegex(pieces[0])}(.+)$`;
+  } else if (pieces[0] === '' && predicateKind === 'count-equals') {
+    pattern = `(?:^|[ \\t])(\\S+?)${escapeRegex(pieces[1])}`;
+  } else {
+    pattern = `${escapeRegex(pieces[0])}(.+?)${escapeRegex(pieces[1])}`;
+  }
   const matcher = new RegExp(pattern, 'g');
   const matches = [];
   for (const row of section) {

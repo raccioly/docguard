@@ -78,7 +78,7 @@ DocGuard is an official [GitHub Spec Kit](https://github.com/github/spec-kit) co
 
 ```mermaid
 graph TD
-    CLI["CLI Entry<br/>docguard.mjs"] --> Commands["Commands (28)"]
+    CLI["CLI Entry<br/>docguard.mjs"] --> Commands["Commands (29)"]
     Commands --> guard["guard"]
     Commands --> generate["generate"]
     Commands --> score["score"]
@@ -326,7 +326,7 @@ Skills-based agents such as Claude Code invoke the commands as `/speckit-docguar
 
 ## Usage
 
-DocGuard ships **28 commands**: the "Daily 5" and 23 situational tools. The tools include lifecycle reconciliation, doc dependency review, requirement anchors, agent-rule resolution, the suppression listing, retirement and spec tracking, the zero-install `demo`, the `mcp` server, and the `ci` pipeline gate. Six more one-shot scaffolders are available with `docguard init --with <name>`. Legacy command forms still work until v1.0 and print their replacements.
+DocGuard ships **29 commands**: the "Daily 5" and 24 situational tools. The tools include lifecycle reconciliation, doc dependency review, requirement anchors, agent-rule resolution, the suppression listing, retirement, ratchet gating and spec tracking, the zero-install `demo`, the `mcp` server, and the `ci` pipeline gate. Six more one-shot scaffolders are available with `docguard init --with <name>`. Legacy command forms still work until v1.0 and print their replacements.
 
 **The Daily 5** — what you use 95% of the time:
 
@@ -367,6 +367,7 @@ DocGuard ships **28 commands**: the "Daily 5" and 23 situational tools. The tool
 | `mcp` | MCP server. It gives Claude, Cursor and any MCP client native tools for checking (guard, score, explain, verify, report, diagnose) and for exact doc navigation (docs for a file, document outline, one section, task context). `docguard_guard` returns each fact once, unless you call it with `detail: "full"`. Stdio: `claude mcp add docguard -- npx docguard-cli mcp`. Team-shared HTTP: `docguard mcp --transport http --port 8585` (loopback by default; a bind to another address needs `--api-key`) |
 | `report` | Compliance evidence bundle for audits: combined readiness, guard verdict, structural maturity, ALCOA+ attributes and fix history. It carries the git commit and a sha256 integrity hash that shows tampering (`--format json`, `--out <file>`). It is evidence, not a gate: it always exits 0 |
 | `ci` | Pipeline gate: guard and structural maturity in one command, with a READY/ATTENTION/BLOCKED assessment. It never creates files or changes your source. It writes only its own `.docguard/history.jsonl` (opt out: `--no-history`). `--threshold <n>` fails below a score, `--fail-on-warning` is strict mode, `--format json` is for parsers |
+| `ratchet` | Non-regression totals gate: compares score, blocking findings, and per-validator failure counts against a committed `.docguard-ratchet.json` (`--update`, `--base <ref>`, `--exceptions <file>`) |
 | `score --trend` | Score history from recorded `ci` runs: sparkline, change, and the last 10 runs with their commits |
 | `memory` | Accuracy summary for each domain (endpoints / entities / env / tech) |
 | `memory --diff` | Shows which claims do not match the code |
@@ -758,7 +759,7 @@ See [examples/README.md](https://github.com/raccioly/docguard/blob/main/examples
 npm test    # 6,000+ tests (node:test, zero test dependencies)
 ```
 
-The tests cover all 28 commands, every validator, project type detection, compliance profiles, JSON/SARIF/JUnit output, the packed npm tarball, and downstream field reports replayed as regression cases. This number is at least as high as the count of test cases that the test files declare statically. Metrics-Consistency flags this line if the number falls below that count.
+The tests cover all 29 commands, every validator, project type detection, compliance profiles, JSON/SARIF/JUnit output, the packed npm tarball, and downstream field reports replayed as regression cases. This number is at least as high as the count of test cases that the test files declare statically. Metrics-Consistency flags this line if the number falls below that count.
 
 ### CI Matrix
 

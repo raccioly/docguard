@@ -472,6 +472,7 @@ export function validateCrossReferences(projectDir, config = {}) {
             fixes.push({
               type: 'replace-anchor',
               doc: relative(projectDir, docPath),
+              targetFile: ref.file || null,
               line: ref.line,
               from: ref.anchor,
               to: suggestion,

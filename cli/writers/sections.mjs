@@ -68,9 +68,21 @@ export function inspectSections(content) {
   const sections = [];
   const issues = [];
   let open = null;
+  let fence = null;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
+    const fenceMatch = line.match(/^\s{0,3}(`{3,}|~{3,})/);
+    if (fenceMatch) {
+      const char = fenceMatch[1][0];
+      const len = fenceMatch[1].length;
+      if (!fence) { fence = { char, len }; continue; }
+      if (fence.char === char && len >= fence.len && line.slice(fenceMatch[0].length).trim() === '') {
+        fence = null;
+      }
+      continue;
+    }
+    if (fence) continue;
     if (CLOSE_RE.test(line)) {
       if (open !== null) {
         sections.push({

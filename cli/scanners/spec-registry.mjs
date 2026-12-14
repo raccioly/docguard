@@ -13,7 +13,8 @@
  * @implements docguard.first-spec-preflight#FR-004
  */
 
-import { contentMatchesEntry, resolveSpecId } from './spec-ids.mjs';
+import { contentMatchesEntry, parseSpecId, resolveSpecId } from './spec-ids.mjs';
+export { parseSpecId };
 import { runGit } from '../shared-git.mjs';
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
@@ -276,12 +277,7 @@ function isSafeFile(projectDir, path) {
   } catch { return false; }
 }
 
-export function parseSpecId(content) {
-  const header = content.split('\n').slice(0, 80).join('\n');
-  const comment = header.match(/<!--\s*docguard:spec-id\s+([^\s>]+)\s*-->/i);
-  const field = header.match(/(?:^|\n)\s*(?:#{1,6}\s*)?(?:\*\*)?Spec ID(?:\*\*)?\s*:\s*(?:`([^`]+)`|([^\s\n]+))/i);
-  return (comment?.[1] || field?.[1] || field?.[2] || '').trim() || null;
-}
+// parseSpecId lives in ./spec-ids.mjs and is re-exported above to avoid a circular ESM import.
 
 function readJson(path, label) {
   if (!existsSync(path)) return { exists: false, value: null, error: null };

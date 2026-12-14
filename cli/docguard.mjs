@@ -71,7 +71,7 @@ export { c, PROFILES };
 function printBanner() {
   console.log(`
 ${c.cyan}${c.bold}  ╔═══════════════════════════════════════════╗
-  ║         DocGuard v${VERSION.padEnd(27)}║
+  ║         DocGuard v${VERSION.padEnd(23)}║
   ║   Canonical-Driven Development (CDD)      ║
   ╚═══════════════════════════════════════════╝${c.reset}
 `);
@@ -110,6 +110,7 @@ ${c.bold}Tools (situational, but day-to-day useful)${c.reset}
   ${c.green}mcp${c.reset}        MCP server (stdio, or ${c.cyan}--transport http${c.reset} on loopback) — guard, score, verify, doc navigation and task context as agent tools
   ${c.green}report${c.reset}     Compliance-evidence bundle — guard + score + ALCOA+ + integrity hash (${c.cyan}--format json${c.reset}, ${c.cyan}--out <file>${c.reset})
   ${c.green}ci${c.reset}         Pipeline gate: guard + score in one command (${c.cyan}--threshold <n>${c.reset}, ${c.cyan}--fail-on-warning${c.reset}, ${c.cyan}--format json${c.reset}; records score history)
+  ${c.green}ratchet${c.reset}    Non-regression totals gate (${c.cyan}--update${c.reset}, ${c.cyan}--ratchet <file>${c.reset}, ${c.cyan}--base <ref>${c.reset}, ${c.cyan}--base-baseline <file>${c.reset}, ${c.cyan}--exceptions <file>${c.reset})
   ${c.green}memory${c.reset}     Show what DocGuard remembers (${c.cyan}--diff${c.reset} drills into drift)
   ${c.green}retire${c.reset}     Remove reviewed docs from active AI context (${c.cyan}--plan${c.reset}; explicit ${c.cyan}--write --path${c.reset})
   ${c.green}specs${c.reset}      Track spec lifecycle and evidence (${c.cyan}--check|--write${c.reset}; ${c.cyan}preflight${c.reset}, ${c.cyan}approve${c.reset}, ${c.cyan}complete${c.reset}, ${c.cyan}require${c.reset}, ${c.cyan}reanchor${c.reset})
@@ -618,9 +619,12 @@ async function main() {
     } else if ((args[i] === '--as' || args[i] === '--role' || args[i] === '--model') && args[i + 1] && command === 'specs') {
       // `specs approve|complete|reanchor --as <kind> --role <r> --model <m>` (docguard.agent-approvals#FR-003)
       flags[args[i].slice(2)] = args[++i];
-    } else if (args[i] === '--evidence' && args[i + 1] && command === 'specs') {
+    } else if (args[i] === '--evidence' && args[i + 1] && !args[i + 1].startsWith('--') && command === 'specs') {
       // `specs approve|complete|reanchor --evidence <path>`: the approver's tracked review file.
       flags.approverEvidence = args[++i];
+    } else if (args[i] === '--evidence' && args[i + 1] && !args[i + 1].startsWith('--') && (command === 'retire' || command === 'archive')) {
+      flags.evidencePaths = flags.evidencePaths || [];
+      flags.evidencePaths.push(args[++i]);
     } else if (args[i] === '--evidence') {
       flags.evidence = true;
     } else if (args[i] === '--instructions') {
@@ -754,6 +758,10 @@ async function main() {
       flags.harness = args[++i];
     } else if (args[i] === '--task') {
       flags.task = args[i + 1] && !args[i + 1].startsWith('--') ? args[++i] : '';
+    } else if (args[i] === '--help' || args[i] === '-h') {
+      // Capture --help / -h before the positional-argument fallback so `-h`
+      // never falls into `flags.args` and executes the subcommand.
+      flags.help = true;
     } else if (!args[i].startsWith('--') && i > 0) {
       // Positional args go into flags.args for commands that take them (e.g.
       // `docguard trace --reverse <path>`). Skip the command itself (i === 0).
@@ -933,11 +941,6 @@ async function main() {
       flags.debate = true;
     } else if (args[i] === '--stdout') {
       flags.stdout = true;
-    } else if (args[i] === '--help' || args[i] === '-h') {
-      // v0.24: capture --help anywhere on the line, not just as the bare
-      // command. Previously `docguard generate --help` fell through the parser
-      // and executed generate, scaffolding files into the cwd (field report).
-      flags.help = true;
     }
   }
 
@@ -1001,7 +1004,9 @@ async function main() {
   if (rootGuidance) {
     process.stderr.write(renderRepositoryRootGuidance(rootGuidance, { machine: jsonMode }) + '\n');
   }
-  const config = loadConfig(projectDir);
+  // MCP loads config per tool call (with throwOnError: true) so a broken cwd
+  // .docguard.json does not prevent the server from starting.
+  const config = command === 'mcp' ? {} : loadConfig(projectDir);
   // Init and diagnose --auto can scaffold several unrelated files and retain
   // their legacy default-layout contract. Generate, sync, and fix perform their
   // own target/section authorization so mapped layouts can use bounded writers.
@@ -1118,9 +1123,8 @@ async function main() {
       runAgent(projectDir, config, flags);
       break;
     case 'hooks':
-      if (flags.claude || flags.list) {
-        // Agent nudge and read-only inventory paths bypass the setup wizard.
-        // Listing hooks must not refresh unrelated skills in the repository.
+      if (flags.claude || flags.list || flags.remove) {
+        // Agent nudge, read-only inventory, and hook removal bypass the setup wizard.
         runHooks(projectDir, config, flags);
         break;
       }

@@ -76,7 +76,14 @@ function applyGlossaryConfig(merged) {
   delete docs.glossary;
 }
 
-export function loadConfig(projectDir) {
+export class ConfigError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'ConfigError';
+  }
+}
+
+export function loadConfig(projectDir, opts = {}) {
   const configPath = resolve(projectDir, '.docguard.json');
   const defaults = {
     // v0.26 (Bug #4): read the declared name from the root manifest
@@ -162,6 +169,9 @@ export function loadConfig(projectDir) {
   if (existsSync(configPath)) {
     try {
       const userConfig = JSON.parse(readFileSync(configPath, 'utf-8'));
+      if (!userConfig || typeof userConfig !== 'object' || Array.isArray(userConfig)) {
+        throw new Error('.docguard.json must be a JSON object');
+      }
 
       // Apply profile presets BEFORE merging user config
       // Profile sets the baseline, user config can override anything
@@ -243,6 +253,7 @@ export function loadConfig(projectDir) {
       mergeIgnoreFile(projectDir, merged);
       return applyDocRoles(projectDir, merged);
     } catch (e) {
+      if (opts.throwOnError) throw new ConfigError(e.message);
       console.error(`${c.red}Error parsing .docguard.json: ${e.message}${c.reset}`);
       process.exit(1);
     }
@@ -253,8 +264,9 @@ export function loadConfig(projectDir) {
   defaults.projectTypeConfig = getProjectTypeDefaults(defaults.projectType);
   // .docguardignore is read even when no .docguard.json exists — keeps
   // ignore-only projects (no config but want to skip paths) working.
+  normalizeIgnoreConfig(defaults);
   mergeIgnoreFile(projectDir, defaults);
-  return defaults;
+  return applyDocRoles(projectDir, defaults);
 }
 
 // PROFILES is exported from shared.mjs (re-exported at line 43)
@@ -364,11 +376,16 @@ function normalizeConfig(cfg) {
   return out;
 }
 
+const UNSAFE_MERGE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const isPlainObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+
 function deepMerge(target, source) {
-  const result = { ...target };
+  const result = isPlainObject(target) ? { ...target } : {};
+  if (!isPlainObject(source)) return result;
   for (const key of Object.keys(source)) {
-    if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key])) {
-      result[key] = deepMerge(target[key] || {}, source[key]);
+    if (UNSAFE_MERGE_KEYS.has(key)) continue;
+    if (isPlainObject(source[key])) {
+      result[key] = deepMerge(isPlainObject(result[key]) ? result[key] : {}, source[key]);
     } else {
       result[key] = source[key];
     }

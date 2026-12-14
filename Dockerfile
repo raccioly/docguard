@@ -12,6 +12,8 @@
 
 FROM node:20-alpine
 
+RUN apk add --no-cache git
+
 WORKDIR /app
 
 # One pinned runtime dependency (@babel/parser) — install from the lockfile.
@@ -19,7 +21,9 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
 COPY . .
+RUN chown -R node:node /app && mkdir -p /workspace && chown -R node:node /workspace
 
+USER node
 WORKDIR /workspace
 
 # stdio transport: stdout is the JSON-RPC channel.

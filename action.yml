@@ -151,14 +151,19 @@ runs:
 
         # Run the command
         if [ "$CMD" = "score" ]; then
-          RESULT=$(npx docguard-cli score $FLAGS 2>&1)
+          RESULT=$(docguard score $FLAGS 2>&1)
           EXIT_CODE=$?
 
           # Extract score from JSON output
           if [ "$FORMAT" = "json" ]; then
-            echo "result=$RESULT" >> $GITHUB_OUTPUT
-            SCORE=$(echo "$RESULT" | grep -o '"score":[0-9]*' | head -1 | cut -d: -f2)
-            GRADE=$(echo "$RESULT" | grep -o '"grade":"[^"]*"' | head -1 | cut -d'"' -f4)
+            EOF_TOKEN="DOCGUARD_EOF_$(node -e 'process.stdout.write(require("crypto").randomBytes(8).toString("hex"))')"
+            {
+              echo "result<<${EOF_TOKEN}"
+              echo "$RESULT"
+              echo "${EOF_TOKEN}"
+            } >> $GITHUB_OUTPUT
+            SCORE=$(printf '%s' "$RESULT" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);process.stdout.write(String(j.score??0));}catch{process.stdout.write("0");}})')
+            GRADE=$(printf '%s' "$RESULT" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);process.stdout.write(String(j.grade??"F"));}catch{process.stdout.write("F");}})')
           else
             SCORE=$(echo "$RESULT" | grep -o '[0-9]*/100' | head -1 | cut -d/ -f1)
             GRADE=$(echo "$RESULT" | grep -o '([A-F+]*)' | head -1 | tr -d '()')
@@ -176,7 +181,7 @@ runs:
             exit 1
           fi
         elif [ "$CMD" = "guard" ]; then
-          npx docguard-cli guard $FLAGS $GUARD_FLAGS
+          docguard guard $FLAGS $GUARD_FLAGS
           EXIT_CODE=$?
 
           # Exit 4 = a check that applies to this project examined nothing (strict enforcement, the default),
@@ -210,7 +215,7 @@ runs:
           BASE="${BASE_REF:-$DEFAULT_BRANCH}"
           git fetch --no-tags --quiet origin "$BASE" 2>/dev/null
           printf '%s' "$PR_BODY" > "$RUNNER_TEMP/docguard-pr-body.txt"
-          npx docguard-cli specs require --since "origin/$BASE" --message-file "$RUNNER_TEMP/docguard-pr-body.txt" $FLAGS
+          docguard specs require --since "origin/$BASE" --message-file "$RUNNER_TEMP/docguard-pr-body.txt" $FLAGS
           EXIT_CODE=$?
           if [ "$EXIT_CODE" = "1" ]; then
             echo "::error::This change touches governed paths without naming its spec. Add a specs/<dir> path or Spec ID, or 'Spec-Exempt: <kind> — <reason>', to the PR description."
@@ -228,7 +233,7 @@ runs:
         else
           # "$CMD" is quoted so it's a single argument to the CLI, never a shell
           # token — an unknown value just errors as an unknown command.
-          npx docguard-cli "$CMD" $FLAGS
+          docguard "$CMD" $FLAGS
           EXIT_CODE=$?
           exit $EXIT_CODE
         fi
@@ -258,7 +263,7 @@ runs:
         # result outputs and the pass/fail signal — this capture never alters
         # it. guard exits 1 (errors) / 2 (warnings) precisely when there ARE
         # findings to report, so the non-zero exit must not fail this step.
-        npx docguard-cli guard --format json > "$RUNNER_TEMP/docguard.json" || true
+        docguard guard --format json > "$RUNNER_TEMP/docguard.json" || true
 
         # Doc impact vs the PR base, for the sticky comment. actions/checkout
         # defaults to a shallow single-commit clone where the base ref does not
@@ -269,7 +274,7 @@ runs:
         : > "$RUNNER_TEMP/docguard-impact.json"
         if [ "$EVENT_NAME" = "pull_request" ] && [ "$INPUT_PR_COMMENT" = "true" ] && [ -n "$BASE_REF" ]; then
           git fetch --no-tags --depth=1 origin "$BASE_REF" >/dev/null 2>&1 || true
-          npx docguard-cli diff --since "origin/$BASE_REF" --format json \
+          docguard diff --since "origin/$BASE_REF" --format json \
             > "$RUNNER_TEMP/docguard-impact.json" 2>/dev/null || true
         fi
 
@@ -361,8 +366,18 @@ runs:
           const lines = [marker, ''];
 
           if (guard) {
-            const emoji = guard.status === 'PASS' ? '✅' : guard.status === 'WARN' ? '⚠️' : '❌';
-            lines.push(`## ${emoji} DocGuard Guard — ${cell(guard.status)}`);
+            const effectiveExit = typeof guard.exitCode === 'number'
+              ? guard.exitCode
+              : (guard.status === 'PASS' ? 0 : guard.status === 'WARN' ? 2 : 1);
+            const verdictLabel = effectiveExit === 0
+              ? 'PASS'
+              : effectiveExit === 2
+                ? 'WARN'
+                : effectiveExit === 4
+                  ? `FAIL (${guard.outcome || 'strict-unexamined'})`
+                  : 'FAIL';
+            const emoji = effectiveExit === 0 ? '✅' : effectiveExit === 2 ? '⚠️' : '❌';
+            lines.push(`## ${emoji} DocGuard Guard — ${cell(verdictLabel)}`);
             lines.push('');
             lines.push(`**${guard.passed}/${guard.total} checks passed** · ${guard.errors} error(s), ${guard.warnings} warning(s)`);
             const findings = Array.isArray(guard.findings) ? guard.findings : [];
@@ -421,8 +436,8 @@ runs:
           const issue_number = context.issue.number;
 
           try {
-            const comments = await github.rest.issues.listComments({ owner, repo, issue_number });
-            const existing = comments.data.find(c => c.body && c.body.includes(marker));
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 });
+            const existing = comments.find(c => c.body && c.body.includes(marker));
             if (existing) {
               await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
             } else {
@@ -449,35 +464,36 @@ runs:
         # Snapshot working-tree state before the write.
         BEFORE=$(git status --porcelain 2>/dev/null | sort)
 
+        LOG_FILE="${RUNNER_TEMP:-/tmp}/docguard-fix-output.txt"
         if [ "$CMD" = "fix" ]; then
-          npx docguard-cli fix --write 2>&1 | tee docguard-fix-output.txt
+          docguard fix --write 2>&1 | tee "$LOG_FILE"
           RC=${PIPESTATUS[0]}
         else
-          npx docguard-cli sync --write 2>&1 | tee docguard-fix-output.txt
+          docguard sync --write 2>&1 | tee "$LOG_FILE"
           RC=${PIPESTATUS[0]}
         fi
 
         AFTER=$(git status --porcelain 2>/dev/null | sort)
 
         # Files that changed during the write (new, modified, or deleted).
-        # Filter out DocGuard's own side-effect paths — `ensureSkills` writes
-        # to .agent/ / .specify/ / commands/ on first run, and we don't want
-        # those committed as "fixes". Headless mode in the CLI already skips
-        # ensureSkills, but we belt-and-brace it here for older CLIs and
-        # for any future side-effect tree the CLI might introduce.
+        # Filter out DocGuard's own side-effect paths and .bak backups —
+        # `ensureSkills` writes to .agent/ / .specify/ / commands/ on first run,
+        # and we don't want those committed as "fixes".
         CHANGED=$(diff <(echo "$BEFORE") <(echo "$AFTER") \
           | grep '^>' \
-          | sed 's/^> //' \
-          | awk '{print $2}' \
+          | sed -E 's/^> .{3}//' \
+          | sed -E 's/^"(.*)"$/\1/' \
           | grep -vE '^(\.agent|\.specify|commands|\.docguard|\.wolf|\.claude)/' \
+          | grep -vE '\.bak$' \
           | sort -u)
         COUNT=$(echo "$CHANGED" | grep -c . || true)
 
         echo "fixes-applied=${COUNT:-0}" >> $GITHUB_OUTPUT
+        EOF_TOKEN="DOCGUARD_EOF_$(node -e 'process.stdout.write(require("crypto").randomBytes(8).toString("hex"))')"
         {
-          echo "changed-files<<DOCGUARD_EOF"
+          echo "changed-files<<${EOF_TOKEN}"
           echo "$CHANGED"
-          echo "DOCGUARD_EOF"
+          echo "${EOF_TOKEN}"
         } >> $GITHUB_OUTPUT
 
         echo ""
@@ -503,6 +519,7 @@ runs:
         INPUT_BOT_EMAIL: ${{ inputs.bot-email }}
         INPUT_COMMIT_MESSAGE: ${{ inputs.commit-message }}
         FIXES_APPLIED: ${{ steps.fix.outputs.fixes-applied }}
+        CHANGED_FILES: ${{ steps.fix.outputs.changed-files }}
         EVENT_NAME: ${{ github.event_name }}
         HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         REPOSITORY: ${{ github.repository }}
@@ -522,9 +539,10 @@ runs:
         git config user.name "$INPUT_BOT_NAME"
         git config user.email "$INPUT_BOT_EMAIL"
 
-        # Use a clearly-bot-attributed commit so the PR author and reviewers can
-        # tell at a glance this came from automation, not a human edit.
-        git add -A
+        # Stage only the changed files identified by the fix step, never `git add -A`.
+        while IFS= read -r file; do
+          [ -n "$file" ] && git add -- "$file"
+        done <<< "$CHANGED_FILES"
         git commit -m "$INPUT_COMMIT_MESSAGE" \
                    -m "Files: ${FIXES_APPLIED} touched by 'docguard ${INPUT_COMMAND} --write'." \
                    -m "Automated commit from raccioly/docguard@${ACTION_REF}." \
@@ -548,6 +566,7 @@ runs:
         # A value like '; maliciousJS; ' would otherwise break out of the string
         # literal and execute in the privileged github-script context.
         FIXES_APPLIED: ${{ steps.fix.outputs.fixes-applied }}
+        CHANGED_FILES: ${{ steps.fix.outputs.changed-files }}
         CHANGED_FILES: ${{ steps.fix.outputs.changed-files }}
         COMMITTED: ${{ steps.commit.outputs.committed }}
         INPUT_COMMAND: ${{ inputs.command }}

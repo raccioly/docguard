@@ -1459,6 +1459,8 @@ export function detectUntouchedClaims(projectDir, specs) {
       // DocGuard's ordinary inline-suppression form, reason required.
       if (lineSuppresses('SPK010', task.text)) continue;
       for (const claim of claims) {
+        // Git internal files (e.g. .git/objects/*.lock) are never product deliverables.
+        if (claim === '.git' || claim.startsWith('.git/')) continue;
         // Paths inside the spec's own directory are the task list itself, not
         // a deliverable the task promised to change.
         if (claim === specDirRel || claim.startsWith(`${specDirRel}/`)) continue;

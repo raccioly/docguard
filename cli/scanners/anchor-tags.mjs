@@ -300,14 +300,32 @@ function unwrapExport(node) {
 const isRequireDeclaration = node => node?.type === 'VariableDeclaration'
   && node.declarations.every(d => d.init?.type === 'CallExpression' && d.init.callee?.name === 'require');
 
+function safeFloor(content, lexed, s, e, volatile) {
+  if (!lexed?.error) return floorFingerprint(lexed, s, e, volatile);
+  const text = content.slice(s, e);
+  if (!volatile.size) return dg1(text.replace(/\r\n/g, '\n'));
+  const firstLine = lineOfOffset(content, s);
+  const shifted = new Set();
+  for (const ln of volatile) if (ln >= firstLine) shifted.add(ln - firstLine + 1);
+  return dg1(maskVolatileLines(text, shifted).replace(/\r\n/g, '\n'));
+}
+
+function safeVolatileOnly(content, lexed, s, e, volatile) {
+  if (!lexed?.error) return volatileOnly(lexed, s, e, volatile);
+  if (!volatile.size) return false;
+  const firstLine = lineOfOffset(content, s);
+  const lines = content.slice(s, e).split('\n');
+  return lines.some(l => l.trim()) && lines.every((l, i) => !l.trim() || volatile.has(firstLine + i));
+}
+
 function resolveJs(content, relPath, patterns, parsed, importers = null) {
   const { ast } = parsed;
   const comments = ast.comments || [];
   const commentLines = commentOnlyLines(content, comments.map(c => ({ s: c.start, e: c.end, startLine: c.loc.start.line, endLine: c.loc.end.line })));
   const lexedJs = lex(content, languageOf(relPath) || 'js');
   const volatile = volatileLinesFor(content, relPath);
-  const floor = (s, e) => floorFingerprint(lexedJs, s, e, volatile);
-  const only = (s, e) => volatileOnly(lexedJs, s, e, volatile);
+  const floor = (s, e) => safeFloor(content, lexedJs, s, e, volatile);
+  const only = (s, e) => safeVolatileOnly(content, lexedJs, s, e, volatile);
   const fileExact = jsFingerprintV1(ast.program, comments, volatile);
   const fileFloor = floor(0, content.length);
   const fileOnly = only(0, content.length);
@@ -474,13 +492,13 @@ function resolvePython(content, relPath, patterns, py, pyTier, importers = null)
   const rawLines = content.split('\n');
   const lexed = lex(content, 'python');
   const volatile = volatileLinesFor(content, relPath);
-  const floor = (startLine, endLine) => { const { s, e } = lineSpanOffsets(starts, content, startLine, endLine); return floorFingerprint(lexed, s, e, volatile); };
-  const only = (startLine, endLine) => { const { s, e } = lineSpanOffsets(starts, content, startLine, endLine); return volatileOnly(lexed, s, e, volatile); };
+  const floor = (startLine, endLine) => { const { s, e } = lineSpanOffsets(starts, content, startLine, endLine); return safeFloor(content, lexed, s, e, volatile); };
+  const only = (startLine, endLine) => { const { s, e } = lineSpanOffsets(starts, content, startLine, endLine); return safeVolatileOnly(content, lexed, s, e, volatile); };
   const directives = (startLine, endLine) => outline.comments
     .filter(c => c.line >= startLine && c.line <= endLine && DIRECTIVE_RE.test(c.text)).map(c => c.text);
   const fileExact = pyFingerprintV1(outline.moduleV1 || '', directives(1, rawLines.length));
-  const fileFloor = floorFingerprint(lexed, 0, content.length, volatile);
-  const fileOnly = volatileOnly(lexed, 0, content.length, volatile);
+  const fileFloor = safeFloor(content, lexed, 0, content.length, volatile);
+  const fileOnly = safeVolatileOnly(content, lexed, 0, content.length, volatile);
   const commentLines = new Set(outline.comments.filter(c => rawLines[c.line - 1].slice(0, c.col).trim() === '').map(c => c.line));
   const first = outline.following['0'] || null;
   const firstCommentLine = outline.comments.length ? Math.min(...outline.comments.filter(c => commentLines.has(c.line)).map(c => c.line)) : null;

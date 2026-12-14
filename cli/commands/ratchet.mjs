@@ -16,11 +16,12 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { relative, resolve, isAbsolute } from 'node:path';
+import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
+import { dirname, relative, resolve, isAbsolute } from 'node:path';
 import { runGuardInternal } from './guard.mjs';
 import { runScoreInternal } from './score.mjs';
 import { buildReadinessAssessment } from '../assessment.mjs';
+import { safeWrite } from '../writers/generate-io.mjs';
 
 export const RATCHET_FILE = '.docguard-ratchet.json';
 export const EXCEPTIONS_FILE = '.docguard-ratchet-exceptions.json';
@@ -62,13 +63,39 @@ function validSnapshot(value) {
     && Object.values(value.validators).every(v => v && Number.isInteger(v.failures) && v.failures >= 0);
 }
 
+function realAncestor(targetPath) {
+  let current = targetPath;
+  while (!existsSync(current)) {
+    const parent = dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  try { return realpathSync(current); } catch { return current; }
+}
+
 /**
  * A file argument must stay inside the project: `ratchet --update` writes to it.
  * @implements docguard.ratchet-gate#FR-009
  */
 export function insideProject(projectDir, file) {
-  const rel = relative(resolve(projectDir), resolve(projectDir, String(file)));
-  return Boolean(rel) && !rel.startsWith('..') && !isAbsolute(rel);
+  const rootAbs = resolve(projectDir);
+  const targetAbs = resolve(rootAbs, String(file));
+  const rel = relative(rootAbs, targetAbs);
+  if (!rel || rel.startsWith('..') || isAbsolute(rel)) return false;
+  try {
+    const rootReal = realpathSync(rootAbs);
+    const parentReal = realAncestor(dirname(targetAbs));
+    const parentRel = relative(rootReal, parentReal);
+    if (parentRel.startsWith('..') || isAbsolute(parentRel)) return false;
+    try {
+      if (lstatSync(targetAbs).isSymbolicLink()) {
+        const targetReal = realpathSync(targetAbs);
+        const targetRel = relative(rootReal, targetReal);
+        if (!targetRel || targetRel.startsWith('..') || isAbsolute(targetRel)) return false;
+      }
+    } catch { /* target does not exist yet */ }
+  } catch { /* projectDir may not exist in pure unit tests */ }
+  return true;
 }
 
 /** Why the ratchet arguments cannot be used, or null. */
@@ -230,7 +257,7 @@ export function runRatchet(projectDir, config, flags) {
   }
   const current = currentSnapshot(projectDir, config);
   if (flags.update) {
-    writeFileSync(resolve(projectDir, file), `${JSON.stringify(current, null, 2)}\n`);
+    safeWrite(resolve(projectDir, file), `${JSON.stringify(current, null, 2)}\n`);
     if (flags.format === 'json') console.log(JSON.stringify({ command: 'ratchet', status: 'WRITTEN', file, snapshot: current }, null, 2));
     else console.log(`Wrote ${file}: score ${current.score}, ${current.blockingFindings} blocking finding(s), ${Object.keys(current.validators).length} validator(s). Commit it.`);
     return;

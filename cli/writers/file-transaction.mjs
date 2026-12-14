@@ -12,13 +12,14 @@
 import {
   copyFileSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { dirname } from 'node:path';
+import { dirname, resolve } from 'node:path';
 
 function cleanup(paths) {
   for (const path of paths) {
@@ -32,6 +33,7 @@ function cleanup(paths) {
  * `content: null` deletes a file. `validate` runs after all visible mutations;
  * throwing from it rolls the complete set back. The optional `afterMutation`
  * test seam is intentionally undocumented outside the module tests.
+ * @implements docguard.trust-and-safety-fixes#FR-002
  */
 export function commitFileTransaction(entries, { validate = null, afterMutation = null } = {}) {
   if (!Array.isArray(entries) || entries.length === 0) throw new Error('File transaction requires at least one entry.');
@@ -41,9 +43,15 @@ export function commitFileTransaction(entries, { validate = null, afterMutation 
   try {
     for (const [index, entry] of entries.entries()) {
       if (!entry?.path || typeof entry.path !== 'string') throw new Error('Every file transaction entry needs a path.');
-      if (targets.has(entry.path)) throw new Error(`File transaction repeats target: ${entry.path}`);
-      targets.add(entry.path);
-      const existed = existsSync(entry.path);
+      const normalizedPath = resolve(entry.path);
+      if (targets.has(normalizedPath)) throw new Error(`File transaction repeats target: ${entry.path}`);
+      targets.add(normalizedPath);
+      let existingStat = null;
+      try { existingStat = lstatSync(entry.path); } catch { /* does not exist */ }
+      if (existingStat && existingStat.isSymbolicLink()) {
+        throw new Error(`File transaction refuses symlink target: ${entry.path}`);
+      }
+      const existed = Boolean(existingStat);
       const original = existed ? readFileSync(entry.path) : null;
       const staged = entry.content === null ? null : `${entry.path}.docguard-${tx}-${index}.tmp`;
       prepared.push({ ...entry, existed, original, staged });
@@ -60,6 +68,7 @@ export function commitFileTransaction(entries, { validate = null, afterMutation 
   const applied = [];
   try {
     for (const entry of prepared) {
+      applied.push(entry);
       if (entry.content === null) {
         if (entry.existed) rmSync(entry.path);
       } else {
@@ -67,18 +76,23 @@ export function commitFileTransaction(entries, { validate = null, afterMutation 
         // cannot replace an existing destination consistently on Windows.
         copyFileSync(entry.staged, entry.path);
       }
-      applied.push(entry);
       if (afterMutation) afterMutation(entry, applied.length);
     }
     if (validate) validate();
   } catch (error) {
+    const rollbackErrors = [];
     for (const entry of [...applied].reverse()) {
       try {
         if (entry.existed) writeFileSync(entry.path, entry.original);
         else rmSync(entry.path, { force: true });
-      } catch { /* report the initiating error; callers validate on next run */ }
+      } catch (rbErr) {
+        rollbackErrors.push(`${entry.path}: ${rbErr.message}`);
+      }
     }
     cleanup(prepared.map(entry => entry.staged).filter(Boolean));
+    if (rollbackErrors.length) {
+      throw new Error(`File transaction rolled back with errors: ${error.message} (rollback failures: ${rollbackErrors.join('; ')})`);
+    }
     throw new Error(`File transaction rolled back: ${error.message}`);
   }
   cleanup(prepared.map(entry => entry.staged).filter(Boolean));

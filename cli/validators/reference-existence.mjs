@@ -107,7 +107,16 @@ function commentIndex(line) {
   const t = line.trimStart();
   if (/^(\/\/|\/\*|\*|#|--|<!--)/.test(t)) return 0;
   let idx = -1;
-  for (const marker of ['//', '/*', '<!--', ' # ', ' -- ']) {
+  // Find '//' skipping URL schemes like 'https://'
+  let pos = 0;
+  while (pos < line.length) {
+    const s = line.indexOf('//', pos);
+    if (s < 0) break;
+    if (s > 0 && line[s - 1] === ':') { pos = s + 2; continue; }
+    idx = s;
+    break;
+  }
+  for (const marker of ['/*', '<!--', ' # ', ' -- ']) {
     const i = line.indexOf(marker);
     if (i >= 0 && (idx < 0 || i < idx)) idx = i;
   }
@@ -178,11 +187,31 @@ function collectAdrNumbers(projectDir, config) {
   return nums;
 }
 
+function stripFencesAndComments(markdown) {
+  const withoutComments = String(markdown).replace(/<!--[\s\S]*?-->/g, '');
+  const lines = withoutComments.split('\n');
+  const out = [];
+  let fenceChar = null;
+  let fenceLen = 0;
+  for (const line of lines) {
+    const m = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+    if (m) {
+      const ch = m[1][0];
+      const len = m[1].length;
+      if (!fenceChar) { fenceChar = ch; fenceLen = len; continue; }
+      if (fenceChar === ch && len >= fenceLen && m[2].trim() === '') { fenceChar = null; fenceLen = 0; continue; }
+    }
+    if (!fenceChar) out.push(line);
+  }
+  return out.join('\n');
+}
+
 function extractRefs(content) {
   const refs = new Set();
+  const clean = stripFencesAndComments(content);
   const backtick = /`([^`\n]{2,80})`/g;
   let m;
-  while ((m = backtick.exec(content)) !== null) {
+  while ((m = backtick.exec(clean)) !== null) {
     let tok = m[1].trim().replace(/\(.*$/, '').replace(/[.,;:]+$/, '').trim();
     if (/^-/.test(tok)) continue;              // CLI flag → FP mode (a)
     if (isCodeIdentifier(tok)) refs.add(tok);

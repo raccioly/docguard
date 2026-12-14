@@ -678,16 +678,53 @@ function scanZodSchemas(dir) {
   return { entities };
 }
 
+function splitTopLevelProps(body) {
+  const entries = [];
+  let start = 0;
+  let paren = 0, bracket = 0, brace = 0;
+  let quote = null;
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    const next = body[i + 1];
+    if (quote) {
+      if (ch === '\\') { i++; continue; }
+      if (ch === quote && (quote !== '`' || body[i - 1] !== '\\')) quote = null;
+      continue;
+    }
+    if (ch === '/' && next === '/') {
+      const nl = body.indexOf('\n', i + 2);
+      i = nl < 0 ? body.length : nl;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      const end = body.indexOf('*/', i + 2);
+      i = end < 0 ? body.length : end + 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') { quote = ch; continue; }
+    if (ch === '(') paren++;
+    else if (ch === ')' && paren > 0) paren--;
+    else if (ch === '[') bracket++;
+    else if (ch === ']' && bracket > 0) bracket--;
+    else if (ch === '{') brace++;
+    else if (ch === '}' && brace > 0) brace--;
+    else if (ch === ',' && paren === 0 && bracket === 0 && brace === 0) {
+      entries.push(body.slice(start, i));
+      start = i + 1;
+    }
+  }
+  if (start < body.length) entries.push(body.slice(start));
+  return entries;
+}
+
 function parseZodFields(body) {
   const fields = [];
-  const lines = body.split('\n');
+  for (const rawEntry of splitTopLevelProps(body)) {
+    const trimmed = stripComments(rawEntry).trim();
+    if (!trimmed) continue;
 
-  for (const line of lines) {
-    const trimmed = line.trim().replace(/,$/, '');
-    if (!trimmed || trimmed.startsWith('//')) continue;
-
-    // Match: fieldName: z.type()
-    const fieldMatch = trimmed.match(/(\w+)\s*:\s*z\.\s*(\w+)\s*\(/);
+    // Match: fieldName: z.type() or fieldName: z.coerce.type()
+    const fieldMatch = trimmed.match(/^(\w+)\s*:\s*z\.(?:coerce\.)?(\w+)\s*\(/);
     if (!fieldMatch) continue;
 
     const fieldName = fieldMatch[1];
@@ -696,7 +733,7 @@ function parseZodFields(body) {
     fields.push({
       name: fieldName,
       type: mapZodType(zodType),
-      required: !trimmed.includes('.optional()') && !trimmed.includes('.nullable()'),
+      required: !trimmed.includes('.optional()') && !trimmed.includes('.nullable()') && !trimmed.includes('.nullish()'),
       primaryKey: false,
       unique: false,
       default: trimmed.includes('.default(') ? 'has default' : '—',
@@ -1338,11 +1375,15 @@ function scanGoModels(dir) {
     if (!filePath.endsWith('.go')) return;
     const content = readFileSafe(filePath);
     if (!content || !/`[^`]*\b(json|gorm|db|bson):/.test(content)) return;
-    const structRe = /type\s+(\w+)\s+struct\s*\{([\s\S]*?)\}/g;
+    const structRe = /\btype\s+(\w+)\s+struct\s*\{/g;
     let m;
     while ((m = structRe.exec(content)) !== null) {
       const name = m[1];
-      const body = m[2];
+      const openIdx = m.index + m[0].length - 1;
+      const closeIdx = matchingBracket(content, openIdx);
+      if (closeIdx < 0) continue;
+      const body = content.slice(openIdx + 1, closeIdx);
+      structRe.lastIndex = closeIdx + 1;
       const fields = [];
       const fieldRe = /^\s*(\w+)\s+([\w*.\[\]]+)\s+`([^`]+)`/gm;
       let fm;
@@ -1368,19 +1409,37 @@ function scanJpaModels(dir) {
     if (!/\.(java|kt)$/.test(filePath)) return;
     const content = readFileSafe(filePath);
     if (!content || !content.includes('@Entity')) return;
-    const classRe = /@Entity[\s\S]*?class\s+(\w+)\s*(?:\([^)]*\))?\s*\{([\s\S]*?)^\}/gm;
+    const classRe = /@Entity\b[\s\S]{0,400}?\bclass\s+(\w+)\s*(?:\(([^)]*)\))?[^{;]*\{/g;
     let m;
     while ((m = classRe.exec(content)) !== null) {
       const name = m[1];
-      const body = m[2];
+      const ctorParams = m[2] || '';
+      const openIdx = m.index + m[0].length - 1;
+      const closeIdx = matchingBracket(content, openIdx);
+      if (closeIdx < 0) continue;
+      const body = content.slice(openIdx + 1, closeIdx);
+      classRe.lastIndex = closeIdx + 1;
       const fields = [];
-      const fieldRe = /(?:private|public|protected|val|var)\s+([\w<>]+)\s+(\w+)\s*[;=]/g;
-      let fm;
-      while ((fm = fieldRe.exec(body)) !== null) {
-        const ftype = fm[1];
-        const fname = fm[2];
+      const seen = new Set();
+      const addField = (fname, ftype) => {
+        if (seen.has(fname)) return;
+        seen.add(fname);
         if (/^(boolean|int|long|short|byte|float|double|char)$/.test(ftype) || /^[A-Z]/.test(ftype)) {
           fields.push({ name: fname, type: ftype, required: true, description: '' });
+        }
+      };
+      // Java fields: private final String name;
+      const javaFieldRe = /(?:private|public|protected)\s+(?:(?:final|static|transient|volatile)\s+)*([\w<>]+)\s+(\w+)\s*[;=]/g;
+      let fm;
+      while ((fm = javaFieldRe.exec(body)) !== null) {
+        addField(fm[2], fm[1]);
+      }
+      // Kotlin constructor & body properties: val/var name: Type
+      const ktFieldRe = /\b(?:val|var)\s+(\w+)\s*:\s*([\w<>]+)/g;
+      for (const region of [ctorParams, body]) {
+        let km;
+        while ((km = ktFieldRe.exec(region)) !== null) {
+          addField(km[1], km[2]);
         }
       }
       if (fields.length > 0) entities.push({ name, fields, file: filePath, source: 'jpa' });
@@ -1397,17 +1456,17 @@ function scanRailsModels(dir) {
     if (!/db\/(migrate|schema\.rb)/.test(filePath) || !filePath.endsWith('.rb')) return;
     const content = readFileSafe(filePath);
     if (!content || !content.includes('create_table')) return;
-    const tableRe = /create_table\s+:(\w+)\s+do\s+\|t\|([\s\S]*?)end/g;
+    const tableRe = /create_table\s+(?::(\w+)|['"](\w+)['"])[^\n]*?\bdo\s+\|t\|([\s\S]*?)\bend\b/g;
     let m;
     while ((m = tableRe.exec(content)) !== null) {
-      const name = m[1];
-      const body = m[2];
+      const name = m[1] || m[2];
+      const body = m[3];
       const fields = [{ name: 'id', type: 'integer', required: true, description: '' }];
-      const colRe = /t\.(string|text|integer|float|decimal|datetime|date|time|boolean|json|binary|references)\s+:(\w+)(?:\s*,\s*([^,\n]+))?/g;
+      const colRe = /t\.(string|text|integer|bigint|float|decimal|datetime|date|time|boolean|json|jsonb|binary|uuid|references)\s+(?::(\w+)|['"](\w+)['"])(?:\s*,\s*([^\n]+))?/g;
       let cm;
       while ((cm = colRe.exec(body)) !== null) {
-        const required = !!cm[3] && /null:\s*false/.test(cm[3]);
-        fields.push({ name: cm[2], type: cm[1], required, description: '' });
+        const required = !!cm[4] && /null:\s*false/.test(cm[4]);
+        fields.push({ name: cm[2] || cm[3], type: cm[1], required, description: '' });
       }
       entities.push({ name, fields, file: filePath, source: 'rails-migration' });
     }

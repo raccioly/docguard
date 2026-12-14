@@ -52,7 +52,7 @@ function readPackageVersion(projectDir, config) {
  *
  * @returns {Array<{ re: RegExp, accept: (content: string, match: RegExpExecArray) => boolean }>}
  */
-function actionableVersionPatterns(currentName) {
+export function actionableVersionPatterns(currentName) {
   const lower = currentName ? currentName.toLowerCase() : null;
   const tokenAround = (content, index) => {
     let start = index;
@@ -226,7 +226,7 @@ export function validateMetadataSync(projectDir, config) {
             location: relPath,
             suggestion: { kind: 'fix', text: `Update the version field to ${currentVersion}`, command: 'docguard fix --write' },
           }));
-          fixes.push({ type: 'replace-version', file: relPath, found: versionMatch[1], actual: currentVersion });
+          fixes.push({ type: 'replace-version', file: relPath, found: versionMatch[1], actual: currentVersion, ...(currentName ? { packageName: currentName } : {}) });
         } else {
           passed++;
         }
@@ -278,7 +278,7 @@ export function validateMetadataSync(projectDir, config) {
           suggestion: { kind: 'fix', text: `Replace the stale ${foundVersion} reference with ${currentVersion}`, command: 'docguard fix --write' },
         }));
         if (!fixes.some(f => f.file === relPath && f.found === foundVersion)) {
-          fixes.push({ type: 'replace-version', file: relPath, found: foundVersion, actual: currentVersion });
+          fixes.push({ type: 'replace-version', file: relPath, found: foundVersion, actual: currentVersion, ...(currentName ? { packageName: currentName } : {}) });
         }
       } else if (fMajor === major && fMinor === minor && foundVersion === currentVersion) {
         total++;

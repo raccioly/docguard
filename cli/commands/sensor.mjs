@@ -18,7 +18,7 @@
  * @implements docguard.aidlc-plugin#FR-002
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { devNull, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { runGuardInternal } from './guard.mjs';
@@ -33,6 +33,12 @@ export { treeKey };
 const HEAD_CACHE = '.docguard/sensor-head.json';
 const MAX_LISTED = 20;
 const VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf-8')).version;
+
+function writeJsonAtomic(filePath, data) {
+  const tmpPath = `${filePath}.tmp.${process.pid}.${Date.now()}`;
+  writeFileSync(tmpPath, `${JSON.stringify(data)}\n`, 'utf-8');
+  renameSync(tmpPath, filePath);
+}
 
 /**
  * The finding fingerprints at the HEAD commit, from a guard run on a clean
@@ -60,11 +66,11 @@ export function headFingerprints(projectDir) {
     const checkout = spawnSync('git', ['-C', dir, ...noHooks, '-c', 'advice.detachedHead=false', 'checkout', '-q', sha], { stdio: 'ignore' });
     if (checkout.status !== 0) return null;
     const counts = new Map();
-    for (const f of runGuardInternal(dir, loadConfig(dir)).findings || []) {
+    for (const f of runGuardInternal(dir, loadConfig(dir, { throwOnError: true })).findings || []) {
       const fp = fingerprintFinding(f);
       counts.set(fp, (counts.get(fp) || 0) + 1);
     }
-    try { ensureStateDir(projectDir); writeFileSync(cachePath, JSON.stringify({ head: sha, fingerprints: [...counts] }) + '\n'); } catch { /* read-only checkout */ }
+    try { ensureStateDir(projectDir); writeJsonAtomic(cachePath, { head: sha, fingerprints: [...counts] }); } catch { /* read-only checkout */ }
     return counts;
   } finally {
     rmSync(parent, { recursive: true, force: true });
@@ -141,7 +147,7 @@ export function runSensor(projectDir, config, flags = {}) {
     process.exitCode = 1;
     return null;
   }
-  try { ensureStateDir(projectDir); writeFileSync(cachePath, JSON.stringify({ key, stage: flags.stage || null, result, fileCodes: codesByFile }) + '\n'); } catch { /* read-only checkout: no cache */ }
+  try { ensureStateDir(projectDir); writeJsonAtomic(cachePath, { key, stage: flags.stage || null, result, fileCodes: codesByFile }); } catch { /* read-only checkout: no cache */ }
   process.stdout.write(`${JSON.stringify(result)}\n`);
   return result;
 }

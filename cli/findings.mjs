@@ -1546,7 +1546,9 @@ export function resultFromFindings(findings, opts = {}) {
 }
 
 /** One inline pragma: `docguard:ignore[-secret] [CODES]`. Shared by `suppressesCode` and `parseInlinePragma`. */
-const PRAGMA_RE = /docguard:ignore(-secret)?\b[ \t]*([A-Za-z0-9_,*-]+)?/i;
+// Match an optional comma-separated list of codes (`SEC001`, `SEC*`, `all`),
+// NOT bare `-`/`--` separators or `owner:` / `expires:` waiver metadata tokens.
+const PRAGMA_RE = /docguard:ignore(-secret)?\b(?:[ \t]+(?!(?:owner|expires):)(?!-{1,2}(?:\s|$))([A-Za-z0-9_*,]+(?:[ \t]*,[ \t]*[A-Za-z0-9_*,]+)*))?/i;
 
 /**
  * Does an inline `docguard:ignore` pragma in `text` suppress finding `code`?

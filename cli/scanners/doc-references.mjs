@@ -445,10 +445,18 @@ export function readSection(projectDir, config, { doc, id, anchor, heading, line
   }
   const body = Buffer.from(lines.slice(range[0] - 1, range[1]).join('\n'));
   const slice = body.subarray(start, start + limit);
-  // Never split a UTF-8 sequence: back off to the last complete character.
+  // Never split a UTF-8 sequence: back off to the last complete character,
+  // unless `limit` is smaller than the leading multi-byte sequence, in which case
+  // emit that single character so pagination always makes forward progress.
   let text = slice.toString('utf8');
   if (text.endsWith('\uFFFD')) text = text.slice(0, -1);
-  const consumed = Buffer.byteLength(text);
+  let consumed = Buffer.byteLength(text);
+  if (consumed === 0 && start < body.length) {
+    let charEnd = start + 1;
+    while (charEnd < body.length && (body[charEnd] & 0xc0) === 0x80) charEnd++;
+    text = body.subarray(start, charEnd).toString('utf8');
+    consumed = charEnd - start;
+  }
   const truncated = start + consumed < body.length;
   // T028b (from spec 096): a section of a document that is due for review, or whose review no longer covers
   // it, says so; `stalenessBasis` says what was looked at, so an unmarked section is not read as fresh.

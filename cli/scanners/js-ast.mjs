@@ -196,6 +196,24 @@ const DRIZZLE_TABLE_FNS = new Set(['pgTable', 'mysqlTable', 'sqliteTable']);
  * Kinds: 'zod' (z.object), 'drizzle' (pg/mysql/sqliteTable), 'mongoose'
  * (new Schema / new mongoose.Schema).
  */
+const ZOD_CHAIN_METHODS = new Set([
+  'strict', 'partial', 'deepPartial', 'passthrough', 'strip', 'extend', 'merge',
+  'pick', 'omit', 'refine', 'superRefine', 'transform', 'describe',
+  'optional', 'nullable', 'nullish', 'default', 'catch', 'readonly',
+  'brand', 'catchall', 'pipe',
+]);
+
+function unwrapZodObjectCall(node) {
+  let cur = node;
+  while (cur && cur.type === 'CallExpression' && cur.callee?.type === 'MemberExpression' && !cur.callee.computed) {
+    if (calleeName(cur.callee) === 'z.object') return cur;
+    const prop = cur.callee.property?.name;
+    if (!prop || !ZOD_CHAIN_METHODS.has(prop)) break;
+    cur = cur.callee.object;
+  }
+  return null;
+}
+
 export function extractJsSchemaBodies(content, filename = 'file.ts') {
   const { ast, ok } = parseJsTs(content, filename);
   if (!ok || !ast) return null;
@@ -208,10 +226,10 @@ export function extractJsSchemaBodies(content, filename = 'file.ts') {
     const init = node.init;
     if (!init) return;
 
-    // Zod: const X = z.object({ ... })  (also z.object(...).strict() etc. —
-    // we match the inner-most z.object call's object arg).
-    if (init.type === 'CallExpression' && calleeName(init.callee) === 'z.object') {
-      const arg = init.arguments[0];
+    // Zod: const X = z.object({ ... }) and chained wrappers (.strict(), .partial(), .extend(), etc.)
+    const zodCall = unwrapZodObjectCall(init);
+    if (zodCall) {
+      const arg = zodCall.arguments[0];
       if (arg && arg.type === 'ObjectExpression') {
         out.push({ kind: 'zod', name, table: null, body: objectInner(content, arg) });
       }
@@ -438,7 +456,8 @@ function expressRouteBindings(ast) {
     }
   });
   walk(ast, node => {
-    if (node.type !== 'VariableDeclarator' || node.id?.type !== 'Identifier' || node.init?.type !== 'CallExpression') return;
+    if (node.type !== 'VariableDeclarator' || node.id?.type !== 'Identifier') return;
+    if (node.init?.type !== 'CallExpression' && node.init?.type !== 'NewExpression') return;
     const factory = calleeName(node.init.callee);
     if (factories.has(factory)) bindings.add(node.id.name);
   });

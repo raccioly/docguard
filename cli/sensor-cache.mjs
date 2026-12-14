@@ -8,8 +8,8 @@
  * @implements docguard.dora-evidence#FR-005
  */
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { isAbsolute, relative, resolve } from 'node:path';
 import { runGit } from './shared-git.mjs';
 
 export const SENSOR_CACHE = '.docguard/sensor-cache.json';
@@ -22,11 +22,28 @@ export function treeKey(projectDir) {
   const status = runGit(projectDir, ['status', '--porcelain', '-z', '--untracked-files=all'], { stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 32 * 1024 * 1024 });
   if (head.status === 0 && status.status === 0) {
     h.update(`head:${head.stdout.trim()}\n`);
-    for (const entry of status.stdout.split('\0').filter(Boolean)) {
+    const rootAbs = resolve(projectDir);
+    const tokens = status.stdout.split('\0');
+    for (let i = 0; i < tokens.length; i++) {
+      const entry = tokens[i];
+      if (!entry) continue;
+      const xy = entry.slice(0, 2);
       const path = entry.slice(3);
+      if (xy.includes('R') || xy.includes('C')) {
+        const oldPath = tokens[++i];
+        if (oldPath) h.update(`from:${oldPath}\n`);
+      }
       if (path.startsWith('.docguard/')) continue; // DocGuard's own state, including this cache
       h.update(`${entry}\n`);
-      try { if (statSync(resolve(projectDir, path)).isFile()) h.update(readFileSync(resolve(projectDir, path))); } catch { /* deleted */ }
+      const resolved = resolve(rootAbs, path);
+      const rel = relative(rootAbs, resolved);
+      if (!rel || rel.startsWith('..') || isAbsolute(rel)) continue;
+      try {
+        const st = lstatSync(resolved);
+        if (!st.isSymbolicLink() && st.isFile() && st.size <= 10 * 1024 * 1024) {
+          h.update(readFileSync(resolved));
+        }
+      } catch { /* deleted */ }
     }
   } else {
     // No git: the newest mtime under the project stands in for the tree state.

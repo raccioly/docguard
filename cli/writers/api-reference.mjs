@@ -11,6 +11,7 @@
  * Pure string transform — idempotent, no disk I/O here.
  *
  * Zero NPM dependencies — pure Node.js built-ins only.
+ * @implements docguard.trust-and-safety-fixes#FR-002
  */
 
 import { normalizePath, endpointKey } from '../scanners/api-doc.mjs';
@@ -20,9 +21,22 @@ const HEADING_RE = /^#{1,6}\s/;
 // An endpoint detail heading: "#### GET `/path`" (backticks optional, any level).
 const ENDPOINT_HEADING_RE = /^#{2,6}\s+`?(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS)`?\s+`?(\/[^\s`|]+)`?/i;
 
-/** True if the doc is DocGuard-generated (safe for `--write` to edit). */
+/** True if the doc is DocGuard-generated outside fenced code blocks (safe for `--write` to edit). */
 export function hasGeneratedMarker(content) {
-  return /<!--\s*docguard:generated\s+true\s*-->/i.test(content || '');
+  let fence = null;
+  for (const line of String(content || '').split('\n')) {
+    const fm = line.match(/^\s{0,3}(`{3,}|~{3,})/);
+    if (fm) {
+      const ch = fm[1][0];
+      const len = fm[1].length;
+      if (!fence) fence = { ch, len };
+      else if (fence.ch === ch && len >= fence.len && line.slice(fm[0].length).trim() === '') fence = null;
+      continue;
+    }
+    if (fence) continue;
+    if (/<!--\s*docguard:generated\s+true\s*-->/i.test(line)) return true;
+  }
+  return false;
 }
 
 /**
@@ -64,21 +78,41 @@ export function removeEndpoints(content, endpoints) {
   const out = [];
   const removed = new Set();
   let skippingBlock = false;
+  let skippingLevel = 0;
+  let fence = null;
 
   for (const line of lines) {
-    const isHeading = HEADING_RE.test(line);
+    const fm = line.match(/^\s{0,3}(`{3,}|~{3,})/);
+    if (fm) {
+      const ch = fm[1][0];
+      const len = fm[1].length;
+      if (!fence) fence = { ch, len };
+      else if (fence.ch === ch && len >= fence.len && line.slice(fm[0].length).trim() === '') fence = null;
+      if (!skippingBlock) out.push(line);
+      continue;
+    }
+    if (fence) {
+      if (!skippingBlock) out.push(line);
+      continue;
+    }
 
-    if (isHeading) {
-      // Any heading terminates a block we were skipping.
+    const headingMatch = line.match(/^(#{1,6})\s/);
+    if (headingMatch) {
+      const level = headingMatch[1].length;
       const hk = headingKey(line);
       if (hk && targets.has(hk)) {
-        // Start (or continue into a new) skipped detail block.
         skippingBlock = true;
+        skippingLevel = level;
         removed.add(hk);
         continue; // drop the heading line itself
       }
-      // A non-target heading ends skipping and is kept.
+      if (skippingBlock && level > skippingLevel) {
+        // Subheading (e.g. ##### Response) belongs to the removed endpoint block.
+        continue;
+      }
+      // Same or higher level non-target heading ends skipping and is kept.
       skippingBlock = false;
+      skippingLevel = 0;
       out.push(line);
       continue;
     }

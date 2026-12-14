@@ -16,6 +16,10 @@ import { basename } from 'node:path';
 import { citedSources, contentHash, createEvidenceReader, evidenceDocs, gitEvidence } from './semantic-claims.mjs';
 import { compileGlob } from '../shared-ignore.mjs';
 import { excerptStaleness } from './recorded-review-signals.mjs';
+import { CODE_EXTENSIONS } from '../shared-languages.mjs';
+
+const ROOT_FILE_EXTS = [...new Set([...[...CODE_EXTENSIONS].map(e => e.slice(1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'md', 'mdx', 'json', 'yaml', 'yml'])].join('|');
+const ROOT_FILE_RE = new RegExp(`(?:^|\\s|[\`'"(])([A-Za-z0-9_.-]+\\.(?:${ROOT_FILE_EXTS}))(?=$|\\s|[\`'"),])`, 'gi');
 
 const LIMITS = Object.freeze({
   taskChars: 2000,
@@ -30,7 +34,7 @@ const LIMITS = Object.freeze({
 // feedback requires a strictly proper scoring rule —
 // docguard.calibrated-finding-channels#FR-018.
 const SCORE_THRESHOLD = 12;
-const STOP = new Set('a an and are as at be by can change cli create do docguard for from has have how i improve in into is it make mjs of on or preserve should that the this to update use want when with you your'.split(' '));
+const STOP = new Set('a an and are as at be by can change create do for from has have how i improve in into is it make of on or preserve should that the this to update use want when with you your'.split(' '));
 const FINDING_RE = /\b[A-Z]{2,5}\d{3}\b/g;
 const QUALIFIED_REQ_RE = /\b[a-z0-9][a-z0-9._/-]{2,127}#(?:FR|SC|NFR)-\d{3}\b/gi;
 const REQUIREMENT_RE = /\b(?:FR|SC|NFR)-\d{3}\b/g;
@@ -105,6 +109,11 @@ function chunks(path, kind, content, specId = null) {
   return ranges;
 }
 
+function hasWord(haystack, word) {
+  const escWord = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![a-z0-9_-])${escWord}(?![a-z0-9_-])`, 'i').test(haystack);
+}
+
 function scoreChunk(chunk, task) {
   const lower = chunk.content.toLowerCase();
   const heading = chunk.heading.toLowerCase();
@@ -127,9 +136,10 @@ function scoreChunk(chunk, task) {
     if (chunk.content.includes(token)) { score += 12; reasons.push(`exact-token:${token}`); }
   }
   for (const word of task.words) {
-    if (lower.includes(word)) {
-      score += heading.includes(word) ? 8 : 4;
-      reasons.push(`${heading.includes(word) ? 'heading' : 'term'}:${word}`);
+    if (hasWord(lower, word)) {
+      const inHeading = hasWord(heading, word);
+      score += inHeading ? 8 : 4;
+      reasons.push(`${inHeading ? 'heading' : 'term'}:${word}`);
     }
   }
   const pathTerms = words(chunk.path);
@@ -142,8 +152,11 @@ function scoreChunk(chunk, task) {
 }
 
 function taskSignals(normalized) {
-  const paths = [...new Set((normalized.match(/(?:^|\s|[`'"(])([^\s`'"()]+\/[A-Za-z0-9_.\/-]+)(?=$|\s|[`'"),.])/g) || [])
-    .map(value => value.trim().replace(/^[`'"(]+|[`'"),.]+$/g, '')))];
+  const slashPaths = (normalized.match(/(?:^|\s|[`'"(])([^\s`'"()]+\/[A-Za-z0-9_.\/-]+)(?=$|\s|[`'"),.])/g) || [])
+    .map(value => value.trim().replace(/^[`'"(]+|[`'"),.]+$/g, ''));
+  const rootFiles = (normalized.match(ROOT_FILE_RE) || [])
+    .map(value => value.trim().replace(/^[`'"(]+|[`'"),.]+$/g, ''));
+  const paths = [...new Set([...slashPaths, ...rootFiles])];
   return {
     normalized,
     words: words(normalized),
@@ -218,28 +231,45 @@ export function buildTaskContextPacket(projectDir, config = {}, taskText) {
   const signal = taskSignals(normalized);
   const read = createEvidenceReader(projectDir);
   const lifecycle = safeRegistry(read);
-  const docPaths = evidenceDocs(projectDir, config).filter(path => !ignored(path, config)).slice(0, LIMITS.documents);
+  const docPaths = evidenceDocs(projectDir, config).filter(path => !ignored(path, config));
   const safeCanonicalDocs = [];
   const candidates = [];
   const inventory = [];
+  const docRank = (path, kind, specId, entry = null) => {
+    let rank = 0;
+    if (signal.paths.includes(path)) rank += 200;
+    if (specId && signal.qualifiedRequirements.some(req => req.toLowerCase().startsWith(`${specId.toLowerCase()}#`))) rank += 150;
+    if (entry?.intent?.requirements && signal.qualifiedRequirements.some(req => entry.intent.requirements.some(r => r.toLowerCase() === req.toLowerCase()))) rank += 150;
+    const pathTerms = words(path);
+    rank += 10 * pathTerms.filter(w => signal.words.includes(w)).length;
+    if (kind === 'project-rules') rank += 2;
+    else if (kind === 'canonical') rank += 1;
+    return rank;
+  };
+  const poolEntries = [
+    ...docPaths.map(path => ({ path, kind: 'canonical', specId: null, rank: docRank(path, 'canonical', null) })),
+    ...lifecycle.active.map(spec => ({ path: spec.path, kind: 'active-spec', specId: spec.specId, rank: docRank(spec.path, 'active-spec', spec.specId, spec) })),
+    ...(!ignored('AGENTS.md', config) ? [{ path: 'AGENTS.md', kind: 'project-rules', specId: null, rank: docRank('AGENTS.md', 'project-rules', null) }] : []),
+  ];
+  poolEntries.sort((a, b) => b.rank - a.rank || a.path.localeCompare(b.path));
   const add = (path, kind, specId = null) => {
     if (inventory.includes(path) || inventory.length >= LIMITS.documents) return false;
     const result = read(path);
     if (result.content == null) return false;
     inventory.push(path);
+    if (kind === 'canonical') safeCanonicalDocs.push(path);
     candidates.push(...chunks(path, kind, result.content, specId));
     return true;
   };
-  for (const path of docPaths) if (add(path, 'canonical')) safeCanonicalDocs.push(path);
-  for (const spec of lifecycle.active) add(spec.path, 'active-spec', spec.specId);
-  if (!ignored('AGENTS.md', config)) add('AGENTS.md', 'project-rules');
+  for (const item of poolEntries) add(item.path, item.kind, item.specId);
 
-  const ranked = candidates.slice(0, LIMITS.chunks).map(chunk => ({ ...chunk, ...scoreChunk(chunk, signal) }))
-    .filter(chunk => chunk.score >= SCORE_THRESHOLD)
+  const scored = candidates.map(chunk => ({ ...chunk, ...scoreChunk(chunk, signal) }))
     .sort((a, b) => b.score - a.score || a.path.localeCompare(b.path) || a.startLine - b.startLine);
+  const considered = scored.slice(0, LIMITS.chunks);
+  const ranked = considered.filter(chunk => chunk.score >= SCORE_THRESHOLD);
   const selected = [];
   let chars = 0;
-  let truncated = candidates.length > LIMITS.chunks;
+  let truncated = poolEntries.length > LIMITS.documents || candidates.length > LIMITS.chunks;
   for (const candidate of ranked) {
     if (selected.length >= LIMITS.selectedExcerpts) { truncated = true; break; }
     if (selected.filter(item => item.path === candidate.path).length >= 2) continue;

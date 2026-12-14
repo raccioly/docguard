@@ -159,7 +159,7 @@ export function isNonProductPath(relPath, config = {}) {
   return fileKind(relPath, config, { asDirectory: true, kinds: ['fixture', 'test'], harnessFolders: 'all', featureSpecs: 'test', skipNames: DETECTION_KEEPS }).kind !== 'own';
 }
 
-import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, lstatSync, readdirSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { resolve as resolvePath, relative as relativePath, join as joinPath, sep } from 'node:path';
 
@@ -488,6 +488,103 @@ function globBody(pattern) {
   return re;
 }
 
+function tokenizeGlob(pattern) {
+  const tokens = [];
+  for (let i = 0; i < pattern.length; i++) {
+    const ch = pattern[i];
+    if (ch === '\\') {
+      tokens.push({ kind: 'lit', ch: i + 1 < pattern.length ? pattern[++i] : '\\' });
+    } else if (ch === '*') {
+      let j = i;
+      while (pattern[j] === '*') j++;
+      if (j - i === 1) tokens.push({ kind: 'star' });
+      else if (j - i === 2 && (i === 0 || pattern[i - 1] === '/') && pattern[j] === '/') {
+        // `**/` matches zero chars (skip 3 tokens) OR `.*` followed by `/`.
+        tokens.push({ kind: 'optSkip', skip: 3 }, { kind: 'globstar' }, { kind: 'lit', ch: '/' });
+        j++;
+      } else {
+        tokens.push({ kind: 'globstar' });
+      }
+      i = j - 1;
+    } else if (ch === '?') {
+      tokens.push({ kind: 'qmark' });
+    } else if (ch === '[') {
+      const bracket = bracketExpression(pattern, i);
+      if (bracket) {
+        let re = null;
+        try { re = new RegExp(`^${bracket.source}$`); } catch { re = null; }
+        tokens.push({ kind: 'class', re, raw: pattern.slice(i, bracket.end + 1) });
+        i = bracket.end;
+      } else {
+        tokens.push({ kind: 'lit', ch: '[' });
+      }
+    } else {
+      tokens.push({ kind: 'lit', ch });
+    }
+  }
+  return tokens;
+}
+
+function matchTokensFrom(tokens, str, startPos, mustEndOrSlash) {
+  const n = tokens.length;
+  const m = str.length;
+  // Iterative NFA frontier over token indices — strict O(n * (m - startPos)), zero recursion or ReDoS.
+  let states = new Set([0]);
+  const expandEpsilon = (set) => {
+    const queue = [...set];
+    while (queue.length) {
+      const ti = queue.pop();
+      if (ti >= n) continue;
+      const tok = tokens[ti];
+      if (tok.kind === 'optSkip') {
+        for (const target of [ti + 1, ti + tok.skip]) {
+          if (!set.has(target)) { set.add(target); queue.push(target); }
+        }
+      } else if (tok.kind === 'star' || tok.kind === 'globstar') {
+        if (!set.has(ti + 1)) { set.add(ti + 1); queue.push(ti + 1); }
+      }
+    }
+  };
+  expandEpsilon(states);
+  const accepts = (pos) => states.has(n) && (!mustEndOrSlash || pos === m || str[pos] === '/');
+  if (accepts(startPos)) return true;
+
+  for (let pos = startPos; pos < m; pos++) {
+    const ch = str[pos];
+    const next = new Set();
+    for (const ti of states) {
+      if (ti >= n) continue;
+      const tok = tokens[ti];
+      if (tok.kind === 'lit') {
+        if (ch === tok.ch) next.add(ti + 1);
+      } else if (tok.kind === 'qmark') {
+        if (ch !== '/') next.add(ti + 1);
+      } else if (tok.kind === 'class') {
+        if (ch !== '/' && tok.re && tok.re.test(ch)) next.add(ti + 1);
+      } else if (tok.kind === 'star') {
+        if (ch !== '/') next.add(ti);
+      } else if (tok.kind === 'globstar') {
+        next.add(ti);
+      }
+    }
+    if (next.size === 0) return false;
+    expandEpsilon(next);
+    states = next;
+    if (accepts(pos + 1)) return true;
+  }
+  return false;
+}
+
+function matchGlobLinear(pattern, anchored, relPath) {
+  const tokens = tokenizeGlob(pattern);
+  if (anchored) return matchTokensFrom(tokens, relPath, 0, true);
+  if (matchTokensFrom(tokens, relPath, 0, true)) return true;
+  for (let i = 0; i < relPath.length; i++) {
+    if (relPath[i] === '/' && matchTokensFrom(tokens, relPath, i + 1, true)) return true;
+  }
+  return false;
+}
+
 /**
  * Convert an ignore pattern to a RegExp over project-relative POSIX paths.
  *
@@ -509,13 +606,21 @@ function globToRegex(pattern) {
   // gitignore-style trailing slash ("dir/") means "this directory and everything
   // under it". Strip it so "dir/" matches identically to "dir".
   // `|| pattern` guards the degenerate all-slashes case (e.g. "/") from emptying.
-  let normalized = pattern.replace(/\/+$/, '') || pattern;
+  let normalized = (pattern.replace(/\/+$/, '') || pattern).replace(/(?:\*\*\/)+/g, '**/');
   const anchored = normalized.length > 1 && normalized.startsWith('/');
   if (anchored) normalized = normalized.replace(/^\/+/, '');
+  const starRuns = (normalized.match(/\*+/g) || []).length;
+  if (starRuns >= 3) {
+    return { test: (relPath) => matchGlobLinear(normalized, anchored, relPath) };
+  }
   const body = globBody(normalized);
-  return anchored
-    ? new RegExp(`^${body}$|^${body}/`)
-    : new RegExp(`^${body}$|/${body}$|^${body}/|/${body}/`);
+  try {
+    return anchored
+      ? new RegExp(`^${body}(?:$|/)`)
+      : new RegExp(`(?:^|/)${body}(?:$|/)`);
+  } catch {
+    return { test: (relPath) => matchGlobLinear(normalized, anchored, relPath) };
+  }
 }
 
 /**
@@ -633,28 +738,39 @@ export function walkFiles(dir, callback, opts = {}) {
   } = opts;
   const root = opts.root || dir;
   let entries;
-  try { entries = readdirSync(dir); } catch (err) {
+  try { entries = readdirSync(dir, { withFileTypes: true }); } catch (err) {
     if (onError) onError(err, dir);
     return false;
   }
+  const siblingNames = entries.map(e => e.name);
   // Recursion keeps the start's root and every option; only `root` is filled in.
   const inner = opts.root ? opts : { ...opts, root };
   let complete = true;
-  for (const entry of entries) {
-    if (isIgnoredDirEntry(entry, entries, ignoreDirs)) continue;
+  for (const dirent of entries) {
+    const entry = dirent.name;
+    if (isIgnoredDirEntry(entry, siblingNames, ignoreDirs)) continue;
     if (skipDotEntries && entry.startsWith('.') && !(keepDot && keepDot(entry))) continue;
+    // Skip symbolic links to prevent symlink-loop crashes and outside-repository file reads.
+    if (dirent.isSymbolicLink()) continue;
     const full = joinPath(dir, entry);
-    let stat;
-    try { stat = statSync(full); } catch (err) {
-      if (onError) onError(err, full);
-      complete = false;
-      continue;
+    let isDir = dirent.isDirectory();
+    let isFile = dirent.isFile();
+    if (!isDir && !isFile) {
+      let stat;
+      try { stat = lstatSync(full); } catch (err) {
+        if (onError) onError(err, full);
+        complete = false;
+        continue;
+      }
+      if (stat.isSymbolicLink()) continue;
+      isDir = stat.isDirectory();
+      isFile = stat.isFile();
     }
-    if (stat.isDirectory()) {
+    if (isDir) {
       if (nestedCheckouts && full !== root && existsSync(joinPath(full, '.git'))) continue;
       if (skipKinds && skipsKind(relPosix(root, full), config, skipKinds, true)) continue;
       if (!walkFiles(full, callback, inner)) complete = false;
-    } else if (stat.isFile()) {
+    } else if (isFile) {
       if (skipKinds && skipsKind(relPosix(root, full), config, skipKinds, false)) continue;
       callback(full);
     }
@@ -765,7 +881,7 @@ export function countGlobFiles(projectDir, pattern) {
   if (!norm) return -1;
   const baseSegs = [];
   for (const seg of norm.split('/')) {
-    if (/[*?{]/.test(seg)) break;
+    if (/[*?{[]/.test(seg)) break;
     baseSegs.push(seg);
   }
   const baseDir = resolvePath(projectDir, baseSegs.join('/') || '.');

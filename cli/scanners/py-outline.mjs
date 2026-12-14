@@ -165,7 +165,10 @@ function decodeString(token) {
   if (token.prefix.includes('r')) return token.v;
   return token.v.replace(/\\(x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|[0-7]{1,3}|.)/gs, (m, c) => {
     if (c in ESCAPES) return ESCAPES[c];
-    if (/^[xuU]/.test(c) && c.length > 1) return String.fromCodePoint(parseInt(c.slice(1), 16));
+    if (/^[xuU]/.test(c) && c.length > 1) {
+      const cp = parseInt(c.slice(1), 16);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10FFFF ? String.fromCodePoint(cp) : m;
+    }
     if (/^[0-7]+$/.test(c)) return String.fromCodePoint(parseInt(c, 8));
     return m;
   });
@@ -375,8 +378,20 @@ function stringExpr(parts, d) {
         let depth = 1;
         let j = k + 1;
         while (j < body.length && depth > 0) {
-          if (body[j] === '{') depth++;
-          else if (body[j] === '}') depth--;
+          const ch = body[j];
+          if (ch === "'" || ch === '"') {
+            const triple = body[j + 1] === ch && body[j + 2] === ch;
+            const quote = triple ? ch.repeat(3) : ch;
+            j += quote.length;
+            while (j < body.length && !body.startsWith(quote, j)) {
+              if (body[j] === '\\' && j + 1 < body.length) j += 2;
+              else j++;
+            }
+            if (j < body.length) j += quote.length;
+            continue;
+          }
+          if (ch === '{') depth++;
+          else if (ch === '}') depth--;
           if (depth > 0) j++;
         }
         let field = body.slice(k + 1, j);
