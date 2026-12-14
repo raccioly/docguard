@@ -38,7 +38,7 @@
           "tier": "ast"
         },
         "cli/commands/specs.mjs#reanchorSpec": {
-          "fingerprint": "sha256:58ee579edfa3f57c1c9f4e2081311d3d8d4533f87d213c051ef82bc7234d57be",
+          "fingerprint": "sha256:3f804800ce6e7f45ea98a3a69015aacd5d764fefe13e605ac147335a24a05cc1",
           "tier": "ast"
         },
         "schemas/docguard-specs.schema.json": {
@@ -46,9 +46,9 @@
           "tier": "content"
         }
       },
-      "reason": "spec 113: the section now describes specs[].idSource, matching the schema and the projection",
-      "reviewedAt": "2026-12-02",
-      "reviewedRevision": "ee0be431b30841ddbfab801cdcef1ec35f3a3aee"
+      "reason": "Reviewed spec-registry after Phase 3 resolveStatePath wiring in cli/commands/specs.mjs#reanchorSpec",
+      "reviewedAt": "2026-12-14",
+      "reviewedRevision": "550eb32171868a70e846a0a5156d9f53e4b62176"
     }
   }
 }

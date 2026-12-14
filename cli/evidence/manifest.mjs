@@ -8,6 +8,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createEvidenceReader } from '../scanners/semantic-claims.mjs';
 import { PYTHON_SYMBOL_RE } from './python-literal.mjs';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 
 export const EVIDENCE_MANIFEST_PATH = '.docguard-evidence.json';
 export const EVIDENCE_SCHEMA_URL = 'https://raccioly.github.io/docguard/schemas/docguard-evidence.schema.json';
@@ -211,16 +212,16 @@ export function validateEvidenceManifest(manifest) {
 }
 
 export function loadEvidenceManifest(projectDir, read = createEvidenceReader(projectDir)) {
-  const path = resolve(projectDir, EVIDENCE_MANIFEST_PATH);
-  if (!existsSync(path)) return { exists: false, manifest: null, errors: [], evidence: null };
-  const snapshot = read(EVIDENCE_MANIFEST_PATH);
+  const { rel, exists } = resolveStatePath(projectDir, 'evidence');
+  if (!exists) return { exists: false, manifest: null, errors: [], evidence: null };
+  const snapshot = read(rel);
   if (snapshot.content === null) {
-    return { exists: true, manifest: null, errors: [issue(`Cannot safely read ${EVIDENCE_MANIFEST_PATH}: ${snapshot.evidence.reason}.`)], evidence: snapshot.evidence };
+    return { exists: true, manifest: null, errors: [issue(`Cannot safely read ${rel}: ${snapshot.evidence.reason}.`)], evidence: snapshot.evidence };
   }
   let manifest;
   try { manifest = JSON.parse(snapshot.content); }
   catch (error) {
-    return { exists: true, manifest: null, errors: [issue(`${EVIDENCE_MANIFEST_PATH} is invalid JSON: ${error.message}`)], evidence: snapshot.evidence };
+    return { exists: true, manifest: null, errors: [issue(`${rel} is invalid JSON: ${error.message}`)], evidence: snapshot.evidence };
   }
   const errors = validateEvidenceManifest(manifest);
   return { exists: true, manifest: errors.length ? null : manifest, errors, evidence: snapshot.evidence };

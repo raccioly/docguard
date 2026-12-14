@@ -36,6 +36,7 @@ import { commitFileTransaction } from '../writers/file-transaction.mjs';
 import { contentSha } from '../scanners/anchor-cache.mjs';
 import { DISPOSITION_KINDS, GITATTRIBUTES_LINE, gitattributesDeclaresUnion, lockFromText, readAnchorLock, serializeAnchorLock } from '../scanners/anchor-lock.mjs';
 import { ANCHOR_LOCK_PATH, computeAnchorStatus, computeLinks, computeOrphans, dispositionKey, readResolvedLock, resolveLockLinks } from '../scanners/anchors.mjs';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 
 const ACTIONS = new Set(['accept', 'disposition', 'merge']);
 const STATE_ICON = { reviewed: '✅', baselined: '◐ ', unreviewed: '○ ', suspect: '⚠️ ', lost: '❌', 'retired-target': '⊘ ', unverifiable: '? ' };
@@ -185,7 +186,8 @@ function disposition(projectDir, config, flags) {
       written.push(key);
     }
   }
-  commitFileTransaction([{ path: resolve(projectDir, ANCHOR_LOCK_PATH), content: serializeAnchorLock(lockNow.resolved, dispositions) }], {
+  const { abs: lockAbs, rel: lockRel } = resolveStatePath(projectDir, 'anchorLock');
+  commitFileTransaction([{ path: lockAbs, content: serializeAnchorLock(lockNow.resolved, dispositions) }], {
     validate: () => {
       const back = readAnchorLock(projectDir);
       if (back.error) throw new Error(back.error);
@@ -194,7 +196,7 @@ function disposition(projectDir, config, flags) {
   const summary = { command: label, status: 'WRITTEN', written: written.length, removed, kind: flags.remove ? null : flags.kind, keys: written };
   if (flags.format === 'json') console.log(JSON.stringify(summary, null, 2));
   else {
-    if (written.length) console.log(`${c.green}✓ RECORDED${c.reset} ${written.length} disposition(s) (${flags.kind}) in ${ANCHOR_LOCK_PATH}`);
+    if (written.length) console.log(`${c.green}✓ RECORDED${c.reset} ${written.length} disposition(s) (${flags.kind}) in ${lockRel}`);
     for (const key of removed) console.log(`${c.green}✓ REMOVED${c.reset} ${key} (${reason})`);
   }
 }
@@ -233,9 +235,9 @@ function merge(projectDir, config, flags) {
   const check = flags.check === true;
   const write = flags.write === true;
   if (check === write) return fail('anchors merge needs exactly one of --check (exit 2 when the lock is not normalized) or --write (normalize it).', flags, label);
-  const path = resolve(projectDir, ANCHOR_LOCK_PATH);
+  const { abs: path, rel: lockRel } = resolveStatePath(projectDir, 'anchorLock');
   if (!existsSync(path)) {
-    const out = { command: label, status: 'NO_LOCK', message: `${ANCHOR_LOCK_PATH} does not exist; there is nothing to merge.` };
+    const out = { command: label, status: 'NO_LOCK', message: `${lockRel} does not exist; there is nothing to merge.` };
     console.log(flags.format === 'json' ? JSON.stringify(out, null, 2) : out.message);
     return;
   }
@@ -339,7 +341,8 @@ function accept(projectDir, config, flags) {
     }
   }
 
-  const entries = [{ path: resolve(projectDir, ANCHOR_LOCK_PATH), content: serializeAnchorLock(links, dispositions) }];
+  const { abs: lockAbs, rel: lockRel } = resolveStatePath(projectDir, 'anchorLock');
+  const entries = [{ path: lockAbs, content: serializeAnchorLock(links, dispositions) }];
   let gitattributes = 'unchanged';
   if (flags.gitattributes && !gitattributesDeclaresUnion(projectDir)) {
     // Constitution VI: `.gitattributes` changes only on this explicit flag, inside the same transaction.
@@ -358,7 +361,7 @@ function accept(projectDir, config, flags) {
     note: gitattributesDeclaresUnion(projectDir) ? null : `Add \`${GITATTRIBUTES_LINE}\` to .gitattributes (or rerun with --gitattributes) so reviews on two branches merge cleanly.` };
   if (flags.format === 'json') console.log(JSON.stringify({ ...summary, keys: written }, null, 2));
   else {
-    if (written.length) console.log(`${c.green}✓ ${flags.baseline ? 'BASELINED' : 'ACCEPTED'}${c.reset} ${written.length} link(s) in ${ANCHOR_LOCK_PATH}`);
+    if (written.length) console.log(`${c.green}✓ ${flags.baseline ? 'BASELINED' : 'ACCEPTED'}${c.reset} ${written.length} link(s) in ${lockRel}`);
     for (const key of removed) console.log(`${c.green}✓ REMOVED${c.reset} ${key} (${reason})`);
     if (gitattributes === 'added') console.log(`${c.green}✓${c.reset} .gitattributes: ${GITATTRIBUTES_LINE}`);
     if (summary.note) console.log(`${c.dim}${summary.note}${c.reset}`);

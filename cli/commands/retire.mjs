@@ -24,6 +24,7 @@ import {
   collectRequirementIdsFromContent,
   requirementPatterns,
 } from '../shared-requirements.mjs';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 
 const MANIFEST_PATH = '.docguard-archive.json';
 const PROTECTED_PREFIXES = ['.git', '.local', '.docguard'];
@@ -226,14 +227,14 @@ function retentionRef(projectDir, explicit) {
 }
 
 function loadManifest(projectDir) {
-  const path = resolve(projectDir, MANIFEST_PATH);
-  if (!existsSync(path)) return { schemaVersion: 1, strategy: 'git-history', entries: [] };
+  const { abs: path, rel, exists } = resolveStatePath(projectDir, 'archive');
+  if (!exists) return { schemaVersion: 1, strategy: 'git-history', entries: [] };
   let parsed;
   try { parsed = JSON.parse(readFileSync(path, 'utf8')); } catch {
-    throw new Error(`${MANIFEST_PATH} is not valid JSON.`);
+    throw new Error(`${rel} is not valid JSON.`);
   }
   if (parsed?.schemaVersion !== 1 || parsed?.strategy !== 'git-history' || !Array.isArray(parsed.entries)) {
-    throw new Error(`${MANIFEST_PATH} does not use the supported schema.`);
+    throw new Error(`${rel} does not use the supported schema.`);
   }
   return parsed;
 }
@@ -299,8 +300,9 @@ function writeArchive(projectDir, config, flags) {
 
   const next = { ...manifest, entries: [...manifest.entries, ...entries] };
   assertArchivable(projectDir, files, config);
+  const archiveState = resolveStatePath(projectDir, 'archive');
   commitFileTransaction([
-    { path: resolve(projectDir, MANIFEST_PATH), content: `${JSON.stringify(next, null, 2)}\n` },
+    { path: archiveState.abs, content: `${JSON.stringify(next, null, 2)}\n` },
     ...files.map(file => ({ path: resolve(projectDir, file), content: null })),
   ], {
     validate: () => {

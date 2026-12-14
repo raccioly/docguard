@@ -35,6 +35,7 @@ import { findJsSymbol, normalizeJsV0, sha256 } from './fingerprint.mjs';
 import { parseJsTs } from './js-ast.mjs';
 import { pythonBatch, pythonVersion } from './py-anchors.mjs';
 import { rootAgentDocs } from '../shared-agent-instructions.mjs';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 
 export const DOC_LOCK_PATH = '.docguard-doc-lock.json';
 export const DOC_LOCK_SCHEMA_VERSION = 1;
@@ -239,12 +240,12 @@ export function serializeLock(lock) {
 
 /** @returns {{ exists: boolean, lock: object|null, error: string|null }} */
 export function readLock(projectDir) {
-  const p = resolve(projectDir, DOC_LOCK_PATH);
-  if (!existsSync(p)) return { exists: false, lock: { schemaVersion: DOC_LOCK_SCHEMA_VERSION, sections: {} }, error: null };
+  const { abs: p, rel, exists } = resolveStatePath(projectDir, 'docLock');
+  if (!exists) return { exists: false, lock: { schemaVersion: DOC_LOCK_SCHEMA_VERSION, sections: {} }, error: null };
   let lock;
-  try { lock = JSON.parse(readFileSync(p, 'utf8')); } catch (e) { return { exists: true, lock: null, error: `${DOC_LOCK_PATH} is not valid JSON: ${e.message}` }; }
+  try { lock = JSON.parse(readFileSync(p, 'utf8')); } catch (e) { return { exists: true, lock: null, error: `${rel} is not valid JSON: ${e.message}` }; }
   const problem = lockProblem(lock);
-  return problem ? { exists: true, lock: null, error: `${DOC_LOCK_PATH}: ${problem}` } : { exists: true, lock, error: null };
+  return problem ? { exists: true, lock: null, error: `${rel}: ${problem}` } : { exists: true, lock, error: null };
 }
 
 function lockProblem(lock) {

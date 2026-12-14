@@ -27,6 +27,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseInlinePragma } from '../findings.mjs';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 import {
   buildIgnoreFilter, listCanonicalDocs, loadDocguardIgnoreEntries, relPosix, utcToday, walkFiles,
 } from '../shared-ignore.mjs';
@@ -151,12 +152,13 @@ function sectionMarkers(projectDir, config, today) {
 }
 
 function baselineEntries(projectDir, config) {
-  const raw = readJson(resolve(projectDir, '.docguard.baseline.json'));
+  const { abs, rel } = resolveStatePath(projectDir, 'baseline');
+  const raw = readJson(abs);
   if (!raw || typeof raw.fingerprints !== 'object' || raw.fingerprints === null) return [];
   const state = config?.baseline === false ? 'disabled' : 'active';
   return Object.keys(raw.fingerprints).sort().map(fp => ({
     kind: 'fingerprint', pattern: fp, scope: 'finding', reason: null, owner: null, expires: null, state,
-    source: { file: '.docguard.baseline.json', key: 'fingerprints' },
+    source: { file: rel, key: 'fingerprints' },
   }));
 }
 

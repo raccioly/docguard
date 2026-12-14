@@ -22,6 +22,7 @@ import { runGuardInternal } from './guard.mjs';
 import { runScoreInternal } from './score.mjs';
 import { buildReadinessAssessment } from '../assessment.mjs';
 import { safeWrite } from '../writers/generate-io.mjs';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 
 export const RATCHET_FILE = '.docguard-ratchet.json';
 export const EXCEPTIONS_FILE = '.docguard-ratchet-exceptions.json';
@@ -120,10 +121,11 @@ function parse(text, label) {
  * the working file. Also the working file, when it is a different source.
  * @implements docguard.ratchet-gate#FR-004
  */
-export function readRatchetSources(projectDir, { file = RATCHET_FILE, base = null, baseBaseline = null } = {}) {
-  const working = existsSync(resolve(projectDir, file))
-    ? parse(readFileSync(resolve(projectDir, file), 'utf8'), file)
-    : { value: null, error: `${file} does not exist; run \`docguard ratchet --update\` and commit it` };
+export function readRatchetSources(projectDir, { file = null, base = null, baseBaseline = null } = {}) {
+  const effectiveFile = file || resolveStatePath(projectDir, 'ratchet').rel;
+  const working = existsSync(resolve(projectDir, effectiveFile))
+    ? parse(readFileSync(resolve(projectDir, effectiveFile), 'utf8'), effectiveFile)
+    : { value: null, error: `${effectiveFile} does not exist; run \`docguard ratchet --update\` and commit it` };
   if (baseBaseline) {
     if (!existsSync(resolve(projectDir, baseBaseline))) return { base: { value: null, error: `${baseBaseline} does not exist` }, working, label: baseBaseline };
     return { base: parse(readFileSync(resolve(projectDir, baseBaseline), 'utf8'), baseBaseline), working, label: baseBaseline };
@@ -131,13 +133,13 @@ export function readRatchetSources(projectDir, { file = RATCHET_FILE, base = nul
   if (base) {
     let text;
     try {
-      text = execFileSync('git', ['show', '--end-of-options', `${base}:${file}`], { cwd: projectDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
+      text = execFileSync('git', ['show', '--end-of-options', `${base}:${effectiveFile}`], { cwd: projectDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
     } catch {
-      return { base: { value: null, error: `${file} could not be read at ${base} (unknown ref, or the file was not committed there)` }, working, label: `${file}@${base}` };
+      return { base: { value: null, error: `${effectiveFile} could not be read at ${base} (unknown ref, or the file was not committed there)` }, working, label: `${effectiveFile}@${base}` };
     }
-    return { base: parse(text, `${file}@${base}`), working, label: `${file}@${base}` };
+    return { base: parse(text, `${effectiveFile}@${base}`), working, label: `${effectiveFile}@${base}` };
   }
-  return { base: working, working: null, label: file };
+  return { base: working, working: null, label: effectiveFile };
 }
 
 /**
@@ -145,15 +147,16 @@ export function readRatchetSources(projectDir, { file = RATCHET_FILE, base = nul
  * `blockingFindings`, or a validator key).
  * @implements docguard.ratchet-gate#FR-006
  */
-export function readExceptions(projectDir, file = EXCEPTIONS_FILE, required = false) {
-  const path = resolve(projectDir, file);
-  if (!existsSync(path)) return required ? { entries: [], error: `${file} does not exist` } : { entries: [], error: null };
+export function readExceptions(projectDir, file = null, required = false) {
+  const effectiveFile = file || resolveStatePath(projectDir, 'ratchetExceptions').rel;
+  const path = resolve(projectDir, effectiveFile);
+  if (!existsSync(path)) return required ? { entries: [], error: `${effectiveFile} does not exist` } : { entries: [], error: null };
   let raw;
-  try { raw = JSON.parse(readFileSync(path, 'utf8')); } catch (error) { return { entries: [], error: `${file} is not valid JSON: ${error.message}` }; }
+  try { raw = JSON.parse(readFileSync(path, 'utf8')); } catch (error) { return { entries: [], error: `${effectiveFile} is not valid JSON: ${error.message}` }; }
   const list = Array.isArray(raw?.exceptions) ? raw.exceptions : null;
-  if (!list) return { entries: [], error: `${file} must hold { "exceptions": [ { "target", "accept", "reason" } ] }` };
+  if (!list) return { entries: [], error: `${effectiveFile} must hold { "exceptions": [ { "target", "accept", "reason" } ] }` };
   const bad = list.filter(e => !e || typeof e.target !== 'string' || !Number.isFinite(e.accept) || typeof e.reason !== 'string' || e.reason.trim().length < 10);
-  if (bad.length) return { entries: [], error: `${file}: every exception needs a target, a numeric accept and a reason of at least 10 characters` };
+  if (bad.length) return { entries: [], error: `${effectiveFile}: every exception needs a target, a numeric accept and a reason of at least 10 characters` };
   return { entries: list.map(e => ({ target: e.target, accept: e.accept, reason: e.reason.trim() })), error: null };
 }
 
@@ -201,7 +204,7 @@ export function compareRatchet(base, current, { exceptions = [], gate = [] } = {
 
 /** Evaluate the ratchet for a `ci` run; returns the result and its exit code. */
 export function evaluateRatchet(projectDir, config, current, flags) {
-  const file = typeof flags.ratchet === 'string' ? flags.ratchet : RATCHET_FILE;
+  const file = typeof flags.ratchet === 'string' ? flags.ratchet : resolveStatePath(projectDir, 'ratchet').rel;
   const problem = ratchetArgumentProblem(projectDir, flags);
   if (problem) return { status: 'unreadable', reason: problem, file, regressions: [], volatile: [], exceptions: [], volatileValidators: [], notes: [], exitCode: EXIT.unreadable };
   const sources = readRatchetSources(projectDir, { file, base: flags.base || null, baseBaseline: flags.baseBaseline || null });
@@ -209,7 +212,7 @@ export function evaluateRatchet(projectDir, config, current, flags) {
   const notes = !flags.base && !flags.baseBaseline && process.env.CI
     ? [`no --base was given, so this run compares with ${file} as it is in this checkout, which the change itself can lower; in a pull request pass --base <target branch ref>`]
     : [];
-  const exceptions = readExceptions(projectDir, flags.exceptions || EXCEPTIONS_FILE, Boolean(flags.exceptions));
+  const exceptions = readExceptions(projectDir, flags.exceptions || resolveStatePath(projectDir, 'ratchetExceptions').rel, Boolean(flags.exceptions));
   const gate = Array.isArray(config?.ratchet?.gate) ? config.ratchet.gate : [];
   const volatileKeys = Object.entries(current.validators).filter(([, v]) => v.volatile).map(([key, v]) => ({ key, volatile: v.volatile, gated: gate.includes(key) }));
   const unreadable = reason => ({ status: 'unreadable', reason, file: sources.label, regressions: [], volatile: [], exceptions: [], volatileValidators: volatileKeys, notes, exitCode: EXIT.unreadable });
@@ -247,7 +250,7 @@ export function printRatchet(result) {
  * @implements docguard.ratchet-gate#FR-008
  */
 export function runRatchet(projectDir, config, flags) {
-  const file = typeof flags.ratchet === 'string' ? flags.ratchet : RATCHET_FILE;
+  const file = typeof flags.ratchet === 'string' ? flags.ratchet : resolveStatePath(projectDir, 'ratchet').rel;
   const problem = ratchetArgumentProblem(projectDir, flags);
   if (problem) {
     if (flags.format === 'json') console.log(JSON.stringify({ command: 'ratchet', status: 'unreadable', reason: problem, exitCode: EXIT.unreadable }, null, 2));

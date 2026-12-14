@@ -24,6 +24,7 @@ import { fingerprint, serializeLock } from './doc-deps.mjs';
 import { isNonProductPath } from '../shared-ignore.mjs';
 import { runGit } from '../shared-git.mjs';
 import { generatedBy } from '../shared-agent-instructions.mjs';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 
 export const DOC_REVIEWS_PATH = '.docguard-doc-reviews.json';
 export const DOC_REVIEWS_SCHEMA_VERSION = 1;
@@ -63,16 +64,16 @@ function reviewsProblem(data) {
 
 /** @returns {{ exists: boolean, reviews: object|null, error: string|null }} */
 export function readDocReviews(projectDir) {
-  const abs = resolve(projectDir, DOC_REVIEWS_PATH);
+  const { abs, rel } = resolveStatePath(projectDir, 'docReviews');
   const empty = { schemaVersion: DOC_REVIEWS_SCHEMA_VERSION, documents: {} };
   let st;
   try { st = lstatSync(abs); } catch { return { exists: false, reviews: empty, error: null }; }
-  if (!st.isFile()) return { exists: true, reviews: null, error: `${DOC_REVIEWS_PATH} is not a regular file` };
-  if (st.size > MAX_REVIEWS_BYTES) return { exists: true, reviews: null, error: `${DOC_REVIEWS_PATH} is larger than 4 MiB` };
+  if (!st.isFile()) return { exists: true, reviews: null, error: `${rel} is not a regular file` };
+  if (st.size > MAX_REVIEWS_BYTES) return { exists: true, reviews: null, error: `${rel} is larger than 4 MiB` };
   let data;
-  try { data = JSON.parse(readFileSync(abs, 'utf8')); } catch (e) { return { exists: true, reviews: null, error: `${DOC_REVIEWS_PATH} is not valid JSON: ${e.message.split('\n')[0]}` }; }
+  try { data = JSON.parse(readFileSync(abs, 'utf8')); } catch (e) { return { exists: true, reviews: null, error: `${rel} is not valid JSON: ${e.message.split('\n')[0]}` }; }
   const problem = reviewsProblem(data);
-  return problem ? { exists: true, reviews: null, error: `${DOC_REVIEWS_PATH}: ${problem}` } : { exists: true, reviews: data, error: null };
+  return problem ? { exists: true, reviews: null, error: `${rel}: ${problem}` } : { exists: true, reviews: data, error: null };
 }
 
 export function serializeDocReviews(reviews) {

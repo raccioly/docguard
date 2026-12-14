@@ -63,9 +63,18 @@ export function resolveEnforcement(config) {
     if (raw.productSecrets !== undefined && !PRODUCT_SECRET_LEVELS.includes(raw.productSecrets)) {
       throw new Error(`enforcement.productSecrets must be "fail" or "warn", got ${JSON.stringify(raw.productSecrets)}`);
     }
-    return { mode: raw.mode, asOf: raw.asOf ?? null, source: 'config', ...(raw.productSecrets ? { productSecrets: raw.productSecrets } : {}) };
+    if (raw.warningsExitZero !== undefined && typeof raw.warningsExitZero !== 'boolean') {
+      throw new Error(`enforcement.warningsExitZero must be a boolean, got ${JSON.stringify(raw.warningsExitZero)}`);
+    }
+    return {
+      mode: raw.mode,
+      asOf: raw.asOf ?? null,
+      source: 'config',
+      ...(raw.productSecrets ? { productSecrets: raw.productSecrets } : {}),
+      ...(raw.warningsExitZero !== undefined ? { warningsExitZero: raw.warningsExitZero } : {}),
+    };
   }
-  throw new Error('enforcement must be "strict", "standard", or { "mode": ..., "asOf": ..., "productSecrets": ... }');
+  throw new Error('enforcement must be "strict", "standard", or { "mode": ..., "asOf": ..., "productSecrets": ..., "warningsExitZero": ... }');
 }
 
 /** One line for the first line of the summary (FR-016). */
@@ -470,12 +479,13 @@ export const GUARD_OUTCOMES = Object.freeze(['pass', 'warnings', 'errors', 'not-
  * @param {{ uninitialised?: boolean, failOnInconclusive?: boolean }} [opts]
  * @returns {{ exitCode: 0|1|2|3|4, outcome: string }}
  */
-export function guardExitDecision(data, { uninitialised = false, failOnInconclusive = false } = {}) {
+export function guardExitDecision(data, { uninitialised = false, failOnInconclusive = false, failOnWarning = false, warningsExitZero = false } = {}) {
   if ((data?.effectiveErrors || 0) > 0) return uninitialised ? { exitCode: 3, outcome: 'not-initialized' } : { exitCode: 1, outcome: 'errors' };
+  if (failOnWarning && (data?.effectiveWarnings || 0) > 0) return { exitCode: 1, outcome: 'errors' };
   const undecided = (data?.validators || []).some(v => v.verdict === 'inconclusive' || v.verdict === 'blocked');
   if ((failOnInconclusive && undecided) || (data?.requiredChecks?.undecided || []).length > 0) return { exitCode: 4, outcome: 'undecided' };
   if (strictBlocks(data)) return { exitCode: 4, outcome: 'unexamined' };
-  if ((data?.effectiveWarnings || 0) > 0) return { exitCode: 2, outcome: 'warnings' };
+  if ((data?.effectiveWarnings || 0) > 0) return { exitCode: warningsExitZero ? 0 : 2, outcome: 'warnings' };
   return { exitCode: 0, outcome: 'pass' };
 }
 
@@ -485,9 +495,9 @@ export function guardExitDecision(data, { uninitialised = false, failOnInconclus
  * passes or only warns. `outcome` names the first; this lists them all (docguard.lifecycle-visibility#FR-006).
  * @implements docguard.lifecycle-visibility#FR-006
  */
-export function guardBlockedBy(data, { failOnInconclusive = false } = {}) {
+export function guardBlockedBy(data, { failOnInconclusive = false, failOnWarning = false } = {}) {
   const out = [];
-  if ((data?.effectiveErrors || 0) > 0) out.push('errors');
+  if ((data?.effectiveErrors || 0) > 0 || (failOnWarning && (data?.effectiveWarnings || 0) > 0)) out.push('errors');
   if (strictBlocks(data)) out.push('unexamined');
   const undecided = (data?.validators || []).some(v => v.verdict === 'inconclusive' || v.verdict === 'blocked');
   if ((failOnInconclusive && undecided) || (data?.requiredChecks?.undecided || []).length > 0) out.push('undecided');

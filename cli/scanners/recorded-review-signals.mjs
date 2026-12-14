@@ -28,6 +28,7 @@ import { currentFileCodes } from '../sensor-cache.mjs';
 import { isShallowRepository, listTrackedFiles, runGit } from '../shared-git.mjs';
 import { createContext, fingerprint } from './doc-deps.mjs';
 import { DOC_REVIEWS_PATH, documentReferences, readDocReviews } from './doc-reviews.mjs';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 import {
   commitAtEndOfDay, commitExists, commitTime, measureReferences, mentionsDir, mentionsScript, surfaceAt, surfaceNow,
 } from './reference-staleness.mjs';
@@ -39,8 +40,9 @@ const pct = x => `${Math.round(x * 100)}%`;
 const reviewsCache = new Map();
 function reviewsFor(dir) {
   const abs = resolve(dir);
-  let key = `${abs}:none`;
-  try { const st = lstatSync(resolve(abs, DOC_REVIEWS_PATH)); key = `${abs}:${st.mtimeMs}:${st.size}`; } catch { /* absent */ }
+  const state = resolveStatePath(abs, 'docReviews');
+  let key = `${state.abs}:none`;
+  try { const st = lstatSync(state.abs); key = `${state.abs}:${st.mtimeMs}:${st.size}`; } catch { /* absent */ }
   if (!reviewsCache.has(key)) reviewsCache.set(key, readDocReviews(abs));
   return reviewsCache.get(key);
 }

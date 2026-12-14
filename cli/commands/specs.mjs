@@ -49,6 +49,7 @@ import { canonicalOutcome, PERSISTENCE_VALUES, preflightSpec, projectSpecRegistr
 import { runGuardInternal } from './guard.mjs';
 import { anchorsActivated, computeAnchorStatus, failOnPolicy, isFailingProblem } from '../scanners/anchors.mjs';
 import { checkSpecFirst } from '../scanners/spec-first.mjs';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 
 const CONTEXT_PATH = '.docguard/current-context.json';
 const digest = content => `sha256:${createHash('sha256').update(content).digest('hex')}`;
@@ -73,7 +74,7 @@ function headRevision(projectDir) {
 // not count as changes (docguard.completion-revision-anchoring#FR-001).
 function blockingChanges(projectDir, registry, ownTaskLists = [], tagSpecId = null, evidencePaths = []) {
   return nonLifecycleChanges(projectDir, {
-    registryPath: SPEC_REGISTRY_PATH,
+    registryPath: resolveStatePath(projectDir, 'specs').rel,
     contextPath: CONTEXT_PATH,
     specPaths: (registry?.specs || []).map(spec => spec.path),
     tickOnlyPaths: ownTaskLists,
@@ -255,15 +256,16 @@ function reviewBaseline(projectDir, config, spec, ref, runtime, recordedOverride
  * @implements docguard.completion-one-commit#FR-007
  */
 function recordedBase(projectDir, spec, revision) {
+  const regPath = resolveStatePath(projectDir, 'specs').rel;
   if (resolveCommit(projectDir, revision) && isAncestorOf(projectDir, revision)) return null;
-  const found = contentAnchor(projectDir, spec, revision, { registryPath: SPEC_REGISTRY_PATH });
+  const found = contentAnchor(projectDir, spec, revision, { registryPath: regPath });
   if (!found.hasBlobs) return null;
   if (found.anchored) return { commit: found.commit };
   // docguard.completion-upkeep#FR-004: a branch that merged main reaches main's squash commit only
   // through the merge's second parent, and that commit still has the reviewed files.
   try {
     const blobs = readOutcomeBlobs(readFileSync(resolve(projectDir, spec.path), 'utf8'), revision);
-    const reached = blobs && reviewedCommitOnHistory(projectDir, revision, blobs, { registryPath: SPEC_REGISTRY_PATH });
+    const reached = blobs && reviewedCommitOnHistory(projectDir, revision, blobs, { registryPath: regPath });
     if (reached) return { commit: reached };
   } catch { /* the spec cannot be read: the record is lost, as before */ }
   return { lost: true, differing: found.differing };
@@ -452,13 +454,14 @@ function prepareCompletion(projectDir, projection, plan, { reason, successorId =
 }
 
 function commitCompletions(projectDir, config, projection, prepared, revision) {
+  const regState = resolveStatePath(projectDir, 'specs');
   projection.registry.schemaVersion = 2;
   const registryContent = `${JSON.stringify(projection.registry, null, 2)}\n`;
   const contextContent = serializeLifecycleContext(projectDir, projection.registry, revision);
   ensureStateDir(projectDir);
   commitFileTransaction([
     ...prepared.map(item => ({ path: item.specPath, content: item.specContent })),
-    { path: resolve(projectDir, SPEC_REGISTRY_PATH), content: registryContent },
+    { path: regState.abs, content: registryContent },
     { path: resolve(projectDir, CONTEXT_PATH), content: contextContent },
   ], {
     validate: () => {
@@ -580,7 +583,8 @@ export function reanchorSpec(projectDir, config, flags) {
   const moves = [];
   if (spec && !blockers.length) {
     // A revision whose evidence blobs are on this history is anchored by content (docguard.completion-one-commit#FR-006): nothing to move.
-    let dangling = strandedRevisions(projectDir, { specs: [spec] }, { registryPath: SPEC_REGISTRY_PATH });
+    const regState = resolveStatePath(projectDir, 'specs');
+  let dangling = strandedRevisions(projectDir, { specs: [spec] }, { registryPath: regState.rel });
     // docguard.completion-revision-anchoring#FR-006: one spec's dangling
     // revisions can come from different merges, so an attested --to must be
     // scoped to the revision it attests.
@@ -659,10 +663,11 @@ export function reanchorSpec(projectDir, config, flags) {
   }
   const artifact = spec.observed.artifacts.find(item => item.path === spec.path);
   if (artifact) artifact.digest = digest(specContent);
+  const regState = resolveStatePath(projectDir, 'specs');
   projection.registry.schemaVersion = 2;
   const writes = [
     { path: resolve(projectDir, spec.path), content: specContent },
-    { path: resolve(projectDir, SPEC_REGISTRY_PATH), content: `${JSON.stringify(projection.registry, null, 2)}\n` },
+    { path: regState.abs, content: `${JSON.stringify(projection.registry, null, 2)}\n` },
   ];
   const contextPath = resolve(projectDir, CONTEXT_PATH);
   let context = null;
@@ -734,8 +739,9 @@ export function approveSpec(projectDir, config, flags = {}) {
   spec.reviewed.lifecycle.delivery = to.delivery;
   if (approver.approvedBy) spec.reviewed.lifecycle.approvedBy = approver.approvedBy;
   else if (recordedBy?.kind === 'agent') delete spec.reviewed.lifecycle.approvedBy;
+  const regState = resolveStatePath(projectDir, 'specs');
   commitFileTransaction([
-    { path: resolve(projectDir, SPEC_REGISTRY_PATH), content: `${JSON.stringify(projection.registry, null, 2)}\n` },
+    { path: regState.abs, content: `${JSON.stringify(projection.registry, null, 2)}\n` },
   ], {
     validate: () => {
       const next = projectSpecRegistry(projectDir, config);
@@ -1058,11 +1064,12 @@ export function runSpecs(projectDir, config, flags = {}) {
     // unchanged), so `--write` must still migrate it explicitly -- otherwise the
     // compatibility shim would be load-bearing forever and the next format
     // change would stack on top of it.
+    const regState = resolveStatePath(projectDir, 'specs');
     if (flags.write && (!projection.current || projection.legacyForms.length > 0)) {
       // Deliberately not safeWrite: that keeps a .bak, and the registry is
       // generated and Git-tracked, so the backup is noise DocGuard then reports
       // as an undocumented config file.
-      writeFileSync(resolve(projectDir, SPEC_REGISTRY_PATH), projection.serialized, 'utf-8');
+      writeFileSync(regState.abs, projection.serialized, 'utf-8');
       status = 'WRITTEN';
     }
     const untrackedEvidence = untrackedRequirementEvidence(projectDir);
@@ -1070,7 +1077,7 @@ export function runSpecs(projectDir, config, flags = {}) {
       command: 'specs',
       status,
       untrackedEvidence,
-      registry: SPEC_REGISTRY_PATH,
+      registry: regState.rel,
       specs: projection.registry.specs.length,
       tombstones: projection.registry.tombstones.length,
       issues: projection.issues,

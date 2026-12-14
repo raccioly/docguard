@@ -31,6 +31,11 @@ import { resolve } from 'node:path';
 
 export const BASELINE_FILE = '.docguard.baseline.json';
 
+function resolveBaselinePath(projectDir) {
+  const consolidated = resolve(projectDir, '.docguard', 'baseline.json');
+  return existsSync(consolidated) ? consolidated : resolve(projectDir, BASELINE_FILE);
+}
+
 /**
  * Advisory text a validator appends to a finding's message, by finding code.
  * TRC004's IR soft-match hint names whichever test file is currently the best
@@ -80,7 +85,7 @@ export function legacyFingerprint(f) {
  * a second appearance surfaces and gates.
  */
 export function loadBaseline(projectDir) {
-  const p = resolve(projectDir, BASELINE_FILE);
+  const p = resolveBaselinePath(projectDir);
   if (!existsSync(p)) return null;
   try {
     const data = JSON.parse(readFileSync(p, 'utf-8'));
@@ -139,6 +144,6 @@ export function saveBaseline(projectDir, findings) {
     count: Object.keys(fingerprints).length,
     fingerprints,
   };
-  writeFileSync(resolve(projectDir, BASELINE_FILE), JSON.stringify(doc, null, 2) + '\n');
+  writeFileSync(resolveBaselinePath(projectDir), JSON.stringify(doc, null, 2) + '\n');
   return Object.keys(fingerprints).length;
 }

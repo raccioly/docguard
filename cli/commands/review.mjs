@@ -32,6 +32,7 @@ import {
   acceptedEntry, candidateDocs, coveredSections, createContext, docLockStatus, DOC_LOCK_PATH,
   readLock, serializeLock,
 } from '../scanners/doc-deps.mjs';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 
 const STATE_ICON = { current: '✅', changed: '⚠️ ', 'missing-dependency': '❌', unaccepted: '○ ', unverifiable: '? ', empty: '○ ' };
 const EXIT = { current: 0 };
@@ -41,7 +42,7 @@ function headRevision(projectDir) {
 }
 
 function writeLock(projectDir, lock) {
-  const path = resolve(projectDir, DOC_LOCK_PATH);
+  const { abs: path } = resolveStatePath(projectDir, 'docLock');
   commitFileTransaction([{ path, content: serializeLock(lock) }], {
     validate: () => {
       const back = readLock(projectDir);
@@ -69,8 +70,8 @@ function acceptSections(projectDir, config, flags) {
   const documents = plans.map(p => p.documentReview).filter(Boolean);
   const sections = plans.flatMap(p => p.sections);
   const writes = [];
-  const reviewsPath = resolve(projectDir, DOC_REVIEWS_PATH);
-  const lockPath = resolve(projectDir, DOC_LOCK_PATH);
+  const reviewsPath = resolveStatePath(projectDir, 'docReviews').abs;
+  const lockPath = resolveStatePath(projectDir, 'docLock').abs;
   const changedDocs = documents.filter(d => !d.unchanged);
   if (changedDocs.length) {
     const reviews = shared.reviews;

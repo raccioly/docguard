@@ -218,6 +218,7 @@ export function runScore(projectDir, config, flags) {
     if (granularity) result.anchorGranularity = { ...granularity, info: 'How precisely requirement tags anchor; information only, not part of the score.' };
     // docguard.dora-evidence#FR-001: display-only, and absent without the flag.
     if (flags.dora) result.dora = computeDoraEvidence(projectDir, config, { scores, agentRead: assessAgentReadability(projectDir, config) });
+    if (flags.alcoa) result.alcoa = computeAlcoaCompliance(projectDir, config, scores);
     console.log(JSON.stringify(result, null, 2));
     return;
   }
@@ -324,34 +325,37 @@ export function runScore(projectDir, config, flags) {
   }
 
   // ── ALCOA+ Compliance Scoring ──
-  // Maps existing validators to the 9 ALCOA+ attributes (FDA data integrity framework)
-  // Always shown — gives enterprise positioning value
+  // Computed for JSON/report/MCP; in human text output, full table is shown
+  // under `--alcoa` or the `enterprise` profile so everyday score stays focused.
   const alcoa = computeAlcoaCompliance(projectDir, config, scores);
+  if (flags.alcoa || config.profile === 'enterprise') {
+    console.log(`  ${c.bold}🏛️  ALCOA+ Compliance${c.reset} ${c.dim}(FDA Data Integrity Framework)${c.reset}`);
+    console.log(`  ${c.dim}─────────────────────────────────${c.reset}`);
 
-  console.log(`  ${c.bold}🏛️  ALCOA+ Compliance${c.reset} ${c.dim}(FDA Data Integrity Framework)${c.reset}`);
-  console.log(`  ${c.dim}─────────────────────────────────${c.reset}`);
-
-  for (const attr of alcoa.attributes) {
-    // `unverified` is a third state: not a green pass, but not a red gap either —
-    // "checked the structure, can't confirm the facts." Render it neutrally (🔍,
-    // cyan) so it reads as a to-do, not a failure.
-    const unverified = attr.status === 'unverified';
-    const icon = attr.met ? `${c.green}✅` : unverified ? `${c.cyan}🔍` : `${c.yellow}⚠️`;
-    const tone = attr.met ? c.green : unverified ? c.cyan : c.yellow;
-    const body = attr.met ? attr.evidence : attr.gap;
-    console.log(`  ${icon} ${attr.name.padEnd(16)}${c.reset} — ${tone}${body}${c.reset}`);
-    if (!attr.met && attr.fix) {
-      const verb = unverified ? 'Verify' : 'Fix';
-      console.log(`  ${c.dim}     ${verb}: ${attr.fix}${c.reset}`);
+    for (const attr of alcoa.attributes) {
+      // `unverified` is a third state: not a green pass, but not a red gap either —
+      // "checked the structure, can't confirm the facts." Render it neutrally (🔍,
+      // cyan) so it reads as a to-do, not a failure.
+      const unverified = attr.status === 'unverified';
+      const icon = attr.met ? `${c.green}✅` : unverified ? `${c.cyan}🔍` : `${c.yellow}⚠️`;
+      const tone = attr.met ? c.green : unverified ? c.cyan : c.yellow;
+      const body = attr.met ? attr.evidence : attr.gap;
+      console.log(`  ${icon} ${attr.name.padEnd(16)}${c.reset} — ${tone}${body}${c.reset}`);
+      if (!attr.met && attr.fix) {
+        const verb = unverified ? 'Verify' : 'Fix';
+        console.log(`  ${c.dim}     ${verb}: ${attr.fix}${c.reset}`);
+      }
     }
-  }
 
-  const alcoaColor = alcoa.score >= 78 ? c.green : alcoa.score >= 56 ? c.yellow : c.red;
-  console.log(`\n  ${alcoaColor}${c.bold}ALCOA+ Score: ${alcoa.score}% (${alcoa.met}/${alcoa.total} attributes)${c.reset}`);
-  if (alcoa.met < alcoa.total) {
-    console.log(`  ${c.dim}${alcoa.total - alcoa.met} action(s) needed for full compliance${c.reset}`);
+    const alcoaColor = alcoa.score >= 78 ? c.green : alcoa.score >= 56 ? c.yellow : c.red;
+    console.log(`\n  ${alcoaColor}${c.bold}ALCOA+ Score: ${alcoa.score}% (${alcoa.met}/${alcoa.total} attributes)${c.reset}`);
+    if (alcoa.met < alcoa.total) {
+      console.log(`  ${c.dim}${alcoa.total - alcoa.met} action(s) needed for full compliance${c.reset}`);
+    }
+    console.log('');
+  } else {
+    console.log(`  ${c.dim}Compliance: ALCOA+ ${alcoa.score}% (${alcoa.met}/${alcoa.total}) — run \`docguard score --alcoa\` for full breakdown${c.reset}\n`);
   }
-  console.log('');
 
   // ── Agent Readability (v0.29) ──
   // Display-only, like ALCOA+ — never feeds the gating CDD grade. Answers the

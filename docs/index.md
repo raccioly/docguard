@@ -49,7 +49,7 @@ The demo runs against a sample project and needs no install or setup.
 ## Reference
 
 - [Commands](commands.md) and [Configuration](configuration.md).
-- [Languages and Frameworks](reference/languages.md), [Documents in Other Languages](languages.md), [Coding Agents](reference/agents.md) and the [MCP Server](reference/mcp.md).
+- [Languages and Frameworks](reference/languages.md), [Documents in Other Languages](languages.md), [Coding Agents](reference/agents.md), [Contributing Agents](contributing-agents.md), and the [MCP Server](reference/mcp.md).
 - [Finding Codes](reference/findings.md), generated from the code that reports them.
 - [Glossary](GLOSSARY.md): the words these docs use, one for each concept.
 - [FAQ](faq.md).

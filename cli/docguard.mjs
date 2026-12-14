@@ -54,38 +54,42 @@ function printHelp() {
 ${c.bold}First-time? Try the demo (no install, no setup):${c.reset}
   ${c.green}npx docguard-cli demo${c.reset}    ${c.dim}— 30-second tour against a sample project${c.reset}
 
-${c.bold}The Daily 5${c.reset} ${c.dim}— what you'll reach for 95% of the time${c.reset}
-  ${c.green}init${c.reset}       Bootstrap a project — auto-detects existing code and scans (${c.cyan}--skeleton${c.reset} for blank templates, ${c.cyan}--wizard${c.reset} for guided, ${c.cyan}--with <name>${c.reset} for scaffolders)
-  ${c.green}guard${c.reset}      Validate against canonical docs (all validators)
+${c.bold}The Daily 5${c.reset} ${c.dim}— everyday core (95% of your workflow)${c.reset}
+  ${c.green}init${c.reset}       Bootstrap a project — auto-detects existing code and scans (${c.cyan}--write${c.reset}, ${c.cyan}--baseline${c.reset}, ${c.cyan}--yes${c.reset}, ${c.cyan}--skeleton${c.reset}, ${c.cyan}--wizard${c.reset}, ${c.cyan}--with <name>${c.reset})
+  ${c.green}guard${c.reset}      Validate against canonical docs (${c.cyan}--warnings-exit-zero${c.reset}, ${c.cyan}--fail-on-warning${c.reset}, ${c.cyan}--format json${c.reset})
   ${c.green}diff${c.reset}       Show gaps between docs and code (add ${c.cyan}--since <ref>${c.reset} for changed-file impact)
   ${c.green}sync${c.reset}       Refresh code-truth doc sections — keeps memory always up to date
-  ${c.green}score${c.reset}      CDD maturity score (0-100; ${c.cyan}--diff${c.reset} for delta between refs, ${c.cyan}--trend${c.reset} for history from \`ci\` runs)
+  ${c.green}score${c.reset}      CDD maturity score (0-100; ${c.cyan}--alcoa${c.reset}, ${c.cyan}--diff${c.reset}, ${c.cyan}--trend${c.reset}, ${c.cyan}--dora${c.reset})
 
-${c.bold}Tools (situational, but day-to-day useful)${c.reset}
-  ${c.green}demo${c.reset}       Zero-install tour: see what DocGuard catches against a sample project in 30s
+${c.bold}Everyday Fix & AI Tools${c.reset} ${c.dim}— repair, generation, and local editor loop${c.reset}
   ${c.green}diagnose${c.reset}   AI orchestrator — guard → emit fix prompts in one command
   ${c.green}fix${c.reset}        Generate AI fix instructions for specific docs
   ${c.green}generate${c.reset}   Reverse-engineer canonical docs from existing code (${c.cyan}--plan${c.reset} for AI scan, ${c.cyan}--spec <area>${c.reset} for an as-built Spec Kit spec)
+  ${c.green}mcp${c.reset}        MCP server (stdio, or ${c.cyan}--transport http${c.reset} on loopback) — guard, score, verify, doc navigation and task context as agent tools
+  ${c.green}watch${c.reset}      Live mode: re-run guard on file changes
+
+${c.bold}AI Navigation & Diagnostics${c.reset} ${c.dim}— task packets, evidence checks, and upgrades${c.reset}
+  ${c.green}demo${c.reset}       Zero-install tour: see what DocGuard catches against a sample project in 30s
   ${c.green}agent${c.reset}      Agent task graph or bounded task context (${c.cyan}--task <text>${c.reset}, ${c.cyan}--format json${c.reset})
+  ${c.green}memory${c.reset}     Show what DocGuard remembers (${c.cyan}--diff${c.reset} drills into drift)
+  ${c.green}rules${c.reset}      Which agent instruction files each harness loads for a path (${c.cyan}--for <path>${c.reset}, ${c.cyan}--harness <name>${c.reset})
   ${c.green}explain${c.reset}    Explain a validator key, warning text, or finding code (${c.cyan}docguard explain SEC001${c.reset})
   ${c.green}verify${c.reset}     Check declared local evidence or extract claims for review (${c.cyan}--evidence${c.reset}, ${c.cyan}--semantic${c.reset})
-  ${c.green}policy${c.reset}     Enforcement ladder: which advisory codes CI history shows are ready to promote
-  ${c.green}ignore${c.reset}     Every suppression with its reason and expiry (${c.cyan}--format claimspec${c.reset} exports the reasoned ones)
   ${c.green}feedback${c.reset}   Report likely false positives back to DocGuard (local-first + 1-click prefilled issue)
-  ${c.green}mcp${c.reset}        MCP server (stdio, or ${c.cyan}--transport http${c.reset} on loopback) — guard, score, verify, doc navigation and task context as agent tools
-  ${c.green}report${c.reset}     Compliance-evidence bundle — guard + score + ALCOA+ + integrity hash (${c.cyan}--format json${c.reset}, ${c.cyan}--out <file>${c.reset})
+  ${c.green}upgrade${c.reset}    Migrate ${c.cyan}.docguard.json${c.reset} schema + CLI (${c.cyan}--apply --pr${c.reset}, ${c.cyan}--consolidate-state${c.reset})
+
+${c.bold}Enterprise Governance & Lifecycle${c.reset} ${c.dim}— CI gates, specs, anchors, and compliance${c.reset}
   ${c.green}ci${c.reset}         Pipeline gate: guard + score in one command (${c.cyan}--threshold <n>${c.reset}, ${c.cyan}--fail-on-warning${c.reset}, ${c.cyan}--format json${c.reset}; records score history)
   ${c.green}ratchet${c.reset}    Non-regression totals gate (${c.cyan}--update${c.reset}, ${c.cyan}--ratchet <file>${c.reset}, ${c.cyan}--base <ref>${c.reset}, ${c.cyan}--base-baseline <file>${c.reset}, ${c.cyan}--exceptions <file>${c.reset})
-  ${c.green}memory${c.reset}     Show what DocGuard remembers (${c.cyan}--diff${c.reset} drills into drift)
-  ${c.green}retire${c.reset}     Remove reviewed docs from active AI context (${c.cyan}--plan${c.reset}; explicit ${c.cyan}--write --path${c.reset})
+  ${c.green}report${c.reset}     Compliance-evidence bundle — guard + score + ALCOA+ + integrity hash (${c.cyan}--format json${c.reset}, ${c.cyan}--out <file>${c.reset})
+  ${c.green}policy${c.reset}     Enforcement ladder: which advisory codes CI history shows are ready to promote
   ${c.green}specs${c.reset}      Track spec lifecycle and evidence (${c.cyan}--check|--write${c.reset}; ${c.cyan}preflight${c.reset}, ${c.cyan}approve${c.reset}, ${c.cyan}complete${c.reset}, ${c.cyan}require${c.reset}, ${c.cyan}reanchor${c.reset})
   ${c.green}reconcile${c.reset}  Classify code/spec changes since a Git ref before changing intent
+  ${c.green}retire${c.reset}     Remove reviewed docs from active AI context (${c.cyan}--plan${c.reset}; explicit ${c.cyan}--write --path${c.reset})
   ${c.green}review${c.reset}     Doc sections whose covered code changed (${c.cyan}--accept <doc>#<id>${c.reset}, ${c.cyan}--prune${c.reset}, ${c.cyan}--suggest <doc>${c.reset})
   ${c.green}anchors${c.reset}    Code→requirement links, what each anchors to and whether it changed since review (${c.cyan}accept${c.reset}, ${c.cyan}merge --check|--write${c.reset}, ${c.cyan}--state <s>${c.reset}, ${c.cyan}--format json${c.reset})
-  ${c.green}rules${c.reset}      Which agent instruction files each harness loads for a path (${c.cyan}--for <path>${c.reset}, ${c.cyan}--harness <name>${c.reset})
   ${c.green}trace${c.reset}      Requirements traceability matrix (${c.cyan}--reverse${c.reset} for code→doc map, ${c.cyan}--features${c.reset} for per-feature adherence)
-  ${c.green}upgrade${c.reset}    Migrate ${c.cyan}.docguard.json${c.reset} schema + CLI (${c.cyan}--apply --pr${c.reset} for team-wide PR)
-  ${c.green}watch${c.reset}      Live mode: re-run guard on file changes
+  ${c.green}ignore${c.reset}     Every suppression with its reason and expiry (${c.cyan}--format claimspec${c.reset} exports the reasoned ones)
 
 ${c.bold}init --with <name>${c.reset} ${c.dim}— optional scaffolders, picked at init time${c.reset}
   ${c.dim}agents${c.reset}     AGENTS.md / CLAUDE.md / .cursor/rules / Copilot instructions
@@ -113,7 +117,8 @@ ${c.bold}Options:${c.reset}
   --list          List available hooks and their status
   --remove        Remove installed DocGuard hooks
   --threshold <n> Minimum score for CI pass (used with ci command)
-  --fail-on-warning  Fail CI on warnings (used with ci command)
+  --fail-on-warning       Fail on warnings with exit 1 (with guard / ci)
+  --warnings-exit-zero    Exit 0 instead of 2 on advisory warnings (with guard)
   --fail-on-inconclusive  Fail when a check could not decide (guard exits 4; ci blocks)
   --auto          Auto-fix what's possible (used with fix command)
   --write         Apply a command's explicit deterministic write path. For fix,
@@ -127,8 +132,11 @@ ${c.bold}Options:${c.reset}
   --doc <name>    Generate AI prompt for specific doc (architecture, security, etc.)
   --profile <p>   Profile: starter, standard, cli, library, enterprise (init command)
   --enforcement <m>  strict | standard: the enforcement mode init writes (init command)
-  --tax           Show estimated documentation maintenance cost (with score)
-  --dora          Show DORA documentation-quality and AI-capability evidence (with score)
+  --yes, -y               Skip interactive prompts (alias for --skip-prompts)
+  --consolidate-state     Move legacy root .docguard-* files into .docguard/ (with upgrade --write)
+  --alcoa                 Show full ALCOA+ data integrity table (with score)
+  --tax                   Show estimated documentation maintenance cost (with score)
+  --dora                  Show DORA documentation-quality and AI-capability evidence (with score)
   --help          Show this help message
   --version       Show version
 
@@ -172,14 +180,16 @@ const COMMAND_HELP = {
   __proto__: null,
   init: {
     summary: 'Bootstrap CDD docs — smart-scans existing code, or writes blank templates.',
-    usage: 'docguard init [--skeleton|--wizard] [--profile <p>] [--enforcement strict|standard] [--with <name>] [--fix] [--no-spec-kit|--spec-kit]',
+    usage: 'docguard init [--write] [--baseline] [--skeleton|--wizard] [--profile <p>] [--enforcement strict|standard] [--with <name>] [--fix] [--yes] [--no-spec-kit|--spec-kit]',
     flags: [
+      ['--write', 'With smart scan: write generated canonical docs to disk on Day 1'],
+      ['--baseline', 'Freeze pre-existing findings into a baseline after initialization'],
       ['--skeleton', 'Blank templates instead of the smart scan-and-propose'],
       ['--wizard', 'Guided interactive onboarding'],
       ['--with <name>', 'Add a scaffolder: agents, hooks, ci, badge, llms, publish, glossary'],
       ['--profile <p>', 'starter | standard | cli | library | enterprise (default: standard)'],
       ['--enforcement <m>', 'strict | standard: write the mode into .docguard.json (default: no key, which is strict)'],
-      ['--skip-prompts', 'Non-interactive; create the profile defaults (CI)'],
+      ['--skip-prompts, -y', 'Non-interactive; create the profile defaults (CI)'],
       ['--fix', 'Headless: create any missing required docs from templates'],
       ['--force', 'Overwrite existing files (.bak backup kept)'],
       ['--no-spec-kit', 'Skip Spec Kit: no `specify` call, no .specify/ (DocGuard\'s own agent skills still install)'],
@@ -219,20 +229,22 @@ const COMMAND_HELP = {
       ['--changed-only', 'Only validate docs/code touched in the working tree'],
       ['--update-baseline', 'Freeze current findings to .docguard.baseline.json — adopt on a legacy repo without a red day one'],
       ['--no-baseline', 'Ignore the committed baseline for this run (show everything)'],
+      ['--warnings-exit-zero', 'Exit 0 instead of 2 on advisory warnings (useful in non-blocking hooks)'],
       ['--fail-on-inconclusive', 'Exit 4 when any check could not decide (verdict inconclusive or blocked); empty and skipped checks never trip it'],
     ],
     examples: ['docguard guard', 'docguard guard --format json', 'docguard guard --update-baseline', 'docguard guard --fail-on-inconclusive'],
   },
   score: {
     summary: 'CDD maturity score (0–100).',
-    usage: 'docguard score [--diff] [--tax] [--dora] [--format json]',
+    usage: 'docguard score [--alcoa] [--diff] [--tax] [--dora] [--format json]',
     flags: [
+      ['--alcoa', 'Show full ALCOA+ data integrity compliance breakdown'],
       ['--diff', 'Delta between two refs'],
       ['--tax', 'Estimated documentation maintenance cost'],
       ['--dora', 'Repository evidence for DORA documentation quality and AI capabilities'],
       ['--format json', 'Machine-readable score'],
     ],
-    examples: ['docguard score', 'docguard score --tax', 'docguard score --dora'],
+    examples: ['docguard score', 'docguard score --alcoa', 'docguard score --tax', 'docguard score --dora'],
   },
   diff: {
     summary: 'Show gaps between docs and code.',
@@ -279,14 +291,16 @@ const COMMAND_HELP = {
   upgrade: {
     // docguard.output-ux#FR-006: two jobs, both named.
     summary: 'Check npm for a newer DocGuard release and the project\'s .docguard.json schema; --apply installs the release globally (npm install -g) and migrates the schema.',
-    usage: 'docguard upgrade [--check-only] [--apply [--schema-only] [--pr]]',
+    usage: 'docguard upgrade [--check-only] [--apply [--schema-only] [--pr]] | docguard upgrade --consolidate-state [--write]',
     flags: [
       ['--apply', 'Act on what is behind: npm install -g docguard-cli@latest when npm has a newer release, and migrate .docguard.json (default is a report)'],
       ['--schema-only', 'Migrate .docguard.json only: no npm check, no install'],
       ['--check-only', 'Report, and exit 1 when the CLI or the schema is behind (CI)'],
       ['--pr', 'With --apply: open a team-wide PR with the schema migration'],
+      ['--consolidate-state', 'Move legacy root .docguard-* state files into .docguard/ (dry-run without --write)'],
+      ['--write', 'With --consolidate-state: apply the migration into .docguard/'],
     ],
-    examples: ['docguard upgrade', 'docguard upgrade --apply --schema-only', 'docguard upgrade --apply'],
+    examples: ['docguard upgrade', 'docguard upgrade --apply --schema-only', 'docguard upgrade --consolidate-state --write'],
   },
   ci: {
     summary: 'Pipeline gate: guard + score in one command (exit 1 on errors, threshold or --fail-on-warning).',
@@ -723,6 +737,8 @@ async function main() {
       flags.harness = args[++i];
     } else if (args[i] === '--task') {
       flags.task = args[i + 1] && !args[i + 1].startsWith('--') ? args[++i] : '';
+    } else if (args[i] === '--skip-prompts' || args[i] === '--yes' || args[i] === '-y') {
+      flags.skipPrompts = true;
     } else if (args[i] === '--help' || args[i] === '-h') {
       // Capture --help / -h before the positional-argument fallback so `-h`
       // never falls into `flags.args` and executes the subcommand.
@@ -743,10 +759,14 @@ async function main() {
       i++;
     } else if (args[i] === '--tax') {
       flags.tax = true;
+    } else if (args[i] === '--alcoa') {
+      flags.alcoa = true;
+    } else if (args[i] === '--warnings-exit-zero') {
+      flags.warningsExitZero = true;
+    } else if (args[i] === '--consolidate-state') {
+      flags.consolidateState = true;
     } else if (args[i] === '--auto-fix') {
       flags.autoFix = true;
-    } else if (args[i] === '--skip-prompts') {
-      flags.skipPrompts = true;
     } else if (args[i] === '--platform' && args[i + 1]) {
       flags.platform = args[i + 1];
       i++;
@@ -819,7 +839,7 @@ async function main() {
       flags.remove = args[++i];
     } else if (args[i] === '--bulk' && command === 'anchors') {
       flags.bulk = true;
-    } else if (args[i] === '--baseline' && command === 'anchors') {
+    } else if (args[i] === '--baseline' && (command === 'anchors' || command === 'init')) {
       flags.baseline = true;
     } else if (args[i] === '--gitattributes' && command === 'anchors') {
       flags.gitattributes = true;

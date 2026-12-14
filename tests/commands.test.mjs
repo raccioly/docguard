@@ -161,8 +161,8 @@ describe('docguard score', () => {
     assert.match(output, /Badge:.*CDD_Score/);
   });
 
-  it('outputs multi-signal breakdown with --signals and ALCOA+ compliance', () => {
-    const output = run('score --signals');
+  it('outputs multi-signal breakdown with --signals and ALCOA+ compliance under --alcoa', () => {
+    const output = run('score --signals --alcoa');
     assert.match(output, /Multi-Signal Quality Breakdown/);
     assert.match(output, /Composite: Σ\(signal_score × weight\)/);
     assert.match(output, /Quality labels: HIGH/);
@@ -170,10 +170,22 @@ describe('docguard score', () => {
     assert.match(output, /FDA Data Integrity Framework/);
   });
 
-  it('outputs ALCOA+ compliance by default', () => {
-    const output = run('score');
-    assert.match(output, /ALCOA\+ Compliance/);
-    assert.match(output, /FDA Data Integrity Framework/);
+  it('summarizes ALCOA+ by default with --alcoa hint', () => {
+    const dir = makeTempDir('dg-score-alcoa-');
+    mkdirSync(join(dir, 'docs-canonical'), { recursive: true });
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'demo', version: '1.0.0' }));
+    writeFileSync(join(dir, '.docguard.json'), JSON.stringify({ projectName: 'demo', profile: 'standard', version: '0.5' }));
+    writeFileSync(join(dir, 'docs-canonical/ARCHITECTURE.md'), '# Architecture\n\n## System Overview\n\nDemo.\n');
+    writeFileSync(join(dir, 'CHANGELOG.md'), '# Changelog\n\n## [Unreleased]\n');
+
+    const output = run('score', dir);
+    assert.match(output, /ALCOA\+ \d+%/);
+    assert.match(output, /docguard score --alcoa/);
+    assert.doesNotMatch(output, /FDA Data Integrity Framework/);
+
+    // Enterprise repos (like DocGuard itself) continue expanding ALCOA+ on `docguard score`.
+    const entOutput = run('score');
+    assert.match(entOutput, /FDA Data Integrity Framework/);
   });
 
 });

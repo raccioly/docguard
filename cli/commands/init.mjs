@@ -19,7 +19,7 @@ import { createInterface } from 'node:readline';
 import { execSync } from 'node:child_process';
 import { c, PROFILES, CURRENT_SCHEMA_VERSION } from '../shared.mjs';
 import { detectCanonicalLayout, applyDocRoles, mappedDefaultPaths } from '../shared-doc-roles.mjs';
-import { autoDetectProjectType, getProjectTypeDefaults } from '../config.mjs';
+import { autoDetectProjectType, getProjectTypeDefaults, loadConfig } from '../config.mjs';
 import { hasE2ESuite } from '../shared-source.mjs';
 import { detectProjectProfile } from '../scanners/project-type.mjs';
 import { ensureSkills, detectAgentMode } from '../ensure-skills.mjs';
@@ -116,6 +116,34 @@ export function ratchetedWorkflow(template) {
   if (!template.includes(gate)) throw new Error('CI template no longer carries the expected `docguard ci` call; update ratchetedWorkflow.');
   return template.replace(gate, `${gate} --fail-on-warning`)
     .replace('          # Exit 4 (strict enforcement', `          # Warning gate: ${BASELINE_FILE} accepts today's findings, and --fail-on-warning fails a new one.\n          # Accept a finding on purpose with \`docguard guard --update-baseline\` and commit the file.\n          # Exit 4 (strict enforcement`);
+}
+
+function scaffoldTemplateFile(projectDir, templateName, destRel, labels) {
+  const destPath = resolve(projectDir, destRel);
+  const templatePath = resolve(TEMPLATES_DIR, templateName);
+  if (existsSync(destPath)) return 'exists';
+  const destDir = dirname(destPath);
+  if (!existsSync(destDir)) mkdirSync(destDir, { recursive: true });
+  if (!existsSync(templatePath)) return 'missing-template';
+  const content = readFileSync(templatePath, 'utf-8');
+  const today = new Date().toISOString().split('T')[0];
+  let processed = content.replace(/YYYY-MM-DD/g, today);
+  if (destRel.startsWith('docs-canonical/') && !/docguard:last-reviewed/.test(processed)) {
+    processed = stampLastReviewed(processed, today);
+  }
+  writeFileSync(destPath, languageReadyScaffold(destRel, processed, labels), 'utf-8');
+  return 'created';
+}
+
+function captureInitBaseline(projectDir) {
+  try {
+    const freshConfig = loadConfig(projectDir);
+    const data = runGuardInternal(projectDir, freshConfig);
+    const count = saveBaseline(projectDir, data.findings || []);
+    console.log(`  ${c.green}✅${c.reset} Captured baseline: ${count} finding(s) recorded (${c.dim}run \`docguard guard\` cleanly today${c.reset})\n`);
+  } catch (err) {
+    console.log(`  ${c.yellow}⚠${c.reset}  Baseline not written (${err.message}); run \`docguard guard --update-baseline\`\n`);
+  }
 }
 
 function scaffoldCI(projectDir, flags, config = null) {
@@ -340,7 +368,7 @@ const PYTHON_WEB_FRAMEWORKS = new Set(['Django', 'Flask', 'FastAPI', 'Starlette'
 
 function shouldRunGenerate(projectDir, flags) {
   if (flags.skeleton)        return false; // explicit opt-out
-  if (flags.skipPrompts)     return false; // non-interactive (CI) keeps deterministic skeleton path
+  if (flags.skipPrompts && !flags.write) return false; // non-interactive (CI) keeps deterministic skeleton path unless --write requests Smart Mode
   if (flags.wizard)          return false; // wizard has its own scan step
   if (flags.profile)         return false; // explicit profile = user knows what they want
   if (flags.fix)             return false; // --fix = deterministic create-missing-from-templates (headless)
@@ -574,13 +602,21 @@ export async function runInit(projectDir, configArg, flags) {
     console.log(`${c.dim}   canonical docs from your code instead of dumping a blank skeleton.${c.reset}`);
     console.log(`${c.dim}   (Opt out: ${c.cyan}docguard init --skeleton${c.dim} for the blank-template path.)${c.reset}\n`);
     const { runGenerate } = await import('./generate.mjs');
-    const result = await runGenerate(projectDir, config, { ...flags, plan: true });
+    const result = await runGenerate(projectDir, config, { ...flags, plan: true, write: Boolean(flags.write) });
+    if (flags.write) {
+      const labels = labelContext(config);
+      for (const [tmpl, dest] of [['CHANGELOG.md.template', 'CHANGELOG.md'], ['DRIFT-LOG.md.template', 'DRIFT-LOG.md']]) {
+        if (scaffoldTemplateFile(projectDir, tmpl, dest, labels) === 'created') {
+          console.log(`  ${c.green}✅${c.reset} Created: ${c.cyan}${dest}${c.reset}`);
+        }
+      }
+    }
     // docguard.output-ux#FR-007: the plan is a preview, but the project is now
     // adopted. Without a config every later command said "run docguard init"
     // and guard exited 3 for a project that had just run it.
     const smartConfigPath = resolve(projectDir, '.docguard.json');
     if (!existsSync(smartConfigPath)) {
-      const plan = buildMemoryPlan(projectDir, config);
+      const plan = result?.plan || buildMemoryPlan(projectDir, config);
       const canonical = plan.docs.map(d => d.path).filter(p => p.startsWith('docs-canonical/'));
       const detectedType = autoDetectProjectType(projectDir);
       const inferred = buildInitConfig({
@@ -593,6 +629,11 @@ export async function runInit(projectDir, configArg, flags) {
       for (const line of enforcementClosingLines(modeAfterInit(enforcementToWrite({ flagMode })), { written: Boolean(flagMode) })) console.log(`  ${c.dim}${line}${c.reset}`);
     } else {
       console.log(`  ${c.yellow}⏭️${c.reset}  .docguard.json ${c.dim}(already exists)${c.reset}\n`);
+    }
+    if (!flags.write) {
+      console.log(`  ${c.dim}Next: run \`docguard generate --plan --write\` (or \`docguard init --write\`) to write the scanned docs above, then \`docguard guard\`.${c.reset}\n`);
+    } else if (flags.baseline) {
+      captureInitBaseline(projectDir);
     }
     // Smart init still honors explicit workflow/scaffolder requests after the
     // plan, with the same ordering and stop-on-failure semantics as skeletons.
@@ -702,33 +743,11 @@ export async function runInit(projectDir, configArg, flags) {
   const labels = labelContext(config);
 
   for (const mapping of fileMappings) {
-    const destPath = resolve(projectDir, mapping.dest);
-    const templatePath = resolve(TEMPLATES_DIR, mapping.template);
-
-    if (existsSync(destPath)) {
+    const outcome = scaffoldTemplateFile(projectDir, mapping.template, mapping.dest, labels);
+    if (outcome === 'exists') {
       skipped.push(mapping.dest);
       console.log(`  ${c.yellow}⏭️${c.reset}  ${mapping.dest} ${c.dim}(already exists)${c.reset}`);
-      continue;
-    }
-
-    const destDir = dirname(destPath);
-    if (!existsSync(destDir)) {
-      mkdirSync(destDir, { recursive: true });
-    }
-
-    if (existsSync(templatePath)) {
-      const content = readFileSync(templatePath, 'utf-8');
-      const today = new Date().toISOString().split('T')[0];
-      let processed = content.replace(/YYYY-MM-DD/g, today);
-      // v0.28 (field report #11): every canonical doc must ship with a freshness
-      // marker so the Freshness validator is marker-based (consistent across docs,
-      // and satisfiable in a pre-commit review loop) rather than silently falling
-      // back to git mtime. Templates now all carry one; this is the belt-and-
-      // suspenders guarantee for any future template that forgets.
-      if (mapping.dest.startsWith('docs-canonical/') && !/docguard:last-reviewed/.test(processed)) {
-        processed = stampLastReviewed(processed, today);
-      }
-      writeFileSync(destPath, languageReadyScaffold(mapping.dest, processed, labels), 'utf-8');
+    } else if (outcome === 'created') {
       created.push(mapping.dest);
       console.log(`  ${c.green}✅${c.reset} Created: ${c.cyan}${mapping.dest}${c.reset}`);
     } else {
@@ -940,6 +959,7 @@ poetry.lock
     scaffoldGlossary(projectDir, config);
     console.log('');
   }
+  if (flags.baseline) captureInitBaseline(projectDir);
   if (Array.isArray(flags.with) && flags.with.length > 0) {
     await runScaffolders(projectDir, config, flags, flags.with);
   }

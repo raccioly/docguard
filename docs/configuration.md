@@ -100,7 +100,10 @@ One exception: a possible secret in product code (SEC001 to SEC006) fails under 
 
 ```json
 { "enforcement": { "mode": "strict", "productSecrets": "warn" } }
+{ "enforcement": { "mode": "strict", "warningsExitZero": true } }
 ```
+
+Setting `warningsExitZero: true` (or passing `--warnings-exit-zero` on `docguard guard`) makes advisory warnings exit `0` instead of `2` while keeping `outcome: "warnings"`. Conversely, passing `--fail-on-warning` on `docguard guard` makes any warning fail with exit `1`.
 
 Then every run says how many there are and how to make them fail again. `"findingSeverity"` for one SEC code still sets that code's level exactly.
 

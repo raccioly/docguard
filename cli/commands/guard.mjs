@@ -1184,11 +1184,13 @@ export function runGuard(projectDir, config, flags) {
   // docguard.enforcement-ladder#FR-001: a required check that did not decide also exits 4.
   const requiredUndecided = d => d.requiredChecks?.undecided || [];
   // docguard.field-report-fixes#FR-011: one function decides, and the JSON carries what it decided.
-  const decision = guardExitDecision(data, { uninitialised, failOnInconclusive: Boolean(flags.failOnInconclusive) });
+  const failOnWarning = Boolean(flags.failOnWarning);
+  const warningsExitZero = Boolean(flags.warningsExitZero || data.enforcement?.warningsExitZero);
+  const decision = guardExitDecision(data, { uninitialised, failOnInconclusive: Boolean(flags.failOnInconclusive), failOnWarning, warningsExitZero });
   data.exitCode = decision.exitCode;
   data.outcome = decision.outcome;
   // docguard.lifecycle-visibility#FR-006: `outcome` keeps its values; this says every cause that blocks.
-  data.blockedBy = guardBlockedBy(data, { failOnInconclusive: Boolean(flags.failOnInconclusive) });
+  data.blockedBy = guardBlockedBy(data, { failOnInconclusive: Boolean(flags.failOnInconclusive), failOnWarning });
   const exitFor = () => decision.exitCode;
 
   // ── SARIF output (2.1.0) ──
@@ -1459,6 +1461,9 @@ export function runGuard(projectDir, config, flags) {
     if (act > 0) parts.push(`${c.cyan}${act} to fix${c.reset}${c.dim}`);
     if (escalate > 0) parts.push(`${c.yellow}${escalate} to review${c.reset}${c.dim}`);
     console.log(`  ${c.dim}${parts.join(' · ')} ${c.reset}${c.dim}(fix = DocGuard names the correction; review = the judgement is yours)${c.reset}`);
+  }
+  if (decision.exitCode === 2) {
+    console.log(`  ${c.dim}Exit 2 = advisory warnings only (use --warnings-exit-zero for exit 0, or --fail-on-warning to fail with exit 1).${c.reset}`);
   }
 
   // ── Next steps — every run ends with a suggested action (v0.27) ──

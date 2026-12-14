@@ -5,11 +5,12 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 
 const MANIFEST_PATH = '.docguard-archive.json';
 
 export function readRetirementManifest(projectDir) {
-  const path = resolve(projectDir, MANIFEST_PATH);
+  const { abs: path, rel } = resolveStatePath(projectDir, 'archive');
   if (!existsSync(path)) return { ok: true, paths: new Set(), entries: [], retention: null, error: null };
   try {
     const parsed = JSON.parse(readFileSync(path, 'utf8'));
@@ -47,6 +48,6 @@ export function readRetirementManifest(projectDir) {
       error: null,
     };
   } catch (error) {
-    return { ok: false, paths: new Set(), entries: [], retention: null, error: `${MANIFEST_PATH}: ${error.message}` };
+    return { ok: false, paths: new Set(), entries: [], retention: null, error: `${rel}: ${error.message}` };
   }
 }

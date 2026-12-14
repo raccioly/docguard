@@ -14,6 +14,7 @@
  */
 
 import { cachedInRun } from '../run-context.mjs';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 import { contentMatchesEntry, parseSpecId, resolveSpecId } from './spec-ids.mjs';
 export { parseSpecId };
 import { runGit } from '../shared-git.mjs';
@@ -463,16 +464,17 @@ function validatedControl(entry, issues) {
 }
 
 export function readSpecRegistry(projectDir) {
-  const loaded = readJson(resolve(projectDir, SPEC_REGISTRY_PATH), SPEC_REGISTRY_PATH);
+  const state = resolveStatePath(projectDir, 'specs');
+  const loaded = readJson(state.abs, state.rel);
   if (!loaded.exists || loaded.error) return loaded;
   const value = loaded.value;
   if (value?.$schema !== SPEC_REGISTRY_SCHEMA_URL || !ACCEPTED_SCHEMA_VERSIONS.includes(value?.schemaVersion)
     || !Array.isArray(value?.specs) || !Array.isArray(value?.tombstones)) {
-    return { exists: true, value: null, error: `${SPEC_REGISTRY_PATH} does not use a supported schema version.` };
+    return { exists: true, value: null, error: `${state.rel} does not use a supported schema version.` };
   }
   const topKeys = new Set(['$schema', 'schemaVersion', 'specs', 'tombstones']);
   const unknownTop = Object.keys(value).filter(key => !topKeys.has(key));
-  if (unknownTop.length) return { exists: true, value: null, error: `${SPEC_REGISTRY_PATH} has unknown field(s): ${unknownTop.join(', ')}.` };
+  if (unknownTop.length) return { exists: true, value: null, error: `${state.rel} has unknown field(s): ${unknownTop.join(', ')}.` };
   const shapeIssues = registryShapeIssues(value);
   if (shapeIssues.length > 0) {
     return { exists: true, value: null, error: shapeIssues.map(issue => issue.message).join(' ') };
@@ -528,10 +530,11 @@ export function trackedAndCleanChecker(projectDir, paths = null) {
 /** Reviewed lifecycle that may defer implementation-time traceability. */
 export function trustedSpecLifecycleIndex(projectDir) {
   const trusted = new Map();
+  const state = resolveStatePath(projectDir, 'specs');
   const loaded = readSpecRegistry(projectDir);
-  const trackedAndClean = trackedAndCleanChecker(projectDir, [SPEC_REGISTRY_PATH, ...(Array.isArray(loaded.value?.specs) ? loaded.value.specs : []).map(entry => entry?.path)]);
+  const trackedAndClean = trackedAndCleanChecker(projectDir, [state.rel, ...(Array.isArray(loaded.value?.specs) ? loaded.value.specs : []).map(entry => entry?.path)]);
   if (loaded.error || loaded.value?.schemaVersion !== SPEC_REGISTRY_SCHEMA_VERSION) return trusted;
-  if (!trackedAndClean(SPEC_REGISTRY_PATH)) return trusted;
+  if (!trackedAndClean(state.rel)) return trusted;
   for (const entry of loaded.value.specs) {
     if (!entry?.specId || !entry?.path || !trackedAndClean(entry.path)) continue;
     let content;
@@ -554,10 +557,11 @@ export function trustedSpecLifecycleIndex(projectDir) {
  */
 export function uncommittedPlannedSpecLifecycleIndex(projectDir) {
   const candidates = new Map();
+  const state = resolveStatePath(projectDir, 'specs');
   const loaded = readSpecRegistry(projectDir);
-  const trackedAndClean = trackedAndCleanChecker(projectDir, [SPEC_REGISTRY_PATH, ...(Array.isArray(loaded.value?.specs) ? loaded.value.specs : []).map(entry => entry?.path)]);
+  const trackedAndClean = trackedAndCleanChecker(projectDir, [state.rel, ...(Array.isArray(loaded.value?.specs) ? loaded.value.specs : []).map(entry => entry?.path)]);
   if (loaded.error || loaded.value?.schemaVersion !== SPEC_REGISTRY_SCHEMA_VERSION) return candidates;
-  if (trackedAndClean(SPEC_REGISTRY_PATH)) return candidates;
+  if (trackedAndClean(state.rel)) return candidates;
   for (const entry of loaded.value.specs) {
     if (entry?.reviewed?.lifecycle?.delivery !== 'planned' || !entry.specId || !entry.path) continue;
     if (!trackedAndClean(entry.path)) continue;

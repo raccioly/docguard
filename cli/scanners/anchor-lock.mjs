@@ -30,6 +30,7 @@
 
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 
 export const ANCHOR_LOCK_PATH = '.docguard-anchor-lock.jsonl';
 export const ANCHOR_LOCK_SCHEMA_VERSION = 1;
@@ -166,17 +167,17 @@ export function newestEntry(entries) {
  * @returns {{ exists: boolean, error: string|null, links: Map<string, object>, dispositions: Map<string, object>, variants: Map<string, object[]>, collapsed: number, conflicts: [] }}
  */
 export function readAnchorLock(projectDir) {
-  const path = resolve(projectDir, ANCHOR_LOCK_PATH);
+  const { abs: path, rel, exists } = resolveStatePath(projectDir, 'anchorLock');
   const empty = { exists: false, error: null, links: new Map(), dispositions: new Map(), variants: new Map(), collapsed: 0, conflicts: [] };
-  if (!existsSync(path)) return empty;
+  if (!exists) return empty;
   let raw;
   try {
     const stat = lstatSync(path);
-    if (!stat.isFile()) return { ...empty, exists: true, error: `${ANCHOR_LOCK_PATH} is not a regular file` };
-    if (stat.size > MAX_LOCK_BYTES) return { ...empty, exists: true, error: `${ANCHOR_LOCK_PATH} is larger than ${MAX_LOCK_BYTES} bytes` };
+    if (!stat.isFile()) return { ...empty, exists: true, error: `${rel} is not a regular file` };
+    if (stat.size > MAX_LOCK_BYTES) return { ...empty, exists: true, error: `${rel} is larger than ${MAX_LOCK_BYTES} bytes` };
     raw = readFileSync(path, 'utf8');
   } catch (e) {
-    return { ...empty, exists: true, error: `${ANCHOR_LOCK_PATH} cannot be read: ${e.message}` };
+    return { ...empty, exists: true, error: `${rel} cannot be read: ${e.message}` };
   }
   return lockFromText(raw, empty);
 }
