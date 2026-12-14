@@ -78,6 +78,22 @@ function _stableConfig(value) {
   throw new Error('Non-JSON scanner configuration');
 }
 
+export function scannerIdentityFiles(cliDir = fileURLToPath(new URL('../', import.meta.url))) {
+  const out = [];
+  for (const name of readdirSync(cliDir).sort()) {
+    if (name.endsWith('.mjs')) out.push(name);
+  }
+  const walkScanners = (dir, prefix) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const rel = `${prefix}/${entry.name}`;
+      if (entry.isDirectory()) walkScanners(joinPath(dir, entry.name), rel);
+      else if (entry.isFile() && entry.name.endsWith('.mjs')) out.push(rel);
+    }
+  };
+  walkScanners(joinPath(cliDir, 'scanners'), 'scanners');
+  return out;
+}
+
 function _cacheKey(projectDir, config) {
   try {
     if (_scannerIdentity === undefined) {
@@ -86,10 +102,8 @@ function _cacheKey(projectDir, config) {
       const cli = fileURLToPath(new URL('../', import.meta.url));
       const hash = createHash('sha256');
       hash.update(readFileSync(new URL('../../package.json', import.meta.url)));
-      for (const dir of [cli, joinPath(cli, 'scanners')]) {
-        for (const name of readdirSync(dir).sort()) {
-          if (name.endsWith('.mjs')) hash.update(name).update(readFileSync(joinPath(dir, name)));
-        }
+      for (const rel of scannerIdentityFiles(cli)) {
+        hash.update(rel).update(readFileSync(joinPath(cli, rel)));
       }
       hash.update(JSON.stringify([process.version, astTierAvailable(), pyAstAvailable()]));
       _scannerIdentity = hash.digest('hex');

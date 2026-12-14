@@ -202,6 +202,36 @@ describe('FR-006: Modular pattern-lexer barrel parity', () => {
     assert.deepEqual(barrel.floorTokens(lx, 0, goSample.length), floor.floorTokens(lx, 0, goSample.length));
     assert.equal(barrel.volatileOnly(lx, 0, goSample.length), floor.volatileOnly(lx, 0, goSample.length));
   });
+
+  it('covers every transitive module of pattern-lexer.mjs in EXTRACTOR_MODULES and memory-plan identity', async () => {
+    const { EXTRACTOR_MODULES } = await import('../cli/scanners/anchors.mjs');
+    const { scannerIdentityFiles } = await import('../cli/scanners/memory-plan.mjs');
+
+    assert.ok(Array.isArray(EXTRACTOR_MODULES), 'EXTRACTOR_MODULES must be exported');
+    const seen = new Set();
+    const queue = [join(ROOT, 'cli/scanners/pattern-lexer.mjs')];
+    const importRe = /(?:import|export)\s+(?:[^'"`]*?\s+from\s+)?['"](\.[^'"]+)['"]/g;
+    while (queue.length > 0) {
+      const abs = queue.shift();
+      if (seen.has(abs)) continue;
+      seen.add(abs);
+      const src = readFileSync(abs, 'utf8');
+      for (const m of src.matchAll(importRe)) {
+        const target = resolve(dirname(abs), m[1]);
+        if (!seen.has(target)) queue.push(target);
+      }
+    }
+    const baseDir = join(ROOT, 'cli/scanners');
+    const resolvedSet = new Set(EXTRACTOR_MODULES.map(m => resolve(baseDir, m)));
+    for (const modAbs of seen) {
+      assert.ok(resolvedSet.has(modAbs), `EXTRACTOR_MODULES missing transitive dependency: ${modAbs}`);
+    }
+
+    const memFiles = new Set(scannerIdentityFiles());
+    for (const sub of ['scanners/lexer/core.mjs', 'scanners/lexer/floor.mjs', 'scanners/lexer/literals.mjs', 'scanners/lexer/outline.mjs']) {
+      assert.ok(memFiles.has(sub), `memory-plan identity hash must include ${sub}`);
+    }
+  });
 });
 
 describe('FR-007: Slim npm tarball & package.json releaseDate fallback', () => {

@@ -129,8 +129,23 @@ function withVolatile(source, request) {
   return volatile.size ? { ...request, volatile: [...volatile].sort((a, b) => a - b) } : request;
 }
 
-const EXTRACTOR_MODULES = ['./anchor-tags.mjs', './anchors.mjs', './pattern-lexer.mjs', './py-anchors.mjs', './fingerprint.mjs',
-  './ts-decls.mjs', './ts-anchors.mjs', './ts-anchors-child.mjs', './js-ast.mjs', '../shared-requirements.mjs'];
+export const EXTRACTOR_MODULES = Object.freeze([
+  './anchor-tags.mjs',
+  './anchors.mjs',
+  './pattern-lexer.mjs',
+  './lexer/core.mjs',
+  './lexer/floor.mjs',
+  './lexer/literals.mjs',
+  './lexer/outline.mjs',
+  '../shared-languages.mjs',
+  './py-anchors.mjs',
+  './fingerprint.mjs',
+  './ts-decls.mjs',
+  './ts-anchors.mjs',
+  './ts-anchors-child.mjs',
+  './js-ast.mjs',
+  '../shared-requirements.mjs',
+]);
 let extractorHash = null;
 function extractorIdentity() {
   if (!extractorHash) {
