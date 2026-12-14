@@ -2854,12 +2854,12 @@
           {
             "requirementId": "FR-020",
             "file": "cli/commands/guard.mjs",
-            "line": 1003
+            "line": 1004
           },
           {
             "requirementId": "FR-020",
             "file": "cli/commands/guard.mjs",
-            "line": 1030
+            "line": 1031
           },
           {
             "requirementId": "FR-021",

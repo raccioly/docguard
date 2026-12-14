@@ -224,10 +224,10 @@ describe('FR-003: .docguard/ state path resolution & consolidation', () => {
     const cons = cli(dir, ['upgrade', '--consolidate-state', '--write']);
     assert.equal(cons.status, 0, cons.stderr);
     assert.ok(existsSync(join(dir, '.docguard/.gitignore')));
-    const chkGitignore = spawnSync('git', ['check-ignore', '.docguard/.gitignore', '.docguard/specs.json', '.docguard/sensor-cache.json'], { cwd: dir, encoding: 'utf8' });
-    assert.doesNotMatch(chkGitignore.stdout, /\.docguard\/\.gitignore/);
-    assert.doesNotMatch(chkGitignore.stdout, /\.docguard\/specs\.json/);
-    assert.match(chkGitignore.stdout, /\.docguard\/sensor-cache\.json/);
+    const chkGitignore = fixtureGit(dir, ['check-ignore', '.docguard/.gitignore', '.docguard/specs.json', '.docguard/sensor-cache.json']);
+    assert.doesNotMatch(chkGitignore, /\.docguard\/\.gitignore/);
+    assert.doesNotMatch(chkGitignore, /\.docguard\/specs\.json/);
+    assert.match(chkGitignore, /\.docguard\/sensor-cache\.json/);
     assert.match(readFileSync(join(dir, '.gitattributes'), 'utf8'), /\.docguard\/anchor-lock\.jsonl merge=union/);
 
     fixtureGit(dir, ['add', '-A']);

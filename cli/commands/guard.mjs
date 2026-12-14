@@ -937,6 +937,7 @@ export function runGuardInternal(projectDir, config) {
     }
     catch { semanticClaims = null; }
   }
+  const duplicateStateFiles = findDuplicateStateFiles(projectDir);
 
   return {
     project: config.projectName,
@@ -986,7 +987,7 @@ export function runGuardInternal(projectDir, config) {
     validatorMarkerWarnings: unknownMarkers.map(
       u => `Unknown validator key "${u.raw}" in a docguard:validator marker — ignored. Valid keys: ${allValidatorKeys.join(', ')}`
     ),
-    duplicateStateFiles: findDuplicateStateFiles(projectDir),
+    ...(duplicateStateFiles.length ? { duplicateStateFiles } : {}),
     timestamp: new Date().toISOString(),
   };
   } finally {

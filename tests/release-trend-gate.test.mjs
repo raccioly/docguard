@@ -28,6 +28,8 @@ function cliTree(root, name, { version, findings, exit = 0, changelog = null }) 
   mkdirSync(join(dir, 'fixtures/app'), { recursive: true });
   writeFileSync(join(dir, 'fixtures/app/README.md'), '# App\n');
   copyFileSync(resolve('cli/writers/baseline.mjs'), join(dir, 'cli/writers/baseline.mjs'));
+  copyFileSync(resolve('cli/writers/state-dir.mjs'), join(dir, 'cli/writers/state-dir.mjs'));
+  copyFileSync(resolve('cli/shared-state-paths.mjs'), join(dir, 'cli/shared-state-paths.mjs'));
   writeFileSync(join(dir, 'cli/docguard.mjs'), STUB);
   writeFileSync(join(dir, 'cli/out.json'), JSON.stringify({ exit, json: { findings, validators: [{ key: 'drift', status: findings.length ? 'warn' : 'pass', verdict: findings.length ? 'fail' : 'pass' }] } }));
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ version }));

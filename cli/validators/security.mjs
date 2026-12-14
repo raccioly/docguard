@@ -882,10 +882,6 @@ export function validateSecurity(projectDir, config) {
   return { ...resultFromFindings(findings, { passed, total }), ...contract };
 }
 
-function isExampleEnvRule(norm) {
-  return /\.env\.(?:example|sample|template)(?:$|\/)/i.test(norm);
-}
-
 function gitignoreCoversEnv(projectDir, gitignore) {
   const candidates = ['.env'];
   let rootIgnored = false;
@@ -896,7 +892,7 @@ function gitignoreCoversEnv(projectDir, gitignore) {
     if (!trimmed || trimmed.startsWith('#')) continue;
     const negated = trimmed.startsWith('!');
     const pattern = (negated ? trimmed.slice(1) : trimmed).trim().replace(/^\/+/, '');
-    if (!pattern || isExampleEnvRule(pattern)) continue;
+    if (!pattern) continue;
 
     if (/^(?:\*\*\/|\*\/)?(?:\*?\.env(?:\.local|\*|\.\*)?)$/.test(pattern)) {
       rootIgnored = !negated;

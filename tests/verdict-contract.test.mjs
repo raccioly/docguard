@@ -417,6 +417,7 @@ const GIT_CALL_SITES = {
   'cli/scanners/doc-deps.mjs': { listTrackedFiles: 'fallback', fileContentAtRev: 'silent: a dependency added after the revision has no prior text' },
   'cli/scanners/doc-ownership.mjs': { listTrackedFiles: 'fallback' },
   'cli/scanners/doc-references.mjs': { listTrackedFiles: 'fallback' },
+  'cli/scanners/mcp-retrieval.mjs': { gitIgnoredPaths: 'silent: without git or outside a repo, gitignored-file filtering treats no additional paths as gitignored' },
   'cli/scanners/reconciliation.mjs': { getHeadInfo: 'silent: reconciliation reports a missing HEAD as its own blocker', getDiffSnapshot: 'silent: the snapshot carries status error and the reconciliation reports it (spec 028)' },
   'cli/scanners/spec-approvers.mjs': { listTrackedFiles: 'silent: no finding; an index git cannot read leaves --evidence unconfirmed, so SPC009 blocks the command (spec 111)' },
   'cli/scanners/spec-first.mjs': { getDiffSnapshot: 'silent: the snapshot carries status error and spec-first reports it' },
@@ -450,6 +451,7 @@ const PRIVATE_GIT_CALLS = {
   'cli/validators/aidlc.mjs': { runGit: 'gap' },
   'cli/validators/changelog.mjs': { diff: 'silent: no staged list means no staged-change reminder, never a finding' },
   'cli/validators/freshness.mjs': { log: 'silent: freshness signals are escalations; an unknown count raises none', diff: 'silent: freshness signals are escalations; an unknown staged list raises none', 'rev-list': 'silent: freshness signals are escalations; an unknown count raises none' },
+  'cli/validators/security.mjs': { 'check-ignore': 'silent: falls back to pattern matching over .gitignore when git is unavailable or not a repository' },
 };
 const PRIVATE_GIT_RE = /(?:spawnSync|execFileSync|execSync)\(\s*'git',\s*(?:\[\s*'([a-z-]+)'|(args))|\brunGit\(/g;
 
