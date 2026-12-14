@@ -376,7 +376,7 @@
           {
             "requirementId": "FR-006",
             "file": "cli/validators/traceability.mjs",
-            "line": 22
+            "line": 23
           },
           {
             "requirementId": "FR-007",
@@ -1758,12 +1758,12 @@
           {
             "requirementId": "FR-002",
             "file": "cli/scanners/anchors.mjs",
-            "line": 463
+            "line": 482
           },
           {
             "requirementId": "FR-002",
             "file": "cli/scanners/anchors.mjs",
-            "line": 470
+            "line": 489
           },
           {
             "requirementId": "FR-003",
@@ -1773,12 +1773,12 @@
           {
             "requirementId": "FR-003",
             "file": "cli/scanners/anchors.mjs",
-            "line": 497
+            "line": 516
           },
           {
             "requirementId": "FR-003",
             "file": "cli/scanners/anchors.mjs",
-            "line": 501
+            "line": 520
           },
           {
             "requirementId": "FR-004",
@@ -2568,22 +2568,22 @@
           {
             "requirementId": "FR-001",
             "file": "tests/benchmarks-and-mcp-retrieval.test.mjs",
-            "line": 48
+            "line": 50
           },
           {
             "requirementId": "FR-002",
             "file": "tests/benchmarks-and-mcp-retrieval.test.mjs",
-            "line": 72
+            "line": 74
           },
           {
             "requirementId": "FR-003",
             "file": "tests/benchmarks-and-mcp-retrieval.test.mjs",
-            "line": 175
+            "line": 196
           },
           {
             "requirementId": "SC-002",
             "file": "tests/benchmarks-and-mcp-retrieval.test.mjs",
-            "line": 73
+            "line": 75
           }
         ]
       }
@@ -8661,17 +8661,17 @@
           {
             "requirementId": "FR-004",
             "file": "tests/dx-onboarding-and-ux.test.mjs",
-            "line": 282
+            "line": 290
           },
           {
             "requirementId": "FR-005",
             "file": "tests/dx-onboarding-and-ux.test.mjs",
-            "line": 324
+            "line": 332
           },
           {
             "requirementId": "FR-006",
             "file": "tests/dx-onboarding-and-ux.test.mjs",
-            "line": 325
+            "line": 333
           },
           {
             "requirementId": "SC-001",
@@ -8800,7 +8800,7 @@
           {
             "requirementId": "FR-005",
             "file": "cli/commands/ci.mjs",
-            "line": 33
+            "line": 31
           },
           {
             "requirementId": "FR-006",
@@ -9883,7 +9883,7 @@
           {
             "requirementId": "FR-007",
             "file": "tests/fast-core-and-architecture.test.mjs",
-            "line": 275
+            "line": 287
           },
           {
             "requirementId": "SC-002",
@@ -9990,7 +9990,7 @@
           {
             "requirementId": "FR-007",
             "file": "cli/scanners/anchors.mjs",
-            "line": 181
+            "line": 200
           },
           {
             "requirementId": "FR-008",
@@ -11345,7 +11345,7 @@
           {
             "requirementId": "FR-004",
             "file": "cli/validators/traceability.mjs",
-            "line": 542
+            "line": 543
           },
           {
             "requirementId": "FR-005",
@@ -11380,7 +11380,7 @@
           {
             "requirementId": "FR-009",
             "file": "cli/writers/generate-io.mjs",
-            "line": 139
+            "line": 213
           },
           {
             "requirementId": "FR-010",
@@ -15099,22 +15099,22 @@
           {
             "requirementId": "FR-002",
             "file": "cli/commands/specs.mjs",
-            "line": 932
+            "line": 933
           },
           {
             "requirementId": "FR-002",
             "file": "cli/commands/specs.mjs",
-            "line": 934
+            "line": 935
           },
           {
             "requirementId": "FR-003",
             "file": "cli/commands/specs.mjs",
-            "line": 958
+            "line": 959
           },
           {
             "requirementId": "FR-004",
             "file": "cli/commands/specs.mjs",
-            "line": 989
+            "line": 990
           },
           {
             "requirementId": "FR-006",
@@ -18202,47 +18202,47 @@
           {
             "requirementId": "FR-002",
             "file": "cli/commands/ratchet.mjs",
-            "line": 201
+            "line": 178
           },
           {
             "requirementId": "FR-003",
             "file": "cli/commands/ratchet.mjs",
-            "line": 202
+            "line": 179
           },
           {
             "requirementId": "FR-004",
             "file": "cli/commands/ratchet.mjs",
-            "line": 133
+            "line": 110
           },
           {
             "requirementId": "FR-005",
             "file": "cli/commands/ratchet.mjs",
-            "line": 203
+            "line": 180
           },
           {
             "requirementId": "FR-006",
             "file": "cli/commands/ratchet.mjs",
-            "line": 177
+            "line": 154
           },
           {
             "requirementId": "FR-007",
             "file": "cli/commands/ratchet.mjs",
-            "line": 204
+            "line": 181
           },
           {
             "requirementId": "FR-008",
             "file": "cli/commands/ratchet.mjs",
-            "line": 286
+            "line": 263
           },
           {
             "requirementId": "FR-009",
             "file": "cli/commands/ratchet.mjs",
-            "line": 79
+            "line": 69
           },
           {
             "requirementId": "FR-010",
             "file": "cli/commands/ci.mjs",
-            "line": 45
+            "line": 43
           }
         ],
         "testEvidence": [
@@ -20631,7 +20631,7 @@
           {
             "requirementId": "FR-032",
             "file": "cli/scanners/anchors.mjs",
-            "line": 653
+            "line": 672
           },
           {
             "requirementId": "FR-033",
@@ -20651,7 +20651,7 @@
           {
             "requirementId": "FR-034",
             "file": "cli/scanners/anchors.mjs",
-            "line": 734
+            "line": 753
           },
           {
             "requirementId": "FR-035",
@@ -20661,7 +20661,7 @@
           {
             "requirementId": "FR-036",
             "file": "cli/scanners/anchors.mjs",
-            "line": 801
+            "line": 820
           },
           {
             "requirementId": "FR-037",
@@ -20671,7 +20671,7 @@
           {
             "requirementId": "FR-037",
             "file": "cli/scanners/anchors.mjs",
-            "line": 832
+            "line": 851
           },
           {
             "requirementId": "FR-037",
@@ -20711,7 +20711,7 @@
           {
             "requirementId": "FR-044",
             "file": "cli/scanners/anchors.mjs",
-            "line": 162
+            "line": 181
           },
           {
             "requirementId": "FR-045",
@@ -22685,7 +22685,7 @@
           {
             "requirementId": "FR-006",
             "file": "cli/validators/traceability.mjs",
-            "line": 136
+            "line": 137
           },
           {
             "requirementId": "FR-007",
@@ -24369,7 +24369,7 @@
         "artifacts": [
           {
             "path": "specs/119-trust-and-safety-fixes/spec.md",
-            "digest": "sha256:75d2db4231c5a0177b8bb546031b27f79139edbb127f126ef0549046af285a30"
+            "digest": "sha256:c0d8361b5b4917c21c2995f6baeb71df45ef5c0a9f41c496dd0fea6193fa8c4c"
           },
           {
             "path": "specs/119-trust-and-safety-fixes/plan.md",
@@ -24420,52 +24420,52 @@
           {
             "requirementId": "FR-003",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 145
+            "line": 187
           },
           {
             "requirementId": "FR-004",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 146
+            "line": 188
           },
           {
             "requirementId": "FR-005",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 170
+            "line": 212
           },
           {
             "requirementId": "FR-006",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 188
+            "line": 230
           },
           {
             "requirementId": "FR-007",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 236
+            "line": 303
           },
           {
             "requirementId": "FR-008",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 273
+            "line": 372
           },
           {
             "requirementId": "FR-009",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 336
+            "line": 435
           },
           {
             "requirementId": "FR-010",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 361
+            "line": 460
           },
           {
             "requirementId": "FR-011",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 394
+            "line": 493
           },
           {
             "requirementId": "FR-012",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 420
+            "line": 519
           }
         ]
       }
