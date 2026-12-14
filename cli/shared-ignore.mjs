@@ -1,3 +1,4 @@
+import { cachedInRun, currentRunContext } from './run-context.mjs';
 import { isExpired, isOwner, parseWaiverDate, splitWaiverMetadata } from './waiver-metadata.mjs';
 import { resolveDocRole } from './shared-doc-roles.mjs';
 import { compileGlob, DETECTION_KEEPS, fileKind, isPackageSegment, mayHoldOwnFiles, NON_PRODUCT_DIRS } from './shared-file-kind.mjs';
@@ -276,13 +277,16 @@ export function parseDocguardIgnore(raw, { today = utcToday() } = {}) {
  * unreadable — never throws.
  */
 export function loadDocguardIgnoreEntries(projectDir, opts = {}) {
-  const p = resolvePath(projectDir, '.docguardignore');
-  if (!existsSync(p)) return [];
-  try {
-    return parseDocguardIgnore(readFileSync(p, 'utf-8'), opts);
-  } catch {
-    return [];
-  }
+  const key = `${resolvePath(projectDir)}\0${JSON.stringify(opts || {})}`;
+  return cachedInRun('ignore', key, () => {
+    const p = resolvePath(projectDir, '.docguardignore');
+    if (!existsSync(p)) return [];
+    try {
+      return parseDocguardIgnore(readFileSync(p, 'utf-8'), opts);
+    } catch {
+      return [];
+    }
+  }, projectDir);
 }
 
 /**
@@ -575,8 +579,20 @@ function matchTokensFrom(tokens, str, startPos, mustEndOrSlash) {
   return false;
 }
 
-function matchGlobLinear(pattern, anchored, relPath) {
-  const tokens = tokenizeGlob(pattern);
+const _globRegexCache = new Map();
+const MAX_GLOB_REGEX_CACHE = 2048;
+const _ignoreFilterCache = new Map();
+const MAX_IGNORE_FILTER_CACHE = 512;
+const _globMatchRegexListCache = new Map();
+const MAX_GLOB_MATCH_CACHE = 512;
+
+function cacheSetBounded(map, limit, key, value) {
+  if (map.size >= limit) map.delete(map.keys().next().value);
+  map.set(key, value);
+  return value;
+}
+
+function matchGlobLinear(pattern, anchored, relPath, tokens = tokenizeGlob(pattern)) {
   if (anchored) return matchTokensFrom(tokens, relPath, 0, true);
   if (matchTokensFrom(tokens, relPath, 0, true)) return true;
   for (let i = 0; i < relPath.length; i++) {
@@ -603,6 +619,8 @@ function matchGlobLinear(pattern, anchored, relPath) {
  * @implements docguard.ignore-reasons#FR-010
  */
 function globToRegex(pattern) {
+  const cached = _globRegexCache.get(pattern);
+  if (cached) return cached;
   // gitignore-style trailing slash ("dir/") means "this directory and everything
   // under it". Strip it so "dir/" matches identically to "dir".
   // `|| pattern` guards the degenerate all-slashes case (e.g. "/") from emptying.
@@ -611,16 +629,22 @@ function globToRegex(pattern) {
   if (anchored) normalized = normalized.replace(/^\/+/, '');
   const starRuns = (normalized.match(/\*+/g) || []).length;
   if (starRuns >= 3) {
-    return { test: (relPath) => matchGlobLinear(normalized, anchored, relPath) };
+    const tokens = tokenizeGlob(normalized);
+    return cacheSetBounded(_globRegexCache, MAX_GLOB_REGEX_CACHE, pattern, {
+      test: (relPath) => matchGlobLinear(normalized, anchored, relPath, tokens),
+    });
   }
   const body = globBody(normalized);
+  let compiled;
   try {
-    return anchored
+    compiled = anchored
       ? new RegExp(`^${body}(?:$|/)`)
       : new RegExp(`(?:^|/)${body}(?:$|/)`);
   } catch {
-    return { test: (relPath) => matchGlobLinear(normalized, anchored, relPath) };
+    const tokens = tokenizeGlob(normalized);
+    compiled = { test: (relPath) => matchGlobLinear(normalized, anchored, relPath, tokens) };
   }
+  return cacheSetBounded(_globRegexCache, MAX_GLOB_REGEX_CACHE, pattern, compiled);
 }
 
 /**
@@ -633,8 +657,13 @@ function globToRegex(pattern) {
 export function buildIgnoreFilter(patterns = []) {
   if (!patterns || patterns.length === 0) return () => false;
 
+  const cacheKey = JSON.stringify(patterns);
+  const cached = _ignoreFilterCache.get(cacheKey);
+  if (cached) return cached;
+
   const regexes = patterns.map(p => globToRegex(p));
-  return (relPath) => regexes.some(regex => regex.test(relPath));
+  const fn = (relPath) => regexes.some(regex => regex.test(relPath));
+  return cacheSetBounded(_ignoreFilterCache, MAX_IGNORE_FILTER_CACHE, cacheKey, fn);
 }
 
 /**
@@ -686,7 +715,12 @@ export function globMatch(relPath, patterns) {
   // duplicate trees under .claude/worktrees and inflate test counts.
   if (ALWAYS_REJECT_PATH_RE.test(relPath)) return false;
 
-  const regexes = patterns.map(p => globToMatchRegex(p));
+  const cacheKey = JSON.stringify(patterns);
+  let regexes = _globMatchRegexListCache.get(cacheKey);
+  if (!regexes) {
+    regexes = patterns.map(p => globToMatchRegex(p));
+    cacheSetBounded(_globMatchRegexListCache, MAX_GLOB_MATCH_CACHE, cacheKey, regexes);
+  }
   return regexes.some(r => r.test(relPath));
 }
 
@@ -737,8 +771,13 @@ export function walkFiles(dir, callback, opts = {}) {
     config = {},
   } = opts;
   const root = opts.root || dir;
+  const ctx = currentRunContext(dir);
   let entries;
-  try { entries = readdirSync(dir, { withFileTypes: true }); } catch (err) {
+  try {
+    entries = ctx
+      ? cachedInRun('dirs', resolvePath(dir), () => readdirSync(dir, { withFileTypes: true }), dir)
+      : readdirSync(dir, { withFileTypes: true });
+  } catch (err) {
     if (onError) onError(err, dir);
     return false;
   }

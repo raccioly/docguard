@@ -1,7 +1,7 @@
 /** Coverage describes what ran; a successful gate is not exhaustive assurance. */
 import { existsSync } from 'node:fs';
 import { resolveDocRole, docRolePath } from './shared-doc-roles.mjs';
-const PREREQUISITES = { testSpec: 'testSpec', environment: 'environment', apiSurface: 'apiReference', architecture: 'architecture' };
+import { VALIDATOR_PREREQUISITES as PREREQUISITES } from './validator-registry.mjs';
 const STATES = new Set(['checked', 'partial', 'disabled', 'not-applicable', 'missing-prerequisite', 'unsupported', 'no-matches', 'error']);
 /**
  * The reason a status carries when nothing more specific is known; the compact

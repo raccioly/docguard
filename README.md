@@ -140,7 +140,7 @@ npm i -g docguard-cli
 docguard diagnose
 ```
 
-> **Strict is the default.** `docguard guard` exits 4 when a check that applies to your project examined nothing. For example, you have routes but no API reference. DocGuard then prints what to add. DocGuard skips a check that does not apply. It reports a layout that it cannot read, and the run does not fail. Did a red build appear after you upgraded? Read [Upgrading to Strict](https://raccioly.github.io/docguard/upgrading-to-strict) (also in [`docs/upgrading-to-strict.md`](docs/upgrading-to-strict.md)). To keep the earlier behavior, set `"enforcement": "standard"` in `.docguard.json`. Under strict, a `"validators": { "<key>": false }` entry no longer switches a check off.
+> **Strict is the default.** `docguard guard` exits 4 when a check that applies to your project examined nothing. For example, you have routes but no API reference. DocGuard then prints what to add. DocGuard skips a check that does not apply. It reports a layout that it cannot read, and the run does not fail. Did a red build appear after you upgraded? Read [Upgrading to Strict](https://raccioly.github.io/docguard/upgrading-to-strict) (also in [`docs/upgrading-to-strict.md`](https://github.com/raccioly/docguard/blob/main/docs/upgrading-to-strict.md)). To keep the earlier behavior, set `"enforcement": "standard"` in `.docguard.json`. Under strict, a `"validators": { "<key>": false }` entry no longer switches a check off.
 
 ### Python (PyPI)
 
@@ -179,7 +179,7 @@ The server is **read-only**: it only reads the mounted project.
       rev: v0.52.0
       hooks: [{ id: docguard-guard }]   # docguard-guard-full for pre-push
   ```
-- **MCP** (Claude, Cursor, any MCP client) — `claude mcp add docguard -- npx -y docguard-cli mcp`; read-only tools that check docs (guard, score, diagnose, …) and that read them one section at a time. The full list is in [docs/ai-integration.md](docs/ai-integration.md). The registry manifest is in the repository (`server.json`, ready for Smithery).
+- **MCP** (Claude, Cursor, any MCP client) — `claude mcp add docguard -- npx -y docguard-cli mcp`; read-only tools that check docs (guard, score, diagnose, …) and that read them one section at a time. The full list is in [docs/ai-integration.md](https://github.com/raccioly/docguard/blob/main/docs/ai-integration.md). The registry manifest is in the repository (`server.json`, ready for Smithery).
 - **GitLab CI** — a component at [`templates/ci/gitlab-component.yml`](templates/ci/gitlab-component.yml) (a guard, score or ci job with a SARIF artifact).
 - **Homebrew** — `brew install raccioly/tap/docguard`. The release workflow builds the formula from the template in [`packaging/homebrew/`](https://github.com/raccioly/docguard/tree/main/packaging/homebrew) and the published npm tarball. It then pushes the formula to the tap.
 
@@ -237,7 +237,7 @@ guard ──▶ fix --write (mechanical, auto) ──▶ guard ──▶ diagnos
 
 ## ☁️ AWS AI-DLC Integration
 
-DocGuard reads [AWS AI-DLC](https://github.com/awslabs/aidlc-workflows) workspaces directly. It reports traceability targets that no longer exist, gaps left in completed stages, deliverables removed after a unit, and agent memory that names something that is gone (AID001–AID004, MEM001–MEM002). DocGuard also ships as an AI-DLC plugin. Its `docguard-guard` sensor fails a construction gate when the stage introduced drift. See the [AI-DLC guide](docs/guides/aidlc.md).
+DocGuard reads [AWS AI-DLC](https://github.com/awslabs/aidlc-workflows) workspaces directly. It reports traceability targets that no longer exist, gaps left in completed stages, deliverables removed after a unit, and agent memory that names something that is gone (AID001–AID004, MEM001–MEM002). DocGuard also ships as an AI-DLC plugin. Its `docguard-guard` sensor fails a construction gate when the stage introduced drift. See the [AI-DLC guide](https://github.com/raccioly/docguard/blob/main/docs/guides/aidlc.md).
 
 ## 🌱 Spec Kit Integration
 
@@ -893,7 +893,7 @@ Highlights from recent releases:
   tested behavior stayed the same. Compared with the context pack, median steps fell by 50% and
   latency by 17%, but uncached input tokens rose by 80%.
 
-See [CHANGELOG.md](CHANGELOG.md) for the full history.
+See [CHANGELOG.md](https://github.com/raccioly/docguard/blob/main/CHANGELOG.md) for the full history.
 
 ---
 
@@ -987,7 +987,7 @@ Create `.docguard.json` in your project root (`docguard init` creates it for you
 }
 ```
 
-See [Configuration Guide](docs/configuration.md) for all options.
+See [Configuration Guide](https://github.com/raccioly/docguard/blob/main/docs/configuration.md) for all options.
 
 ---
 

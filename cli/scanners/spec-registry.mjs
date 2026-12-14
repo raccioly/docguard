@@ -13,6 +13,7 @@
  * @implements docguard.first-spec-preflight#FR-004
  */
 
+import { cachedInRun } from '../run-context.mjs';
 import { contentMatchesEntry, parseSpecId, resolveSpecId } from './spec-ids.mjs';
 export { parseSpecId };
 import { runGit } from '../shared-git.mjs';
@@ -727,6 +728,12 @@ function relationGraphIssues(specs) {
 }
 
 export function projectSpecRegistry(projectDir, config = {}, options = {}) {
+  if (options && options.draftPath) return _projectSpecRegistryUncached(projectDir, config, options);
+  const key = `registry:${resolve(projectDir)}\0${JSON.stringify(config?.specRegistry || null)}\0${JSON.stringify(config?.specKit?.specRoots || null)}`;
+  return cachedInRun('specs', key, () => _projectSpecRegistryUncached(projectDir, config, options), projectDir);
+}
+
+function _projectSpecRegistryUncached(projectDir, config = {}, options = {}) {
   const existing = readSpecRegistry(projectDir);
   const issues = [];
   if (existing.error) issues.push({ code: 'SPR003', path: SPEC_REGISTRY_PATH, message: existing.error });

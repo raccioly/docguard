@@ -18,8 +18,10 @@
  * footprint stays at exactly one package (+ its @babel/types tree).
  */
 
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { extname } from 'node:path';
+import { currentRunContext } from '../run-context.mjs';
 
 // @babel/parser is a declared runtime dependency, so a normal `npm i` / `npx`
 // install always has it. But we load it OPTIONALLY (sync require in a try) so
@@ -64,17 +66,29 @@ function pluginsFor(filename) {
  */
 export function parseJsTs(content, filename = 'file.ts') {
   if (!_babelParse) return { ast: null, ok: false, error: '@babel/parser unavailable (regex fallback in effect)' };
+  const ctx = currentRunContext();
+  const str = typeof content === 'string' ? content : String(content);
+  const canCache = ctx && str.length <= 512_000;
+  let cacheKey = null;
+  if (canCache) {
+    const ext = extname(filename || '').toLowerCase();
+    cacheKey = `${ext}\0${str.length}\0${createHash('sha1').update(str).digest('hex')}`;
+    if (ctx.ast.has(cacheKey)) return ctx.ast.get(cacheKey);
+  }
+  let res;
   try {
-    const ast = _babelParse(String(content), {
+    const ast = _babelParse(str, {
       sourceType: 'unambiguous',
       allowReturnOutsideFunction: true,
       errorRecovery: true,
       plugins: pluginsFor(filename),
     });
-    return { ast, ok: true, error: null };
+    res = { ast, ok: true, error: null };
   } catch (err) {
-    return { ast: null, ok: false, error: err && err.message ? err.message : String(err) };
+    res = { ast: null, ok: false, error: err && err.message ? err.message : String(err) };
   }
+  if (canCache && ctx.ast.size < 512) ctx.ast.set(cacheKey, res);
+  return res;
 }
 
 /**

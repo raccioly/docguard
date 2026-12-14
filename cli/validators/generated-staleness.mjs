@@ -48,7 +48,14 @@ import { sample } from '../shared-project-evidence.mjs';
  * Returns { hasMarkers, hasDrafts }.
  */
 function _quickScan(projectDir) {
-  const out = { hasMarkers: false, hasDrafts: false, markerFile: null, draftFile: null };
+  const out = {
+    hasMarkers: false,
+    hasDrafts: false,
+    markerFile: null,
+    draftFile: null,
+    sectionIds: new Set(),
+    unidentifiedMarker: false,
+  };
   // Recursive for docs-canonical/ — a marker in a nested doc must still be
   // found, or this pre-flight false-negatives and skips the ENTIRE validator
   // (buildMemoryPlan never even runs), silently disabling drift detection.
@@ -72,9 +79,29 @@ function _quickScan(projectDir) {
     if (stat.size > 200_000) continue;
     let content;
     try { content = readFileSync(full, 'utf-8'); } catch { continue; }
-    if (!out.hasMarkers && /<!--\s*docguard:section\s+[^>]*source=code/i.test(content)) {
-      out.hasMarkers = true;
-      out.markerFile = relative(projectDir, full).replace(/\\/g, '/');
+    let fence = null;
+    for (const line of content.split('\n')) {
+      const fenceMatch = line.match(/^\s{0,3}(`{3,}|~{3,})/);
+      if (fenceMatch) {
+        const ch = fenceMatch[1][0];
+        const len = fenceMatch[1].length;
+        if (!fence) { fence = { ch, len }; continue; }
+        if (fence.ch === ch && len >= fence.len && line.slice(fenceMatch[0].length).trim() === '') fence = null;
+        continue;
+      }
+      if (fence) continue;
+      const markerMatch = line.match(/^[ \t]*<!--\s*docguard:section\b([^>]*?)-->[ \t]*$/i);
+      if (!markerMatch) continue;
+      const attrs = markerMatch[1];
+      if (!/\bsource=code\b/i.test(attrs)) continue;
+      if (!out.hasMarkers) {
+        out.hasMarkers = true;
+        out.markerFile = relative(projectDir, full).replace(/\\/g, '/');
+      }
+      const idMatch = attrs.match(/\bid=(?:"([^"]+)"|'([^']+)'|(\S+))/i);
+      const id = idMatch && (idMatch[1] || idMatch[2] || idMatch[3]);
+      if (id) out.sectionIds.add(id);
+      else out.unidentifiedMarker = true;
     }
     // The status is read the way the check reads it: from the front matter that opens the document, or from
     // a marker. Body text that quotes "Status: Draft" is not a status.
@@ -82,7 +109,6 @@ function _quickScan(projectDir) {
       out.hasDrafts = true;
       out.draftFile = relative(projectDir, full).replace(/\\/g, '/');
     }
-    if (out.hasMarkers && out.hasDrafts) return out;
   }
   return out;
 }
@@ -183,9 +209,16 @@ export function validateGeneratedStaleness(projectDir, config = {}) {
 
   // Build the canonical memory plan (what the docs SHOULD contain). If this
   // fails or produces no docs, the validator is N/A.
+  const diagramOnly = quick.hasMarkers
+    && !quick.hasDrafts
+    && !quick.unidentifiedMarker
+    && quick.sectionIds.size > 0
+    && [...quick.sectionIds].every(id => id === 'module-graph' || id === 'entity-diagram');
   let plan;
   try {
-    plan = buildMemoryPlan(projectDir, config);
+    plan = diagramOnly
+      ? buildMemoryPlan(projectDir, config, { onlySections: quick.sectionIds })
+      : buildMemoryPlan(projectDir, config);
   } catch {
     return unplanned({ ...result, applicable: false }, quick, null);
   }

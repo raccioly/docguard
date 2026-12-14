@@ -3,21 +3,13 @@ import { describe, it } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { ALL_VALIDATOR_KEYS } from '../cli/validator-registry.mjs';
 
 const schema = JSON.parse(readFileSync(resolve('schemas/docguard-config.schema.json'), 'utf8'));
 
 describe('published DocGuard config schema', () => {
   it('declares every runtime validator key while rejecting unknown keys', () => {
-    const guardSource = readFileSync(resolve('cli/commands/guard.mjs'), 'utf8');
-    const mapStart = guardSource.indexOf('const validatorMap = [');
-    const mapEnd = guardSource.indexOf('\n  ];\n\n  // Inline', mapStart);
-    assert.ok(mapStart >= 0 && mapEnd > mapStart, 'runtime validator map should be discoverable');
-
-    const runtimeKeys = new Set(
-      [...guardSource.slice(mapStart, mapEnd).matchAll(/\{ key: '([^']+)'/g)].map(match => match[1])
-    );
-    runtimeKeys.add('canonicalSync');
-    runtimeKeys.add('metricsConsistency');
+    const runtimeKeys = new Set(ALL_VALIDATOR_KEYS);
 
     const validatorSchema = schema.properties.validators;
     assert.equal(validatorSchema.additionalProperties, false);

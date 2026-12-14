@@ -167,10 +167,45 @@ function getLastGitDate(filePath, dir) {
   try {
     const result = execFileSync(
       'git',
-      ['log', '-1', '--format=%aI', '--', filePath],
+      ['log', '-1', '--format=%aI', '--', `:(literal)${filePath}`],
       { cwd: dir, encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'] }
     ).trim();
     return result ? new Date(result) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolve last author-date per path in ONE git invocation.
+ * Falls back per missing path via getLastGitDate (e.g., merge-only commits or untracked).
+ */
+function batchLastGitDates(dir, filePaths) {
+  const unique = [...new Set(filePaths.map(p => String(p).replace(/\\/g, '/')).filter(Boolean))];
+  if (unique.length === 0) return new Map();
+  try {
+    const out = execFileSync(
+      'git',
+      ['log', '--relative', '--format=%x1e%aI', '--name-only', '-z', '--no-renames', '--',
+        ...unique.map(p => `:(literal)${p}`)],
+      { cwd: dir, encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 16 * 1024 * 1024 }
+    );
+    const dates = new Map();
+    const wanted = new Set(unique);
+    for (const record of out.split('\x1e').slice(1)) {
+      const parts = record.split('\0');
+      const iso = (parts[0] || '').trim();
+      if (!iso) continue;
+      let parsed = null;
+      for (let i = 1; i < parts.length; i++) {
+        const name = parts[i].trim().replace(/\\/g, '/');
+        if (!name || !wanted.has(name) || dates.has(name)) continue;
+        parsed ??= new Date(iso);
+        if (!Number.isNaN(parsed.getTime())) dates.set(name, parsed);
+      }
+      if (dates.size === wanted.size) break;
+    }
+    return dates;
   } catch {
     return null;
   }
@@ -286,6 +321,19 @@ export function validateFreshness(dir, config) {
   const WARNING_THRESHOLD_COMMITS = 10; // Repository-wide review trigger
 
   const stagedPaths = getStagedPaths(dir);
+  const changelogConfigPath = config.requiredFiles?.changelog || 'CHANGELOG.md';
+  const changelogRel = relPosix(dir, resolve(dir, changelogConfigPath));
+  const driftConfigPath = config.requiredFiles?.driftLog || 'DRIFT-LOG.md';
+  const driftRel = relPosix(dir, resolve(dir, driftConfigPath));
+  let batchDates;
+  const resolveGitDate = (filePath, normRel) => {
+    if (batchDates === undefined) {
+      batchDates = batchLastGitDates(dir, [...docFiles, changelogRel, driftRel]);
+    }
+    const key = String(normRel || filePath).replace(/\\/g, '/');
+    if (batchDates && batchDates.has(key)) return batchDates.get(key);
+    return getLastGitDate(filePath, dir);
+  };
 
   // docguard.agent-instruction-role#FR-005: a pointer has no content of its
   // own to go stale; its target's review covers it.
@@ -322,7 +370,7 @@ export function validateFreshness(dir, config) {
     // check in score.mjs, which reads the same header.
     // A recorded review (spec 095) is a review too: the later of it and the marker.
     const reviewedDate = laterDate(readLastReviewedDate(docPath), recordedReviewDate(dir, docFile));
-    const docDate = reviewedDate || getLastGitDate(docFile, dir);
+    const docDate = reviewedDate || resolveGitDate(docFile, relPosix(dir, docPath));
     if (!docDate) {
       // File exists but has no freshness signal (not in git, no last-reviewed).
       // Bug #6: an agent that generated the doc THIS session and stamped it
@@ -391,7 +439,6 @@ export function validateFreshness(dir, config) {
   }
 
   // ── 2. Check CHANGELOG.md was updated in the last 5 code commits ──
-  const changelogRel = relPosix(dir, resolve(dir, config.requiredFiles?.changelog || 'CHANGELOG.md'));
   const changelogPath = resolve(dir, changelogRel);
   if (!ignored(changelogRel) && safeExistingPath(dir, changelogPath)
     && !['historical', 'superseded', 'deprecated'].includes(readDocStatus(changelogPath))) {
@@ -401,7 +448,7 @@ export function validateFreshness(dir, config) {
     } else {
       const changelogDate =
         readLastReviewedDate(changelogPath) ||
-        getLastGitDate(config.requiredFiles?.changelog || 'CHANGELOG.md', dir);
+        resolveGitDate(config.requiredFiles?.changelog || 'CHANGELOG.md', changelogRel);
       if (changelogDate && latestCodeDate) {
         const daysDiff = Math.floor((latestCodeDate - changelogDate) / (1000 * 60 * 60 * 24));
         if (daysDiff > 7) {
@@ -422,7 +469,6 @@ export function validateFreshness(dir, config) {
   }
 
   // ── 3. Check DRIFT-LOG.md was updated if there are DRIFT comments ──
-  const driftRel = relPosix(dir, resolve(dir, config.requiredFiles?.driftLog || 'DRIFT-LOG.md'));
   const driftPath = resolve(dir, driftRel);
   if (history.length && !ignored(driftRel) && safeExistingPath(dir, driftPath)
     && !['historical', 'superseded', 'deprecated'].includes(readDocStatus(driftPath))) {
@@ -430,7 +476,7 @@ export function validateFreshness(dir, config) {
       results.push({ status: 'skip', doc: config.requiredFiles?.driftLog || 'DRIFT-LOG.md',
         message: `${config.requiredFiles?.driftLog || 'DRIFT-LOG.md'} is staged in this change — review not due; the document is being updated now` });
     } else {
-      const driftDate = getLastGitDate(config.requiredFiles?.driftLog || 'DRIFT-LOG.md', dir);
+      const driftDate = resolveGitDate(config.requiredFiles?.driftLog || 'DRIFT-LOG.md', driftRel);
       // Check for recent DRIFT comments ADDED to code. The old approach piped
       // `git log --all -p | grep -c DRIFT:`, which counted DRIFT: on removed
       // lines, unchanged context, and every branch (`--all`) — wildly inflating

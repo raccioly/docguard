@@ -71,13 +71,21 @@ export function releaseAge({ now = Date.now(), env = process.env, pkgDir = PKG_D
   // A clone has a .git directory and a linked worktree a .git file: either
   // way this is DocGuard's own source, whose version is always "old".
   if (existsSync(join(pkgDir, '.git'))) return none('source-checkout');
-  let version;
-  try { version = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8')).version; } catch { return none('no-heading'); }
+  let pkg;
+  try { pkg = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8')); } catch { return none('no-heading'); }
+  const version = pkg?.version;
   if (typeof version !== 'string' || !version) return none('no-heading');
-  let changelog;
-  try { changelog = readFileSync(join(pkgDir, 'CHANGELOG.md'), 'utf8'); } catch { return none('missing-changelog', { version }); }
-  const releasedOn = releaseDateFromChangelog(changelog, version);
-  if (releasedOn === null) return none('no-heading', { version });
+  let releasedOn = null;
+  let changelog = null;
+  try { changelog = readFileSync(join(pkgDir, 'CHANGELOG.md'), 'utf8'); } catch { /* omitted in trimmed npm tarballs */ }
+  if (changelog !== null) {
+    releasedOn = releaseDateFromChangelog(changelog, version);
+    if (releasedOn === null) return none('no-heading', { version });
+  } else if (typeof pkg.releaseDate === 'string' && pkg.releaseDate) {
+    releasedOn = pkg.releaseDate;
+  } else {
+    return none('missing-changelog', { version });
+  }
   const released = utcDay(releasedOn);
   if (released === null) return none('bad-date', { version });
   const nowMs = now instanceof Date ? now.getTime() : Number(now);

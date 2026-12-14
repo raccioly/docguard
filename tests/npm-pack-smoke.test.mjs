@@ -89,8 +89,9 @@ describe('npm pack smoke', { skip: SKIP }, () => {
     assert.ok(existsSync(join(pkgDir, 'commands')), 'commands/ should be in the tarball');
     assert.ok(existsSync(join(pkgDir, 'extensions')), 'extensions/ should be in the tarball');
     assert.ok(existsSync(join(pkgDir, 'package.json')), 'package.json should be in the tarball');
-    assert.ok(existsSync(join(pkgDir, 'CHANGELOG.md')),
-      'README links CHANGELOG.md, so the package must ship that linked document');
+    const packedPkg = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8'));
+    assert.match(packedPkg.releaseDate || '', /^\d{4}-\d{2}-\d{2}$/,
+      'package.json should carry releaseDate when CHANGELOG.md is omitted from the tarball');
 
     // npm renders the packaged README. Every relative link in that README must
     // resolve inside the tarball; repository-only material must use an absolute

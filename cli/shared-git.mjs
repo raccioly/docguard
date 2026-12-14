@@ -12,6 +12,7 @@
  */
 
 import { CODE_EXTENSIONS } from './shared-languages.mjs';
+import { cachedInRun, currentRunContext } from './run-context.mjs';
 import { execFileSync, execSync, spawnSync } from 'node:child_process';
 import { existsSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
@@ -92,24 +93,26 @@ function noteExecFailure(dir, operation, err, { answers = null, scope } = {}) {
  * @returns {{ status: 'ok'|'absent'|'unreadable', reason: string|null }}
  */
 export function gitMetadataStatus(dir) {
-  try {
-    execFileSync('git', ['rev-parse', '--is-inside-work-tree'], {
-      cwd: dir, encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'],
-    });
-    return { status: 'ok', reason: null };
-  } catch (err) {
-    if (err?.code === 'ENOENT') return { status: 'unreadable', reason: 'git is not installed' };
-    let cur = resolve(dir);
-    for (;;) {
-      if (existsSync(resolve(cur, '.git'))) {
-        const first = String(err?.stderr || err?.message || '').split('\n').find(l => l.trim()) || 'git failed';
-        return { status: 'unreadable', reason: first.trim() };
+  return cachedInRun('git', `gitMetadataStatus:${resolve(dir)}`, () => {
+    try {
+      execFileSync('git', ['rev-parse', '--is-inside-work-tree'], {
+        cwd: dir, encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'],
+      });
+      return { status: 'ok', reason: null };
+    } catch (err) {
+      if (err?.code === 'ENOENT') return { status: 'unreadable', reason: 'git is not installed' };
+      let cur = resolve(dir);
+      for (;;) {
+        if (existsSync(resolve(cur, '.git'))) {
+          const first = String(err?.stderr || err?.message || '').split('\n').find(l => l.trim()) || 'git failed';
+          return { status: 'unreadable', reason: first.trim() };
+        }
+        const parent = dirname(cur);
+        if (parent === cur) return { status: 'absent', reason: null };
+        cur = parent;
       }
-      const parent = dirname(cur);
-      if (parent === cur) return { status: 'absent', reason: null };
-      cur = parent;
     }
-  }
+  }, dir);
 }
 
 /** The applicability a history-based validator reports when git is unreadable. */
@@ -128,22 +131,26 @@ export function unreadableGitApplicability(state) {
  * @implements docguard.strict-by-default#FR-007
  */
 export function isShallowRepository(dir) {
-  const r = runGit(dir, ['rev-parse', '--is-shallow-repository'], { operation: 'git rev-parse --is-shallow-repository', stdio: ['ignore', 'pipe', 'ignore'] });
-  return r.status === 0 && !r.error && String(r.stdout).trim() === 'true';
+  return cachedInRun('git', `isShallowRepository:${resolve(dir)}`, () => {
+    const r = runGit(dir, ['rev-parse', '--is-shallow-repository'], { operation: 'git rev-parse --is-shallow-repository', stdio: ['ignore', 'pipe', 'ignore'] });
+    return r.status === 0 && !r.error && String(r.stdout).trim() === 'true';
+  }, dir);
 }
 
 /**
- * True if the directory is inside a git work tree. Cached per-call.
+ * True if the directory is inside a git work tree. Cached per-run.
  */
 export function isGitRepo(dir) {
-  try {
-    execSync('git rev-parse --is-inside-work-tree', {
-      cwd: dir, encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'],
-    });
-    return true;
-  } catch {
-    return false;
-  }
+  return cachedInRun('git', `isGitRepo:${resolve(dir)}`, () => {
+    try {
+      execSync('git rev-parse --is-inside-work-tree', {
+        cwd: dir, encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'],
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }, dir);
 }
 
 /**
@@ -307,13 +314,18 @@ export function workingTreeChangedFiles(dir) {
  * @returns {string[]|null}
  */
 export function listTrackedFiles(dir) {
+  const ctx = currentRunContext(dir);
+  const cacheKey = `listTrackedFiles:${resolve(dir)}`;
+  if (ctx && ctx.git.has(cacheKey)) return ctx.git.get(cacheKey);
   const run = args => execGit(dir, args, {
     encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024,
   }).split('\0').filter(Boolean);
   try {
     const deleted = new Set(run(['ls-files', '-z', '--deleted']));
     const files = run(['ls-files', '-z', '--cached']);
-    return [...new Set(files)].filter(f => !deleted.has(f)).sort();
+    const result = [...new Set(files)].filter(f => !deleted.has(f)).sort();
+    if (ctx) ctx.git.set(cacheKey, result);
+    return result;
   } catch (err) {
     // ls-files answers only with 0; anything else is a failure to observe.
     noteExecFailure(dir, 'git ls-files', err, { answers: [0] });

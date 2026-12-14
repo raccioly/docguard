@@ -1,4 +1,5 @@
 import { compactGuardResult } from '../shared-guard-json.mjs';
+import { openRunContext, closeRunContext } from '../run-context.mjs';
 import { NATIVE_LANGUAGES, NATIVE_READER_SETTING, nativeLanguageFor, nativeReaderLanguages } from '../scanners/native-names.mjs';
 import { isSpecArtifact, specRootConfig, specRoots } from '../shared-spec-roots.mjs';
 import { agentInstructionDocs } from '../shared-agent-instructions.mjs';
@@ -6,6 +7,7 @@ import { fileKind, FILE_KINDS } from '../shared-file-kind.mjs';
 import { readSpecRegistry } from '../scanners/spec-registry.mjs';
 import { evidenceHubs, HUB_THRESHOLD } from '../scanners/stale-completions.mjs';
 import { describeCheckCoverage, summarizeCheckCoverage, deriveVerdict, summarizeVerdicts } from '../validator-coverage.mjs';
+import { VALIDATOR_REGISTRY, ALL_VALIDATOR_KEYS, CHANGED_ONLY_VALIDATORS } from '../validator-registry.mjs';
 import { openObservations, closeObservations } from '../observations.mjs';
 import { requiredCheckStatus } from '../required-checks.mjs';
 import { listValidatorMarkers } from '../validator-markers.mjs';
@@ -490,6 +492,8 @@ export function excludedKindsLine(kinds) {
 }
 
 export function runGuardInternal(projectDir, config) {
+  openRunContext(projectDir);
+  try {
   config = applyDocRoles(projectDir, normalizeIgnoreConfig(config));
   // specs/097-strict-by-default FR-001: the mode of this run and where it came from.
   // A project with no .docguard.json has not adopted DocGuard: strict adds nothing there
@@ -515,23 +519,23 @@ export function runGuardInternal(projectDir, config) {
   const gatingContext = strict ? strictFindingContext({ gating: deriveGatingSet(undefined, CLI_VERSION), enforcement, runningVersion: CLI_VERSION, config }) : null;
   const results = [];
 
-  const validatorMap = [
-    { key: 'structure', name: 'Structure', fn: () => validateStructure(projectDir, config) },
+  const validatorRunners = {
+    structure: () => validateStructure(projectDir, config),
     // docguard.output-ux#FR-008: its own key, so full and compact results can
     // tell it from Structure. Configs written for the shared `structure` key
     // keep working: `parent` supplies the switch, severity and N/A marker
     // whenever the config does not name docSections itself.
-    { key: 'docSections', parent: 'structure', name: 'Doc Sections', fn: () => validateDocSections(projectDir, config) },
-    { key: 'docsSync', name: 'Docs-Sync', fn: () => validateDocsSync(projectDir, config) },
-    { key: 'drift', name: 'Drift-Comments', fn: () => validateDrift(projectDir, config) },
-    { key: 'changelog', name: 'Changelog', fn: () => validateChangelog(projectDir, config) },
-    { key: 'testSpec', name: 'Test-Spec', fn: () => validateTestSpec(projectDir, config) },
-    { key: 'environment', name: 'Environment', fn: () => validateEnvironment(projectDir, config) },
-    { key: 'security', name: 'Security', fn: () => validateSecurity(projectDir, config) },
-    { key: 'architecture', name: 'Architecture', fn: () => validateArchitecture(projectDir, config) },
+    docSections: () => validateDocSections(projectDir, config),
+    docsSync: () => validateDocsSync(projectDir, config),
+    drift: () => validateDrift(projectDir, config),
+    changelog: () => validateChangelog(projectDir, config),
+    testSpec: () => validateTestSpec(projectDir, config),
+    environment: () => validateEnvironment(projectDir, config),
+    security: () => validateSecurity(projectDir, config),
+    architecture: () => validateArchitecture(projectDir, config),
     // docguard.ratchet-gate#FR-005: `volatile` marks a validator whose result depends on the clock or on the
     // size of the last commit; a ratchet reports its changes without gating them.
-    { key: 'freshness', name: 'Freshness', volatile: 'clock', fn: () => {
+    freshness: () => {
       // v0.29: adapter now emits structured findings (FRS001–FRS005). The
       // validator keeps its array-of-{status, code, doc, message} contract;
       // messages describe review signals rather than asserting semantic drift.
@@ -559,47 +563,49 @@ export function runGuardInternal(projectDir, config) {
       const contract = freshnessContract(projectDir, config, { performed: passed + findings.length, found: findings.length > 0, skipped, facts: freshnessResults.facts });
       if (prerequisite) return { ...resultFromFindings(findings, { passed, total: passed + findings.length }), applicability: prerequisite, ...contract };
       return { ...resultFromFindings(findings, { passed, total: passed + findings.length }), ...(passed + findings.length === 0 && skipped.length ? { applicability: { status: 'no-matches', reason: skipped.map(r => r.message).join('; ') } } : {}), ...contract };
-    }},
-    { key: 'traceability', name: 'Traceability', fn: () => validateTraceability(projectDir, config) },
-    { key: 'docsDiff', name: 'Docs-Diff', fn: () => validateDocsDiff(projectDir, config) },
-    { key: 'apiSurface', name: 'API-Surface', fn: () => validateApiSurface(projectDir, config) },
-    { key: 'metadataSync', name: 'Metadata-Sync', fn: () => validateMetadataSync(projectDir, config) },
-    { key: 'docsCoverage', name: 'Docs-Coverage', fn: () => validateDocsCoverage(projectDir, config) },
-    { key: 'docQuality', name: 'Doc-Quality', fn: () => validateDocQuality(projectDir, config) },
-    { key: 'todoTracking', name: 'TODO-Tracking', fn: () => validateTodoTracking(projectDir, config) },
-    { key: 'schemaSync', name: 'Schema-Sync', fn: () => validateSchemaSync(projectDir, config) },
-    { key: 'specKit', name: 'Spec-Kit', fn: () => validateSpecKitIntegration(projectDir, config) },
-    { key: 'documentLifecycle', name: 'Document-Lifecycle', fn: () => validateDocumentLifecycle(projectDir, config) },
-    { key: 'specRegistry', name: 'Spec-Registry', fn: () => validateSpecRegistry(projectDir, config) },
-    { key: 'docDependency', name: 'Doc-Dependency', fn: () => validateDocDependency(projectDir, config) },
-    { key: 'requirementAnchors', name: 'Requirement-Anchors', fn: () => validateRequirementAnchors(projectDir, config) },
-    { key: 'pathScopedRules', name: 'Path-Scoped-Rules', fn: () => validatePathScopedRules(projectDir, config) },
-    { key: 'docOwnership', name: 'Doc-Ownership', fn: () => validateDocOwnership(projectDir, config) },
-    { key: 'evidence', name: 'Evidence', fn: () => validateEvidence(projectDir, config) },
-    { key: 'crossReference', name: 'Cross-Reference', fn: () => validateCrossReferences(projectDir, config) },
-    { key: 'generatedStaleness', name: 'Generated-Staleness', volatile: 'clock', fn: () => validateGeneratedStaleness(projectDir, config) },
-    { key: 'surfaceSync', name: 'Surface-Sync', fn: () => validateSurfaceSync(projectDir, config) },
+    },
+    traceability: () => validateTraceability(projectDir, config),
+    docsDiff: () => validateDocsDiff(projectDir, config),
+    apiSurface: () => validateApiSurface(projectDir, config),
+    metadataSync: () => validateMetadataSync(projectDir, config),
+    docsCoverage: () => validateDocsCoverage(projectDir, config),
+    docQuality: () => validateDocQuality(projectDir, config),
+    todoTracking: () => validateTodoTracking(projectDir, config),
+    schemaSync: () => validateSchemaSync(projectDir, config),
+    specKit: () => validateSpecKitIntegration(projectDir, config),
+    documentLifecycle: () => validateDocumentLifecycle(projectDir, config),
+    specRegistry: () => validateSpecRegistry(projectDir, config),
+    docDependency: () => validateDocDependency(projectDir, config),
+    requirementAnchors: () => validateRequirementAnchors(projectDir, config),
+    pathScopedRules: () => validatePathScopedRules(projectDir, config),
+    docOwnership: () => validateDocOwnership(projectDir, config),
+    evidence: () => validateEvidence(projectDir, config),
+    crossReference: () => validateCrossReferences(projectDir, config),
+    generatedStaleness: () => validateGeneratedStaleness(projectDir, config),
+    surfaceSync: () => validateSurfaceSync(projectDir, config),
     // docguard.ignore-reasons#FR-005: expired, unreadable and (opt-in) reason-less .docguardignore entries.
-    { key: 'suppressions', name: 'Suppressions', volatile: 'clock', fn: () => validateSuppressions(projectDir, config) },
+    suppressions: () => validateSuppressions(projectDir, config),
     // v0.31.0 — change-driven + smell detectors (all confidence:low / soft).
-    { key: 'diffSuspicion', name: 'Diff-Suspicion', volatile: 'commit', fn: () => validateDiffSuspicion(projectDir, config) },
-    { key: 'referenceExistence', name: 'Reference-Existence', fn: () => validateReferenceExistence(projectDir, config) },
-    { key: 'apiDocSmells', name: 'API-Doc-Smells', fn: () => validateApiDocSmells(projectDir, config) },
+    diffSuspicion: () => validateDiffSuspicion(projectDir, config),
+    referenceExistence: () => validateReferenceExistence(projectDir, config),
+    apiDocSmells: () => validateApiDocSmells(projectDir, config),
     // docguard.decision-records: ADR status, supersession and unanswered questions (advisory).
-    { key: 'decisionRecords', name: 'Decision-Records', fn: () => validateDecisionRecords(projectDir, config) },
+    decisionRecords: () => validateDecisionRecords(projectDir, config),
     // docguard.aidlc-profile: AWS AI-DLC records stay true after the workflow (advisory).
-    { key: 'aidlc', name: 'AI-DLC', fn: () => validateAidlc(projectDir, config) },
+    aidlc: () => validateAidlc(projectDir, config),
     // docguard.glossary-and-plain-writing: one term for one concept, from the project's own glossary.
-    { key: 'glossary', name: 'Glossary', fn: () => validateGlossary(projectDir, config) },
-    // Metrics-Consistency runs post-loop (needs guard results)
-  ];
+    glossary: () => validateGlossary(projectDir, config),
+  };
+  const validatorMap = VALIDATOR_REGISTRY
+    .filter(entry => !entry.postLoop)
+    .map(entry => ({ ...entry, fn: validatorRunners[entry.key] }));
 
   // Inline `<!-- docguard:validator <key> n/a — reason -->` markers let a
   // project declare a whole validator non-applicable, visibly and in-repo
   // (e.g. a POC marking testSpec/traceability N/A). Distinct from the config
   // `validators:{k:false}` switch: a marked validator renders as ➖ [N/A] with
   // its reason, not a silent skip. Resolve once against the full key set.
-  const allValidatorKeys = [...new Set(validatorMap.map(v => v.key)), 'canonicalSync', 'metricsConsistency'];
+  const allValidatorKeys = ALL_VALIDATOR_KEYS;
   const { suppressed: naMarkers, unknown: unknownMarkers } = loadValidatorSuppressions(projectDir, allValidatorKeys);
   const naResult = (name, key) => ({
     name, key, status: 'na', quality: null, errors: [], warnings: [], passed: 0, total: 0, durationMs: 0,
@@ -981,6 +987,9 @@ export function runGuardInternal(projectDir, config) {
     ),
     timestamp: new Date().toISOString(),
   };
+  } finally {
+    closeRunContext();
+  }
 }
 
 /**
@@ -1035,7 +1044,7 @@ export function badgeColor(pct, incomplete = 0) {
  * Freshness (git log), Traceability (REQ scan), Doc-Quality (prose lint) —
  * stay off for speed.
  */
-export const CHANGED_ONLY_VALIDATORS = ['docsSync', 'environment', 'apiSurface', 'drift', 'todoTracking', 'evidence', 'docDependency'];
+export { CHANGED_ONLY_VALIDATORS };
 
 /**
  * Build a validators map that enables the pre-commit-lite set — PLUS any
@@ -1050,16 +1059,7 @@ export const CHANGED_ONLY_VALIDATORS = ['docsSync', 'environment', 'apiSurface',
  * on regardless of the lite set, unless the user also explicitly disabled them.
  */
 export function liteValidatorsConfig(config = {}) {
-  const all = [
-    'structure', 'docSections', 'docsSync', 'drift', 'changelog', 'testSpec', 'environment',
-    'security', 'architecture', 'freshness', 'traceability', 'docsDiff',
-    'apiSurface', 'metadataSync', 'docsCoverage', 'docQuality', 'todoTracking',
-    'schemaSync', 'specKit', 'crossReference', 'generatedStaleness',
-    'canonicalSync', 'surfaceSync', 'metricsConsistency', 'documentLifecycle',
-    'specRegistry', 'diffSuspicion', 'referenceExistence', 'apiDocSmells',
-    'evidence', 'docDependency', 'requirementAnchors', 'pathScopedRules', 'docOwnership', 'suppressions',
-    'decisionRecords', 'aidlc', 'glossary',
-  ];
+  const all = ALL_VALIDATOR_KEYS;
   const userValidators = (config && config.validators) || {};
   const exactHighValidators = new Set(
     Object.entries(config.findingSeverity || {})

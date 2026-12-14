@@ -19,6 +19,7 @@ import { mergeIgnoreFile, normalizeIgnoreConfig } from './shared-ignore.mjs';
 import { detectProjectName, detectProjectProfile } from './scanners/project-type.mjs';
 import { resolveEnforcement } from './enforcement.mjs';
 import { readLabelConfig } from './shared-labels.mjs';
+import { ALL_VALIDATOR_KEYS, defaultValidatorConfig } from './validator-registry.mjs';
 
 // The mode resolves in one place (specs/097-strict-by-default FR-001); it lives
 // beside profile resolution for callers, and in enforcement.mjs so a module that
@@ -136,33 +137,7 @@ export function loadConfig(projectDir, opts = {}) {
       routes: 'src/routes/**/*.{ts,js,py,java}',
       tests: 'tests/**/*.test.{ts,js,py,java}',
     },
-    validators: {
-      structure: true,
-      docsSync: true,
-      drift: true,
-      changelog: true,
-      architecture: false,
-      testSpec: true,
-      security: false,
-      environment: true,
-      freshness: true,
-      documentLifecycle: true,
-      specRegistry: true,
-      docDependency: true, // opt-in by declaration: not applicable until a section declares covers=
-      requirementAnchors: true, // opt-in: not applicable without .docguard-anchor-lock.jsonl or anchors.enabled
-      pathScopedRules: true, // not applicable without agent instruction files
-      docOwnership: true, // not applicable without an ownership block or .devin/wiki.json
-      evidence: true,
-      // v0.31.0 — all three default ON. Soft (confidence:low, never break CI),
-      // heuristic (field cases require ongoing precision checks), and quiet when
-      // not applicable (no diff / no API-reference doc). api-doc-smells is
-      // Detection yield and false positives must be measured per supported syntax.
-      diffSuspicion: true,
-      referenceExistence: true,
-      apiDocSmells: true,
-      decisionRecords: true,
-      aidlc: true,
-    },
+    validators: defaultValidatorConfig(),
     findingSeverity: {},
   };
 
@@ -331,14 +306,7 @@ export function getProjectTypeDefaults(type) {
  * Non-validator keys are left alone. Unknown keys (forward-compat) are
  * normalized blindly: kebab-case→camelCase always.
  */
-const _KNOWN_VALIDATORS = [
-  'structure', 'docSections', 'docsSync', 'drift', 'changelog', 'testSpec', 'environment',
-  'security', 'architecture', 'freshness', 'traceability', 'docsDiff',
-  'apiSurface', 'metadataSync', 'docsCoverage', 'docQuality', 'todoTracking',
-  'schemaSync', 'specKit', 'crossReference', 'generatedStaleness',
-  'canonicalSync', 'surfaceSync', 'metricsConsistency',
-  'evidence', 'glossary',
-];
+const _KNOWN_VALIDATORS = ALL_VALIDATOR_KEYS;
 
 function _kebabToCamel(k) {
   return k.replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());

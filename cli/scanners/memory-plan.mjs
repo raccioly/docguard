@@ -317,6 +317,15 @@ export function buildMemoryPlan(projectDir, config = {}, opts = {}) {
       config = { ...config, ignore: [...new Set([...(config.ignore || []), ...patterns])] };
     } else { cacheable = false; }
   } catch (err) { if (err.code !== 'ENOENT') cacheable = false; }
+  // Fast path for generated-staleness when the repo only has code-derived diagram sections
+  // (`module-graph` and/or `entity-diagram`) and no drafts: skip full routes/frontend/env scans
+  // without touching the full `plan.cache.json` disk artifact.
+  const onlySections = opts?.onlySections instanceof Set ? opts.onlySections : null;
+  if (onlySections && onlySections.size > 0
+    && [...onlySections].every(id => id === 'module-graph' || id === 'entity-diagram')) {
+    return _buildDiagramOnlyPlan(projectDir, config, onlySections);
+  }
+
   const key = cacheable ? _cacheKey(projectDir, config) : null;
   const treeHash = key ? _treeStateHash(projectDir, config) : null;
   if (treeHash) {
@@ -387,6 +396,62 @@ function _wantsSection(projectDir, config, docPath, sectionId) {
   if (!existsSync(full)) return true;
   try { return getSection(readFileSync(full, 'utf-8'), sectionId) !== null; }
   catch { return false; }
+}
+
+function _buildModuleGraphSection(projectDir, config) {
+  const graph = renderModuleGraph(buildImportGraph(projectDir, config), config);
+  return {
+    id: 'module-graph',
+    source: 'code',
+    heading: 'Module Graph',
+    body: graph.body,
+    ...(graph.completeness === 'partial' ? { completeness: 'partial', partialReason: graph.partialReason } : {}),
+  };
+}
+
+function _buildEntityDiagramSection(entities, schemas, partialFields) {
+  return {
+    id: 'entity-diagram',
+    source: 'code',
+    heading: 'Entity Diagram',
+    body: `\`\`\`mermaid\n${generateERDiagram(entities, schemas.relationships || [])}\n\`\`\``,
+    ...partialFields,
+  };
+}
+
+function _buildDiagramOnlyPlan(projectDir, config, onlySections) {
+  const docs = [];
+  if (onlySections.has('module-graph') && _wantsSection(projectDir, config, 'docs-canonical/ARCHITECTURE.md', 'module-graph')) {
+    docs.push({
+      path: remapDocPath(config, 'docs-canonical/ARCHITECTURE.md'),
+      sections: [_buildModuleGraphSection(projectDir, config)],
+    });
+  }
+  if (onlySections.has('entity-diagram') && _wantsSection(projectDir, config, 'docs-canonical/DATA-MODEL.md', 'entity-diagram')) {
+    const profile = detectProjectProfile(projectDir, config);
+    const primaryFramework = profile.primary?.framework || profile.frameworks[0] || '';
+    const profileName = config.profile || 'standard';
+    const allowedCanonical = new Set(PROFILES[profileName]?.requiredFiles?.canonical || []);
+    const constrainedProfile = profileName === 'cli' || profileName === 'library';
+    if (!constrainedProfile || allowedCanonical.has('docs-canonical/DATA-MODEL.md')) {
+      const docTools = detectDocTools(projectDir);
+      const schemas = scanSchemasDeep(projectDir, { framework: primaryFramework }, docTools, config);
+      const entities = schemas.entities || [];
+      if (entities.length > 0) {
+        const tier = surfaceTier(schemas.scanTier, entities);
+        const partialReason = tier.degraded
+          ? `entities read by the pattern fallback: ${tier.reason || 'no syntax tree'}`
+          : tier.patternRead
+            ? `entities read by pattern: no parser exists for ${tier.patternLanguages.join(', ') || 'this language'}, so a form the patterns do not match is missing`
+            : null;
+        docs.push({
+          path: remapDocPath(config, 'docs-canonical/DATA-MODEL.md'),
+          sections: [_buildEntityDiagramSection(entities, schemas, partialReason ? { completeness: 'partial', partialReason } : {})],
+        });
+      }
+    }
+  }
+  return { docs, agentTasks: [], notes: [] };
 }
 
 // Original implementation, renamed so the public buildMemoryPlan can wrap it.
@@ -564,14 +629,7 @@ function _buildMemoryPlanUncached(projectDir, config = {}) {
     // graph, only for a doc that asks for it or is about to be created, so a
     // project without the marker never pays for the graph (FR-008).
     if (_wantsSection(projectDir, config, 'docs-canonical/ARCHITECTURE.md', 'module-graph')) {
-      const graph = renderModuleGraph(buildImportGraph(projectDir, config), config);
-      sections.push({
-        id: 'module-graph',
-        source: 'code',
-        heading: 'Module Graph',
-        body: graph.body,
-        ...(graph.completeness === 'partial' ? { completeness: 'partial', partialReason: graph.partialReason } : {}),
-      });
+      sections.push(_buildModuleGraphSection(projectDir, config));
     }
     docs.push({ path: 'docs-canonical/ARCHITECTURE.md', sections });
   }
@@ -632,13 +690,7 @@ function _buildMemoryPlanUncached(projectDir, config = {}) {
       ...partial('entities'),
     }];
     if (_wantsSection(projectDir, config, 'docs-canonical/DATA-MODEL.md', 'entity-diagram')) {
-      sections.push({
-        id: 'entity-diagram',
-        source: 'code',
-        heading: 'Entity Diagram',
-        body: `\`\`\`mermaid\n${generateERDiagram(entities, schemas.relationships || [])}\n\`\`\``,
-        ...partial('entities'),
-      });
+      sections.push(_buildEntityDiagramSection(entities, schemas, partial('entities')));
     }
     sections.push(addTask('docs-canonical/DATA-MODEL.md', 'relationships',
       'Describe the relationships between the entities below and any key indexes.',

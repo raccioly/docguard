@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { assertDefaultDocWrites } from './shared-doc-roles.mjs';
 
 /**
  * DocGuard CLI — The enforcement tool for Canonical-Driven Development (CDD)
@@ -23,48 +22,14 @@ import { fileURLToPath } from 'node:url';
 
 // Version comes from shared.mjs, which reads package.json (single source of truth).
 // audit is now an alias for guard (old audit.mjs deleted — guard does everything it did + more)
-import { runInit } from './commands/init.mjs';
-import { runGuard } from './commands/guard.mjs';
-import { runScore } from './commands/score.mjs';
-import { runDiff } from './commands/diff.mjs';
-import { runAgents } from './commands/agents.mjs';
-import { runGenerate } from './commands/generate.mjs';
-import { runHooks, runNudgeHook } from './commands/hooks.mjs';
-import { runBadge } from './commands/badge.mjs';
-import { runCI } from './commands/ci.mjs';
-import { runRatchet } from './commands/ratchet.mjs';
-import { runFix } from './commands/fix.mjs';
-import { runWatch } from './commands/watch.mjs';
-import { runDiagnose } from './commands/diagnose.mjs';
-import { runSync } from './commands/sync.mjs';
-import { runPublish } from './commands/publish.mjs';
-import { runTrace } from './commands/trace.mjs';
-import { runLlms } from './commands/llms.mjs';
-import { runSetup } from './commands/setup.mjs';
-import { runUpgrade } from './commands/upgrade.mjs';
-import { runImpact } from './commands/impact.mjs';
-import { runExplain } from './commands/explain.mjs';
-import { runFeedback } from './commands/feedback.mjs';
-import { runVerify } from './commands/verify.mjs';
-import { runReport } from './commands/report.mjs';
-import { runMemory } from './commands/memory.mjs';
-import { runDemo } from './commands/demo.mjs';
-import { runAgent } from './commands/agent.mjs';
-import { runMcp } from './commands/mcp.mjs';
-import { runArchive } from './commands/retire.mjs';
-import { runSpecs } from './commands/specs.mjs';
-import { runReconcile } from './commands/reconcile.mjs';
-import { runReview } from './commands/review.mjs';
-import { runAnchors } from './commands/anchors.mjs';
-import { runRules } from './commands/rules.mjs';
-import { runIgnore } from './commands/ignore.mjs';
-import { runPolicy } from './commands/policy.mjs';
-import { runSensor } from './commands/sensor.mjs';
-import { detectRepositoryRootGuidance, renderRepositoryRootGuidance } from './repository-root.mjs';
+// @implements docguard.fast-core-and-architecture#FR-005
+async function loadCommand(modulePath, exportName) {
+  const mod = await import(modulePath);
+  return mod[exportName];
+}
 
 // ── Shared constants (imported to break circular dependencies) ──────────
 import { c, PROFILES, TOOL_VERSION as VERSION } from './shared.mjs';
-import { loadConfig } from './config.mjs';
 export { c, PROFILES };
 
 // ── Banner ─────────────────────────────────────────────────────────────────
@@ -997,6 +962,7 @@ async function main() {
 
   if (!headless) printBanner();
 
+  const { detectRepositoryRootGuidance, renderRepositoryRootGuidance } = await import('./repository-root.mjs');
   const rootGuidance = detectRepositoryRootGuidance(projectDir, {
     explicitDir: flags.dirExplicit,
     argv: args,
@@ -1006,13 +972,16 @@ async function main() {
   }
   // MCP loads config per tool call (with throwOnError: true) so a broken cwd
   // .docguard.json does not prevent the server from starting.
-  const config = command === 'mcp' ? {} : loadConfig(projectDir);
+  const config = command === 'mcp' ? {} : (await import('./config.mjs')).loadConfig(projectDir);
   // Init and diagnose --auto can scaffold several unrelated files and retain
   // their legacy default-layout contract. Generate, sync, and fix perform their
   // own target/section authorization so mapped layouts can use bounded writers.
   // `init` is deliberately absent: it configures a mapped layout and scaffolds
   // only the roles the mapping has not placed, so it never generates into a mapped
   // document. `setup` and `diagnose --auto` do generate and repair whole documents.
+  const assertDefaultDocWrites = command === 'setup' || command === 'diagnose' && flags.auto
+    ? (await import('./shared-doc-roles.mjs')).assertDefaultDocWrites
+    : null;
   if (command === 'setup' || command === 'diagnose' && flags.auto) assertDefaultDocWrites(config);
 
   // `--no-baseline` disables the committed adoption baseline for this run —
@@ -1082,64 +1051,64 @@ async function main() {
   switch (command) {
     case 'audit':
       // Permanent silent alias for guard (SURFACE-AUDIT §8.1).
-      runGuard(projectDir, config, flags);
+      (await loadCommand('./commands/guard.mjs', 'runGuard'))(projectDir, config, flags);
       break;
     case 'init':
-      await runInit(projectDir, config, flags);
+      await (await loadCommand('./commands/init.mjs', 'runInit'))(projectDir, config, flags);
       break;
     case 'setup':
       // v0.20: deprecated → dispatches to init --wizard
-      await runInit(projectDir, config, { ...flags, wizard: true });
+      await (await loadCommand('./commands/init.mjs', 'runInit'))(projectDir, config, { ...flags, wizard: true });
       break;
     case 'guard':
-      runGuard(projectDir, config, flags);
+      (await loadCommand('./commands/guard.mjs', 'runGuard'))(projectDir, config, flags);
       break;
     case 'score':
-      runScore(projectDir, config, flags);
+      (await loadCommand('./commands/score.mjs', 'runScore'))(projectDir, config, flags);
       break;
     case 'diff':
       // v0.20: `docguard diff --since <ref>` dispatches to the impact-mode
       // analyzer (post-commit "which docs reference files changed since X").
       // Without --since it's the standard current-state drift report.
       if (flags.since) {
-        runImpact(projectDir, config, flags);
+        (await loadCommand('./commands/impact.mjs', 'runImpact'))(projectDir, config, flags);
       } else {
-        runDiff(projectDir, config, flags);
+        (await loadCommand('./commands/diff.mjs', 'runDiff'))(projectDir, config, flags);
       }
       break;
     case 'agents':
       // A staleness check or a sync must bypass init's scaffolding, skill
       // installation and Spec Kit step (docguard.docs-verification-findings#FR-003).
-      if (flags.check || flags.sync) runAgents(projectDir, config, flags);
-      else await runInit(projectDir, config, { ...flags, with: ['agents'], skipPrompts: true });
+      if (flags.check || flags.sync) (await loadCommand('./commands/agents.mjs', 'runAgents'))(projectDir, config, flags);
+      else await (await loadCommand('./commands/init.mjs', 'runInit'))(projectDir, config, { ...flags, with: ['agents'], skipPrompts: true });
       break;
     case 'generate':
-      runGenerate(projectDir, config, flags);
+      (await loadCommand('./commands/generate.mjs', 'runGenerate'))(projectDir, config, flags);
       break;
     case 'agent':
       // v0.26 (field report §2): one-shot, dependency-ordered task graph with
       // pre-filled code-truth + per-task verify. Read-only; JSON by default.
       // @implements docguard.task-specific-agent-context#FR-010 {scope=statement}
-      runAgent(projectDir, config, flags);
+      (await loadCommand('./commands/agent.mjs', 'runAgent'))(projectDir, config, flags);
       break;
     case 'hooks':
       if (flags.claude || flags.list || flags.remove) {
         // Agent nudge, read-only inventory, and hook removal bypass the setup wizard.
-        runHooks(projectDir, config, flags);
+        (await loadCommand('./commands/hooks.mjs', 'runHooks'))(projectDir, config, flags);
         break;
       }
-      await runInit(projectDir, config, { ...flags, with: ['hooks'], skipPrompts: true });
+      await (await loadCommand('./commands/init.mjs', 'runInit'))(projectDir, config, { ...flags, with: ['hooks'], skipPrompts: true });
       break;
     case 'nudge-hook':
       // Runtime for the Claude Code PostToolUse hook. stdout is the machine
       // channel (headless — see the jsonMode/banner gate above).
-      runNudgeHook(projectDir);
+      (await loadCommand('./commands/hooks.mjs', 'runNudgeHook'))(projectDir);
       break;
     case 'badge':
-      await runInit(projectDir, config, { ...flags, with: ['badge'], skipPrompts: true });
+      await (await loadCommand('./commands/init.mjs', 'runInit'))(projectDir, config, { ...flags, with: ['badge'], skipPrompts: true });
       break;
     case 'ratchet':
-      runRatchet(projectDir, config, flags);
+      (await loadCommand('./commands/ratchet.mjs', 'runRatchet'))(projectDir, config, flags);
       break;
     case 'ci':
       // v0.33: restored as a first-class command. The v0.20 deprecation
@@ -1148,106 +1117,106 @@ async function main() {
       // and (b) printed init chrome into `--format json` stdout, corrupting
       // it for parsers. A pipeline gate must be read-only and machine-clean,
       // so it dispatches straight to runCI like guard/score.
-      runCI(projectDir, config, flags);
+      (await loadCommand('./commands/ci.mjs', 'runCI'))(projectDir, config, flags);
       break;
     case 'fix':
-      runFix(projectDir, config, flags);
+      (await loadCommand('./commands/fix.mjs', 'runFix'))(projectDir, config, flags);
       break;
     case 'diagnose':
-      runDiagnose(projectDir, config, flags);
+      (await loadCommand('./commands/diagnose.mjs', 'runDiagnose'))(projectDir, config, flags);
       break;
     case 'watch':
-      runWatch(projectDir, config, flags);
+      (await loadCommand('./commands/watch.mjs', 'runWatch'))(projectDir, config, flags);
       break;
     case 'sync':
-      runSync(projectDir, config, flags);
+      (await loadCommand('./commands/sync.mjs', 'runSync'))(projectDir, config, flags);
       break;
     case 'publish':
-      await runInit(projectDir, config, { ...flags, with: ['publish'], skipPrompts: true });
+      await (await loadCommand('./commands/init.mjs', 'runInit'))(projectDir, config, { ...flags, with: ['publish'], skipPrompts: true });
       break;
     case 'trace':
-      runTrace(projectDir, config, flags);
+      (await loadCommand('./commands/trace.mjs', 'runTrace'))(projectDir, config, flags);
       break;
     case 'llms':
-      await runInit(projectDir, config, { ...flags, with: ['llms'], skipPrompts: true });
+      await (await loadCommand('./commands/init.mjs', 'runInit'))(projectDir, config, { ...flags, with: ['llms'], skipPrompts: true });
       break;
     case 'upgrade':
-      await runUpgrade(projectDir, config, flags);
+      await (await loadCommand('./commands/upgrade.mjs', 'runUpgrade'))(projectDir, config, flags);
       break;
     case 'impact':
       // v0.20: deprecated alias for `diff --since`. Default --since HEAD~1
       // matches impact's historical behavior.
-      runImpact(projectDir, config, { ...flags, since: flags.since || 'HEAD~1' });
+      (await loadCommand('./commands/impact.mjs', 'runImpact'))(projectDir, config, { ...flags, since: flags.since || 'HEAD~1' });
       break;
     case 'explain':
-      runExplain(projectDir, config, flags);
+      (await loadCommand('./commands/explain.mjs', 'runExplain'))(projectDir, config, flags);
       break;
     case 'feedback':
       // v0.27 (field report #3 / LLM feedback loop): collect low-confidence
       // findings (likely false positives) → local record + 1-click prefilled,
       // redacted, capped GitHub issue URL. Opt-in; nothing filed automatically.
-      runFeedback(projectDir, config, flags);
+      (await loadCommand('./commands/feedback.mjs', 'runFeedback'))(projectDir, config, flags);
       break;
     case 'verify':
       // v0.28 (field report #5): extract documented numbers/limits/enums as a
       // verification task list for the agent to check against code (semantic
       // drift — the class regex/AST can't see). Read-only.
-      runVerify(projectDir, config, flags);
+      (await loadCommand('./commands/verify.mjs', 'runVerify'))(projectDir, config, flags);
       break;
     case 'report':
       // Compliance-evidence bundle (guard + score + ALCOA+ + fix history +
       // integrity hash). Evidence, not a gate — always exits 0; guard/ci fail
       // builds. Auditors need evidence collection that never self-censors.
-      runReport(projectDir, config, flags);
+      (await loadCommand('./commands/report.mjs', 'runReport'))(projectDir, config, flags);
       break;
     case 'mcp':
       // MCP stdio server — guard/score/explain/verify-claims/diagnose as tools
       // for MCP clients. Long-lived; resolves when stdin closes.
-      await runMcp(projectDir, config, flags);
+      await (await loadCommand('./commands/mcp.mjs', 'runMcp'))(projectDir, config, flags);
       break;
     case 'memory':
-      runMemory(projectDir, config, flags);
+      (await loadCommand('./commands/memory.mjs', 'runMemory'))(projectDir, config, flags);
       break;
     case 'retire':
     case 'archive': // Development alias; `retire` avoids collision with Spec Kit Archive.
-      runArchive(projectDir, config, flags);
+      (await loadCommand('./commands/retire.mjs', 'runArchive'))(projectDir, config, flags);
       break;
     case 'specs':
-      runSpecs(projectDir, config, flags);
+      (await loadCommand('./commands/specs.mjs', 'runSpecs'))(projectDir, config, flags);
       break;
     case 'reconcile':
-      runReconcile(projectDir, config, flags);
+      (await loadCommand('./commands/reconcile.mjs', 'runReconcile'))(projectDir, config, flags);
       break;
     case 'review':
       // docguard.doc-dependency-lock#FR-005: the doc lock's only writer.
-      runReview(projectDir, config, flags);
+      (await loadCommand('./commands/review.mjs', 'runReview'))(projectDir, config, flags);
       break;
     case 'anchors':
       // docguard.requirement-anchors#FR-021: read-only listing.
-      runAnchors(projectDir, config, flags);
+      (await loadCommand('./commands/anchors.mjs', 'runAnchors'))(projectDir, config, flags);
       break;
     case 'rules':
       // docguard.path-scoped-rules#FR-005: read-only.
-      runRules(projectDir, config, flags);
+      (await loadCommand('./commands/rules.mjs', 'runRules'))(projectDir, config, flags);
       break;
     case 'ignore':
       // docguard.ignore-reasons#FR-007, FR-008: read-only.
-      runIgnore(projectDir, config, flags);
+      (await loadCommand('./commands/ignore.mjs', 'runIgnore'))(projectDir, config, flags);
       break;
     case 'sensor':
       // docguard.aidlc-plugin#FR-001: AWS AI-DLC sensor contract (one JSON line).
-      runSensor(projectDir, config, flags);
+      (await loadCommand('./commands/sensor.mjs', 'runSensor'))(projectDir, config, flags);
       break;
     case 'policy':
       // docguard.enforcement-ladder#FR-006–FR-010: read-only.
-      runPolicy(projectDir, config, flags);
+      (await loadCommand('./commands/policy.mjs', 'runPolicy'))(projectDir, config, flags);
       break;
     case 'demo':
       // v0.21: zero-install "ah-ha" moment — runs guard against a baked-in
       // fixture (templates/demo-fixture/) and prints curated drift findings
       // with real-world-impact annotations. No state changes outside the
       // temp fixture dir, which is cleaned up on exit.
-      runDemo(projectDir, config, flags);
+      (await loadCommand('./commands/demo.mjs', 'runDemo'))(projectDir, config, flags);
       break;
     default:
       console.error(`${c.red}Unknown command: ${command}${c.reset}`);
