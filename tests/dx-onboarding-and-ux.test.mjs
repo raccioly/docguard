@@ -76,6 +76,42 @@ describe('FR-001: Day-1 Smart Mode onboarding (--write, --yes, --baseline)', () 
     assert.ok(existsSync(join(skelDir, '.docguard.json')));
     assert.ok(existsSync(join(skelDir, 'docs-canonical/ARCHITECTURE.md')));
   });
+
+  it('preserves an existing baseline on init -y --baseline and refuses when coverage gaps exist', async () => {
+    const dir = makeTempDir('dg-p3-init-preserve-');
+    mkdirSync(join(dir, 'src'), { recursive: true });
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'demo', version: '1.0.0' }));
+    writeFileSync(join(dir, 'src/index.js'), 'export const x = 1;\n');
+    const handCrafted = {
+      version: 2,
+      generatedAt: '2026-12-01T00:00:00.000Z',
+      count: 9,
+      fingerprints: Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`custom-fp-${i}`, 1])),
+    };
+    writeFileSync(join(dir, '.docguard.baseline.json'), JSON.stringify(handCrafted, null, 2));
+
+    const res = cli(dir, ['init', '-y', '--baseline']);
+    assert.equal(res.status, 0, res.stderr);
+    const after = JSON.parse(readFileSync(join(dir, '.docguard.baseline.json'), 'utf8'));
+    assert.deepEqual(after, handCrafted, 'existing baseline must not be overwritten by init --baseline');
+
+    // Also test coverage-gap refusal when a git repository fails observation (e.g. corrupt .git/index)
+    const { fixtureGit } = await import('./helpers/git.mjs');
+    const gapDir = makeTempDir('dg-p3-init-gap-');
+    fixtureGit(gapDir, ['init', '-q', '-b', 'main']);
+    fixtureGit(gapDir, ['config', 'user.email', 'test@example.com']);
+    fixtureGit(gapDir, ['config', 'user.name', 'Tester']);
+    mkdirSync(join(gapDir, 'src'), { recursive: true });
+    writeFileSync(join(gapDir, 'package.json'), JSON.stringify({ name: 'gap-demo', version: '1.0.0' }));
+    writeFileSync(join(gapDir, 'src/index.js'), 'export const g = 1;\n');
+    fixtureGit(gapDir, ['add', '-A']);
+    fixtureGit(gapDir, ['commit', '-qm', 'init']);
+    writeFileSync(join(gapDir, '.git', 'index'), 'CORRUPT_INDEX');
+    const gapRes = cli(gapDir, ['init', '-y', '--baseline']);
+    assert.equal(gapRes.status, 0, gapRes.stderr);
+    assert.match(gapRes.stdout, /Baseline not written/);
+    assert.equal(existsSync(join(gapDir, '.docguard.baseline.json')), false, 'must refuse baseline write when coverage gaps exist');
+  });
 });
 
 describe('FR-002: ALCOA+ gated behind --alcoa in human score output', () => {

@@ -33,6 +33,7 @@ import { glossaryPath, starterGlossary } from '../shared-glossary.mjs';
 import { CODE_EXTENSIONS as LANGUAGE_CODE_EXTENSIONS } from '../shared-languages.mjs';
 import { runGuardInternal } from './guard.mjs';
 import { saveBaseline, BASELINE_FILE } from '../writers/baseline.mjs';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 
 // v0.20: scaffolder names that can be passed via `init --with <name>` and
 // dispatched to their writers. CI scaffolding is distinct from the standalone
@@ -135,10 +136,21 @@ function scaffoldTemplateFile(projectDir, templateName, destRel, labels) {
   return 'created';
 }
 
-function captureInitBaseline(projectDir) {
+function captureInitBaseline(projectDir, flags = {}) {
+  const existing = resolveStatePath(projectDir, 'baseline');
+  if (existing.exists && !flags.force) {
+    console.log(`  ${c.dim}⏭️  Existing baseline preserved at ${existing.rel}; pass --force or run \`docguard guard --update-baseline\` to replace it${c.reset}\n`);
+    return;
+  }
   try {
     const freshConfig = loadConfig(projectDir);
-    const data = runGuardInternal(projectDir, freshConfig);
+    const data = runGuardInternal(projectDir, { ...freshConfig, baseline: false });
+    const gaps = data.verdicts?.gaps || [];
+    if (gaps.length > 0) {
+      const ops = [...new Set(gaps.map(g => g.operation || 'observation'))].join(', ');
+      console.log(`  ${c.yellow}⚠${c.reset}  Baseline not written: ${gaps.length} observation(s) failed (${ops}), so some findings were withheld; run \`docguard guard --update-baseline\` once healthy\n`);
+      return;
+    }
     const count = saveBaseline(projectDir, data.findings || []);
     console.log(`  ${c.green}✅${c.reset} Captured baseline: ${count} finding(s) recorded (${c.dim}run \`docguard guard\` cleanly today${c.reset})\n`);
   } catch (err) {
@@ -183,13 +195,20 @@ function scaffoldCI(projectDir, flags, config = null) {
   if (existing) copyFileSync(target, target + '.bak');
   safeWrite(target, content);
   console.log(`  ${c.green}✅ .github/workflows/docguard.yml ${existing ? 'replaced (backup: docguard.yml.bak)' : 'created, gated with --fail-on-warning'}${c.reset}`);
-  if (ratchet && !existsSync(resolve(root, BASELINE_FILE))) {
+  const existingBaseline = resolveStatePath(projectDir, 'baseline');
+  if (ratchet && !existingBaseline.exists) {
     try {
-      const data = runGuardInternal(projectDir, config || {});
-      const n = saveBaseline(projectDir, data.findings || []);
-      console.log(`  ${c.green}✅ ${BASELINE_FILE} written (${n} finding(s) accepted as they are today); commit it with the workflow${c.reset}`);
+      const data = runGuardInternal(projectDir, { ...(config || {}), baseline: false });
+      const gaps = data.verdicts?.gaps || [];
+      if (gaps.length > 0) {
+        const ops = [...new Set(gaps.map(g => g.operation || 'observation'))].join(', ');
+        console.log(`  ${c.yellow}⚠ ${existingBaseline.rel} not written (${gaps.length} observation(s) failed: ${ops}); run \`docguard guard --update-baseline\` before the first pipeline run${c.reset}`);
+      } else {
+        const n = saveBaseline(projectDir, data.findings || []);
+        console.log(`  ${c.green}✅ ${existingBaseline.rel} written (${n} finding(s) accepted as they are today); commit it with the workflow${c.reset}`);
+      }
     } catch (err) {
-      console.log(`  ${c.yellow}⚠ ${BASELINE_FILE} not written (${err.message}); run \`docguard guard --update-baseline\` before the first pipeline run${c.reset}`);
+      console.log(`  ${c.yellow}⚠ ${existingBaseline.rel} not written (${err.message}); run \`docguard guard --update-baseline\` before the first pipeline run${c.reset}`);
     }
   }
 }
@@ -633,7 +652,7 @@ export async function runInit(projectDir, configArg, flags) {
     if (!flags.write) {
       console.log(`  ${c.dim}Next: run \`docguard generate --plan --write\` (or \`docguard init --write\`) to write the scanned docs above, then \`docguard guard\`.${c.reset}\n`);
     } else if (flags.baseline) {
-      captureInitBaseline(projectDir);
+      captureInitBaseline(projectDir, flags);
     }
     // Smart init still honors explicit workflow/scaffolder requests after the
     // plan, with the same ordering and stop-on-failure semantics as skeletons.
@@ -959,7 +978,7 @@ poetry.lock
     scaffoldGlossary(projectDir, config);
     console.log('');
   }
-  if (flags.baseline) captureInitBaseline(projectDir);
+  if (flags.baseline) captureInitBaseline(projectDir, flags);
   if (Array.isArray(flags.with) && flags.with.length > 0) {
     await runScaffolders(projectDir, config, flags, flags.with);
   }
