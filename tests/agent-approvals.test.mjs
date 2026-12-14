@@ -98,6 +98,8 @@ describe('the policy decides who may record each step', () => {
     assert.equal(done.status, 0, done.out + done.err);
     assert.deepEqual(entry(dir, 'acme.alpha').reviewed.reconciliation.outcomes.at(-1).approvedBy,
       { kind: 'agent', role: 'reviewer', model: 'claude-opus-5-5', evidence: 'reviews/alpha.md' });
+    const renderedSpec = readFileSync(join(dir, 'specs/001-alpha/spec.md'), 'utf8');
+    assert.ok(renderedSpec.includes('Recorded by: agent (reviewer, claude-opus-5-5), review `reviews/alpha.md`.'), renderedSpec);
     commitAll(dir, 'complete');
     assert.equal(run(dir, ['specs', '--check']).status, 0, 'the recorded approver survives re-projection');
   });

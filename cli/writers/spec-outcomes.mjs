@@ -72,7 +72,7 @@ export function appendImplementationOutcome(content, outcome) {
   // docguard.agent-approvals#FR-001: who recorded it, when a command was told.
   const by = outcome.approvedBy;
   const recorded = by
-    ? ` Recorded by: ${by.kind}${[by.role, by.model].filter(Boolean).length ? ` (${[by.role, by.model].filter(Boolean).map(clean).join(', ')})` : ''}${by.evidence ? `, review \`${by.evidence}\`` : ''}.`
+    ? ` Recorded by: ${by.kind}${[by.role, by.model].filter(Boolean).length ? ` (${[by.role, by.model].filter(Boolean).map(item => clean(item)).join(', ')})` : ''}${by.evidence ? `, review \`${by.evidence}\`` : ''}.`
     : '';
   const line = `- \`${outcome.revision}\` — ${reason} Evidence: ${evidence}. Accepted deviations: ${deviations}. Successor: ${successor}.${skipped}${recorded}${formatOutcomeBlobs(outcome.evidenceBlobs)}`;
   const block = `${START}\n## Implementation Outcomes\n\n${line}\n${END}`;
