@@ -894,31 +894,34 @@ function gitignoreCoversEnv(projectDir, gitignore) {
     const pattern = (negated ? trimmed.slice(1) : trimmed).trim().replace(/^\/+/, '');
     if (!pattern) continue;
 
-    if (/^(?:\*\*\/|\*\/)?(?:\*?\.env(?:\.local|\*|\.\*)?)$/.test(pattern)) {
+    if (/^(?:\*\*\/|\*\/)?(?:\*?\.env\*?)$/.test(pattern)) {
       rootIgnored = !negated;
       if (negated) subIgnored = false;
       continue;
     }
 
-    if (/^[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\/(?:\*?\.env(?:\.local|\*|\.\*)?)$/.test(pattern)) {
+    if (/^[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\/(?:\*?\.env\*?)$/.test(pattern)) {
       subIgnored = !negated;
       if (!negated) {
-        const probe = pattern.replace(/\*\.env.*$/, '.env').replace(/\.env.*$/, '.env');
+        const probe = pattern.replace(/\*\.env\*?$/, '.env').replace(/\.env\*?$/, '.env');
         if (probe && !candidates.includes(probe)) candidates.push(probe);
       }
     }
   }
 
   if (existsSync(resolve(projectDir, '.git'))) {
+    let gitRan = false;
     for (const probe of candidates) {
-      const r = spawnSync('git', ['check-ignore', '-q', '--no-index', '--', probe], {
+      const r = spawnSync('git', ['check-ignore', '-q', '--', probe], {
         cwd: projectDir,
         stdio: 'ignore',
         timeout: 5000,
       });
+      if (r.error || r.status === null || r.status > 1) continue;
+      gitRan = true;
       if (r.status === 0) return true;
     }
-    return false;
+    if (gitRan) return false;
   }
 
   return rootIgnored || subIgnored;

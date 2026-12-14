@@ -316,25 +316,57 @@ describe('Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes)', () =
     const res = validateSecurity(dir, {});
     assert.ok([...res.errors, ...res.warnings].some(msg => msg.includes('.env.production')));
 
-    for (const validPattern of ['.env', '/.env', '.env*', '**/.env', '*.env', 'backend/.env']) {
+    const validPatterns = ['.env', '/.env', '.env*', '**/.env', '*.env', 'backend/.env'];
+    const invalidContents = ['# .env\n', '!.env\n', '.env\n!.env\n', '.env.example\n', '.env.local\n', '.env.*\n'];
+
+    for (const validPattern of validPatterns) {
       const okDir = makeTempDir('dg-sec010-ok-', t);
       writeFileSync(join(okDir, '.gitignore'), `${validPattern}\n`);
       const okRes = validateSecurity(okDir, {});
-      assert.equal(okRes.findings.some(f => f.code === 'SEC010'), false, `SEC010 false positive for ${validPattern}`);
+      assert.equal(okRes.findings.some(f => f.code === 'SEC010'), false, `SEC010 false positive outside git for ${validPattern}`);
     }
-    for (const invalidContent of ['# .env\n', '!.env\n', '.env\n!.env\n', '.env.example\n']) {
+    for (const invalidContent of invalidContents) {
       const badDir = makeTempDir('dg-sec010-bad-', t);
       writeFileSync(join(badDir, '.gitignore'), invalidContent);
       const badRes = validateSecurity(badDir, {});
-      assert.equal(badRes.findings.some(f => f.code === 'SEC010'), true, `SEC010 must fire for ${JSON.stringify(invalidContent)}`);
+      assert.equal(badRes.findings.some(f => f.code === 'SEC010'), true, `SEC010 must fire outside git for ${JSON.stringify(invalidContent)}`);
     }
-    // Real git repo with git check-ignore semantics (including nested override)
+
+    // Real git repo with git check-ignore semantics (same pass/warn matrix)
     const gitOkDir = makeTempDir('dg-sec010-git-', t);
     fixtureGit(gitOkDir, ['init']);
-    writeFileSync(join(gitOkDir, '.gitignore'), '.env\n**/.env\n');
-    assert.equal(validateSecurity(gitOkDir, {}).findings.some(f => f.code === 'SEC010'), false);
-    writeFileSync(join(gitOkDir, '.gitignore'), '.env\n!.env\n');
-    assert.equal(validateSecurity(gitOkDir, {}).findings.some(f => f.code === 'SEC010'), true);
+    for (const validPattern of validPatterns) {
+      writeFileSync(join(gitOkDir, '.gitignore'), `${validPattern}\n`);
+      assert.equal(validateSecurity(gitOkDir, {}).findings.some(f => f.code === 'SEC010'), false, `SEC010 false positive inside git for ${validPattern}`);
+    }
+    for (const invalidContent of invalidContents) {
+      writeFileSync(join(gitOkDir, '.gitignore'), invalidContent);
+      assert.equal(validateSecurity(gitOkDir, {}).findings.some(f => f.code === 'SEC010'), true, `SEC010 must fire inside git for ${JSON.stringify(invalidContent)}`);
+    }
+
+    // Tracked .env must still trigger SEC010 even if .gitignore later ignores .env
+    const trackedEnvDir = makeTempDir('dg-sec010-tracked-', t);
+    fixtureGit(trackedEnvDir, ['init', '-q', '-b', 'main']);
+    fixtureGit(trackedEnvDir, ['config', 'user.email', 'test@example.com']);
+    fixtureGit(trackedEnvDir, ['config', 'user.name', 'Tester']);
+    writeFileSync(join(trackedEnvDir, '.gitignore'), '.env\n');
+    writeFileSync(join(trackedEnvDir, '.env'), 'SECRET=placeholder\n');
+    fixtureGit(trackedEnvDir, ['add', '-f', '.env', '.gitignore']);
+    fixtureGit(trackedEnvDir, ['commit', '-qm', 'track env']);
+    assert.equal(validateSecurity(trackedEnvDir, {}).findings.some(f => f.code === 'SEC010'), true, 'tracked .env must fire SEC010');
+
+    // When .git exists but git binary is unavailable on PATH, fall back to pattern matching
+    const emptyBin = makeTempDir('dg-sec010-nogitbin-', t);
+    const prevPath = process.env.PATH;
+    process.env.PATH = emptyBin;
+    try {
+      writeFileSync(join(gitOkDir, '.gitignore'), '.env\n');
+      assert.equal(validateSecurity(gitOkDir, {}).findings.some(f => f.code === 'SEC010'), false, 'missing git binary must fall back to pattern matching');
+      writeFileSync(join(gitOkDir, '.gitignore'), '.env.local\n');
+      assert.equal(validateSecurity(gitOkDir, {}).findings.some(f => f.code === 'SEC010'), true, 'missing git binary fallback must reject .env.local');
+    } finally {
+      process.env.PATH = prevPath;
+    }
   });
 
   // @req docguard.trust-and-safety-fixes#FR-008
