@@ -73,8 +73,13 @@ export const FILE_KINDS = Object.freeze(['own', 'template', 'fixture', 'test', '
  * @param {string} pattern - glob pattern
  * @returns {RegExp}
  */
+const _compileGlobCache = new Map();
+const MAX_COMPILE_GLOB_CACHE = 1024;
+
 export function compileGlob(pattern) {
   const glob = String(pattern);
+  const cached = _compileGlobCache.get(glob);
+  if (cached) return cached;
   let re = '';
   for (let i = 0; i < glob.length; i++) {
     const ch = glob[i];
@@ -101,7 +106,10 @@ export function compileGlob(pattern) {
       re += ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
   }
-  return new RegExp(`^${re}$`);
+  const compiled = new RegExp(`^${re}$`);
+  if (_compileGlobCache.size >= MAX_COMPILE_GLOB_CACHE) _compileGlobCache.delete(_compileGlobCache.keys().next().value);
+  _compileGlobCache.set(glob, compiled);
+  return compiled;
 }
 
 

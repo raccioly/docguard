@@ -58,6 +58,10 @@ function pluginsFor(filename) {
   return ['jsx', ...base];
 }
 
+export const AST_CACHE_MAX_ENTRIES = 128;
+export const AST_CACHE_MAX_BYTES = 8 * 1024 * 1024;
+const _astCacheBytes = new WeakMap();
+
 /**
  * Parse JS/TS source into a Babel AST.
  * @returns {{ ast: object|null, ok: boolean, error: string|null }}
@@ -73,7 +77,13 @@ export function parseJsTs(content, filename = 'file.ts') {
   if (canCache) {
     const ext = extname(filename || '').toLowerCase();
     cacheKey = `${ext}\0${str.length}\0${createHash('sha1').update(str).digest('hex')}`;
-    if (ctx.ast.has(cacheKey)) return ctx.ast.get(cacheKey);
+    if (ctx.ast.has(cacheKey)) {
+      const hit = ctx.ast.get(cacheKey);
+      // Refresh LRU position without storing oversized wrapper objects in callers' view
+      ctx.ast.delete(cacheKey);
+      ctx.ast.set(cacheKey, hit);
+      return hit;
+    }
   }
   let res;
   try {
@@ -87,7 +97,19 @@ export function parseJsTs(content, filename = 'file.ts') {
   } catch (err) {
     res = { ast: null, ok: false, error: err && err.message ? err.message : String(err) };
   }
-  if (canCache && ctx.ast.size < 512) ctx.ast.set(cacheKey, res);
+  if (canCache) {
+    let bytes = _astCacheBytes.get(ctx.ast) || 0;
+    const weights = _astCacheBytes.get(res) || str.length;
+    _astCacheBytes.set(res, weights);
+    while (ctx.ast.size >= AST_CACHE_MAX_ENTRIES || (ctx.ast.size > 0 && bytes + str.length > AST_CACHE_MAX_BYTES)) {
+      const oldestKey = ctx.ast.keys().next().value;
+      const oldestVal = ctx.ast.get(oldestKey);
+      ctx.ast.delete(oldestKey);
+      bytes = Math.max(0, bytes - (_astCacheBytes.get(oldestVal) || 0));
+    }
+    ctx.ast.set(cacheKey, res);
+    _astCacheBytes.set(ctx.ast, bytes + str.length);
+  }
   return res;
 }
 

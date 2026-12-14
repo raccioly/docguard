@@ -213,20 +213,27 @@ function batchLastGitDates(dir, filePaths) {
 
 /**
  * Read committed source changes once, including additions and deletions.
+ * Paginates via `--skip` / `--max-count` so large histories never overflow `maxBuffer`.
  */
-function getCodeHistory(dir, ignored) {
-  // One query per validation, independent of document count/review dates.
-  // NUL-delimited names also handle spaces/newlines without shell parsing.
-  const out = execFileSync('git',
-    ['log', '--format=%x1e%H%x00%aI%x00%cI', '--name-only', '-z', '--no-renames', '--',
-      ...CODE_PATHS, ':(exclude).local/**', ':(exclude)**/.local/**'],
-    { cwd: dir, encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 16 * 1024 * 1024 });
-  return out.split('\x1e').slice(1).map(record => {
-    const [hash, authorDate, commitDate, ...names] = record.split('\0');
-    const paths = names.map(name => name.replace(/^\n/, '')).filter(name =>
-      name && CODE_EXTS.includes(extname(name)) && !ignored(name));
-    return { hash, date: new Date(authorDate), since: new Date(commitDate), paths };
-  }).filter(commit => commit.paths.length);
+export function getCodeHistory(dir, ignored, { pageSize = 500 } = {}) {
+  const commits = [];
+  let skip = 0;
+  for (;;) {
+    const out = execFileSync('git',
+      ['log', `--skip=${skip}`, `--max-count=${pageSize}`, '--format=%x1e%H%x00%aI%x00%cI', '--name-only', '-z', '--no-renames', '--',
+        ...CODE_PATHS, ':(exclude).local/**', ':(exclude)**/.local/**'],
+      { cwd: dir, encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 16 * 1024 * 1024 });
+    const records = out.split('\x1e').slice(1);
+    for (const record of records) {
+      const [hash, authorDate, commitDate, ...names] = record.split('\0');
+      const paths = names.map(name => name.replace(/^\n/, '')).filter(name =>
+        name && CODE_EXTS.includes(extname(name)) && !ignored(name));
+      if (paths.length) commits.push({ hash, date: new Date(authorDate), since: new Date(commitDate), paths });
+    }
+    if (records.length < pageSize) break;
+    skip += records.length;
+  }
+  return commits;
 }
 
 /**

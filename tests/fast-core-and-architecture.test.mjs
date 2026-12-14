@@ -65,7 +65,7 @@ describe('FR-001 & FR-002: RunContext caching and ignore/walk reuse', () => {
   });
 
   it('caches loadDocguardIgnoreEntries inside RunContext and preserves 3+-star glob parity', async () => {
-    const { openRunContext, closeRunContext } = await import('../cli/run-context.mjs');
+    const { openRunContext, closeRunContext, currentRunContext } = await import('../cli/run-context.mjs');
     const { buildIgnoreFilter, loadDocguardIgnoreEntries } = await import('../cli/shared-ignore.mjs');
     const dir = makeTempDir('dg-ignore-ctx-');
     writeFileSync(join(dir, '.docguardignore'), 'dist/ # build artifact\n');
@@ -74,6 +74,7 @@ describe('FR-001 & FR-002: RunContext caching and ignore/walk reuse', () => {
     try {
       const first = loadDocguardIgnoreEntries(dir);
       assert.equal(first.length, 1);
+      assert.equal(Object.isFrozen(first), true, 'cached loadDocguardIgnoreEntries array must be frozen');
       assert.equal(loadDocguardIgnoreEntries(dir), first);
     } finally {
       closeRunContext();
@@ -83,6 +84,48 @@ describe('FR-001 & FR-002: RunContext caching and ignore/walk reuse', () => {
     assert.equal(filter('nested/xxaybzz.js'), true);
     assert.equal(filter('exact.txt'), true);
     assert.equal(filter('sub/exact.txt'), false);
+
+    // compileGlob caching + 3+* linear matcher timing check
+    const { compileGlob } = await import('../cli/shared-file-kind.mjs');
+    assert.equal(compileGlob('src/**/*.mjs'), compileGlob('src/**/*.mjs'), 'compileGlob must reuse cached regex');
+    const t0 = Date.now();
+    const starFilter = buildIgnoreFilter(['a*b*c*d*e*f*g*h*x']);
+    assert.equal(starFilter('a'.repeat(500) + 'b'.repeat(500) + 'y'), false);
+    assert.ok(Date.now() - t0 < 200);
+
+    // Freshness getCodeHistory pagination + frozen listTrackedFiles + bounded LRU AST cache
+    const { getCodeHistory } = await import('../cli/validators/freshness.mjs');
+    const { listTrackedFiles } = await import('../cli/shared-git.mjs');
+    const { parseJsTs, AST_CACHE_MAX_ENTRIES } = await import('../cli/scanners/js-ast.mjs');
+    const { fixtureGit } = await import('./helpers/git.mjs');
+
+    const gdir = makeTempDir('dg-nits2-git-');
+    fixtureGit(gdir, ['init', '-q', '-b', 'main']);
+    fixtureGit(gdir, ['config', 'user.email', 't@example.com']);
+    fixtureGit(gdir, ['config', 'user.name', 'T']);
+    mkdirSync(join(gdir, 'src'), { recursive: true });
+    for (let i = 0; i < 7; i++) {
+      writeFileSync(join(gdir, 'src', 'app.js'), `export const v = ${i};\n`);
+      fixtureGit(gdir, ['add', '.']);
+      fixtureGit(gdir, ['commit', '-qm', `c${i}`]);
+    }
+    const histAll = getCodeHistory(gdir, () => false);
+    const histPaged = getCodeHistory(gdir, () => false, { pageSize: 2 });
+    assert.equal(histAll.length, 7);
+    assert.deepEqual(histPaged.map(c => c.hash), histAll.map(c => c.hash));
+
+    openRunContext(gdir);
+    try {
+      const tr = listTrackedFiles(gdir);
+      assert.equal(Object.isFrozen(tr), true, 'cached listTrackedFiles array must be frozen');
+      assert.equal(AST_CACHE_MAX_ENTRIES <= 256, true);
+      for (let i = 0; i < AST_CACHE_MAX_ENTRIES + 25; i++) {
+        parseJsTs(`export const x${i} = ${i};\n`, `f${i}.js`);
+      }
+      assert.equal(currentRunContext(gdir).ast.size <= AST_CACHE_MAX_ENTRIES, true, 'AST cache must stay bounded by LRU cap');
+    } finally {
+      closeRunContext();
+    }
   });
 });
 

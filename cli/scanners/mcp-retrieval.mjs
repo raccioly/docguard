@@ -8,10 +8,12 @@
  * @implements docguard.benchmarks-and-mcp-retrieval#FR-002 {scope=file}
  */
 
-import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { listCanonicalDocs } from '../shared-ignore.mjs';
 import { rootAgentDocs } from '../shared-agent-instructions.mjs';
+import { gitIgnoredPaths } from '../shared-git.mjs';
+import { treeKey } from '../sensor-cache.mjs';
 import { docStructure } from './doc-references.mjs';
 import { instructionFilesOnDisk, safeProjectPath } from './instruction-scopes.mjs';
 import { computeAnchorStatus, testReferences } from './anchors.mjs';
@@ -20,8 +22,15 @@ import { resolveStatePath } from '../shared-state-paths.mjs';
 const VALID_SCOPES = new Set(['all', 'canonical', 'specs', 'agent']);
 const MAX_SEARCH_LIMIT = 25;
 const DEFAULT_SEARCH_LIMIT = 10;
+const MAX_QUERY_CHARS = 512;
+const MAX_QUERY_TERMS = 24;
+const MAX_FILE_BYTES = 512 * 1024;
+const MAX_TOTAL_BYTES = 4 * 1024 * 1024;
 const SNIPPET_MAX_CHARS = 240;
 const REQUIREMENT_ITEM_CAP = 100;
+const MAX_BARE_MATCHES = 25;
+const _anchorStatusCache = new Map();
+const MAX_ANCHOR_STATUS_CACHE = 4;
 
 function listSpecDocs(projectDir) {
   const specsDir = resolve(projectDir, 'specs');
@@ -70,7 +79,12 @@ function discoverDocs(projectDir, config, scope) {
     } catch { continue; }
     safe.push(rel);
   }
-  return safe;
+  const ignoreInfo = safe.length ? gitIgnoredPaths(projectDir, safe) : null;
+  if (ignoreInfo?.ignored?.size) {
+    return safe.filter(rel => !ignoreInfo.ignored.has(rel));
+  }
+  // When git metadata is absent, still exclude local-only instruction files (e.g. CLAUDE.local.md).
+  return safe.filter(rel => !/(?:^|\/)(?:CLAUDE|AGENTS)\.local\.md$/i.test(rel));
 }
 
 function boundedSnippet(text, terms) {
@@ -120,20 +134,35 @@ export function searchDocs(projectDir, config = {}, { query, scope = 'all', limi
     throw new Error('query must be a non-empty string.');
   }
   const cleanQuery = query.trim();
+  if (cleanQuery.length > MAX_QUERY_CHARS) {
+    throw new Error(`query must be at most ${MAX_QUERY_CHARS} characters.`);
+  }
   const cappedLimit = Math.min(Math.max(1, Number.isInteger(limit) ? limit : Number(limit) || DEFAULT_SEARCH_LIMIT), MAX_SEARCH_LIMIT);
   const resolvedScope = typeof scope === 'string' && scope.trim() ? scope.trim() : 'all';
   const docs = discoverDocs(projectDir, config, resolvedScope);
 
   const phrase = cleanQuery.toLowerCase();
-  const terms = [...new Set(phrase.split(/\s+/).filter(Boolean))];
+  const terms = [...new Set(phrase.split(/\s+/).filter(Boolean))].slice(0, MAX_QUERY_TERMS);
   const hits = [];
+  let bytesRead = 0;
+  let truncatedByBudget = false;
 
   for (const doc of docs) {
+    const absDoc = resolve(projectDir, doc);
+    let docBytes = 0;
+    try { docBytes = statSync(absDoc).size; } catch { continue; }
+    if (docBytes > MAX_FILE_BYTES || (bytesRead + docBytes) > MAX_TOTAL_BYTES) {
+      truncatedByBudget = true;
+      if (bytesRead >= MAX_TOTAL_BYTES) break;
+      continue;
+    }
     let structure;
     let lines;
     try {
       structure = docStructure(projectDir, config, doc);
-      lines = readFileSync(resolve(projectDir, doc), 'utf8').split('\n');
+      const raw = readFileSync(absDoc, 'utf8');
+      bytesRead += Buffer.byteLength(raw, 'utf8');
+      lines = raw.split('\n');
     } catch {
       continue;
     }
@@ -186,7 +215,7 @@ export function searchDocs(projectDir, config = {}, { query, scope = 'all', limi
     query: cleanQuery,
     scope: resolvedScope,
     totalMatches: hits.length,
-    truncated: hits.length > results.length,
+    truncated: truncatedByBudget || hits.length > results.length,
     results,
   };
 }
@@ -209,6 +238,25 @@ function readRegistryMap(projectDir) {
   return map;
 }
 
+function cachedAnchorSnapshot(projectDir, config) {
+  const key = `${resolve(projectDir)}|${treeKey(projectDir)}|${JSON.stringify(config || {})}`;
+  if (_anchorStatusCache.has(key)) {
+    const val = _anchorStatusCache.get(key);
+    _anchorStatusCache.delete(key);
+    _anchorStatusCache.set(key, val);
+    return val;
+  }
+  const anchorStatus = computeAnchorStatus(projectDir, config, { ripple: false, tests: true });
+  const registry = readRegistryMap(projectDir);
+  const refs = testReferences(projectDir, config, anchorStatus.index);
+  const snapshot = { anchorStatus, registry, refs };
+  if (_anchorStatusCache.size >= MAX_ANCHOR_STATUS_CACHE) {
+    _anchorStatusCache.delete(_anchorStatusCache.keys().next().value);
+  }
+  _anchorStatusCache.set(key, snapshot);
+  return snapshot;
+}
+
 /**
  * Resolve one requirement by full (`specId#FR-001`) or bare (`FR-001`) ID,
  * returning its definition, spec status, anchored code links, and @req tests.
@@ -222,9 +270,7 @@ export function lookupRequirement(projectDir, config = {}, { id } = {}) {
   const targetSpecId = hashIdx >= 0 ? cleanId.slice(0, hashIdx) : null;
   const targetReqId = hashIdx >= 0 ? cleanId.slice(hashIdx + 1) : cleanId;
 
-  const anchorStatus = computeAnchorStatus(projectDir, config, { ripple: false, tests: true });
-  const registry = readRegistryMap(projectDir);
-  const refs = testReferences(projectDir, config, anchorStatus.index);
+  const { anchorStatus, registry, refs } = cachedAnchorSnapshot(projectDir, config);
 
   const entries = [];
   if (targetSpecId) {
@@ -237,6 +283,7 @@ export function lookupRequirement(projectDir, config = {}, { id } = {}) {
   // Deduplicate by identity (byQualified may map file#id and specId#id to same entry)
   const unique = [...new Map(entries.map(e => [e.identity, e])).values()]
     .sort((a, b) => a.identity.localeCompare(b.identity));
+  const capped = targetSpecId ? unique : unique.slice(0, MAX_BARE_MATCHES);
 
   const linksByReq = new Map();
   for (const link of anchorStatus.links) {
@@ -253,7 +300,7 @@ export function lookupRequirement(projectDir, config = {}, { id } = {}) {
     linksByReq.set(link.requirement, list);
   }
 
-  const matches = unique.map(entry => {
+  const matches = capped.map(entry => {
     const def = entry.definition;
     const identity = entry.identity;
     const anchors = (linksByReq.get(identity) || []).slice(0, REQUIREMENT_ITEM_CAP);
@@ -276,6 +323,8 @@ export function lookupRequirement(projectDir, config = {}, { id } = {}) {
   return {
     id: cleanId,
     found: matches.length > 0,
+    totalMatches: unique.length,
+    truncated: unique.length > capped.length,
     matches,
   };
 }

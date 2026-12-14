@@ -280,11 +280,12 @@ export function loadDocguardIgnoreEntries(projectDir, opts = {}) {
   const key = `${resolvePath(projectDir)}\0${JSON.stringify(opts || {})}`;
   return cachedInRun('ignore', key, () => {
     const p = resolvePath(projectDir, '.docguardignore');
-    if (!existsSync(p)) return [];
+    if (!existsSync(p)) return Object.freeze([]);
     try {
-      return parseDocguardIgnore(readFileSync(p, 'utf-8'), opts);
+      const parsed = parseDocguardIgnore(readFileSync(p, 'utf-8'), opts);
+      return Object.freeze(parsed.map(entry => Object.freeze({ ...entry })));
     } catch {
-      return [];
+      return Object.freeze([]);
     }
   }, projectDir);
 }

@@ -323,7 +323,7 @@ export function listTrackedFiles(dir) {
   try {
     const deleted = new Set(run(['ls-files', '-z', '--deleted']));
     const files = run(['ls-files', '-z', '--cached']);
-    const result = [...new Set(files)].filter(f => !deleted.has(f)).sort();
+    const result = Object.freeze([...new Set(files)].filter(f => !deleted.has(f)).sort());
     if (ctx) ctx.git.set(cacheKey, result);
     return result;
   } catch (err) {

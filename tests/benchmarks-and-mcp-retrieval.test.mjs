@@ -125,6 +125,55 @@ describe('FR-002: Bounded MCP retrieval (docguard_search_docs & docguard_require
     const confinedRes = responses.find(r => r.id === 4).result;
     assert.equal(confinedRes.isError, true, 'outside projectDir must be refused');
   });
+
+  it('caps query length, file/total bytes, bare-ID matches, and excludes gitignored CLAUDE.local.md', async (t) => {
+    const { fixtureGit } = await import('./helpers/git.mjs');
+    const dir = makeTempDir('dg-p4-limits-', t);
+    fixtureGit(dir, ['init', '-q', '-b', 'main']);
+    fixtureGit(dir, ['config', 'user.email', 'test@example.com']);
+    fixtureGit(dir, ['config', 'user.name', 'Tester']);
+    mkdirSync(join(dir, 'docs-canonical'), { recursive: true });
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'demo', version: '1.0.0' }));
+    writeFileSync(join(dir, '.docguard.json'), JSON.stringify({ projectName: 'demo', profile: 'starter', version: '0.5' }));
+    writeFileSync(join(dir, '.gitignore'), 'CLAUDE.local.md\n');
+    writeFileSync(join(dir, 'AGENTS.md'), '# Agents\n\nPublic publicMarker.\n');
+    writeFileSync(join(dir, 'CLAUDE.local.md'), '# Local\n\nsecretLocalToken publicMarker.\n');
+    writeFileSync(join(dir, 'docs-canonical/ARCHITECTURE.md'), '# Arch\n\nNormal doc.\n');
+    // Oversized canonical doc (> 512 KiB)
+    writeFileSync(join(dir, 'docs-canonical/HUGE.md'), `# Huge\n\nhugeNeedle ${'x '.repeat(300_000)}\n`);
+
+    // 30 specs sharing FR-001 to trigger bare-ID match cap
+    for (let i = 1; i <= 30; i++) {
+      const slug = `0${String(i).padStart(2, '0')}-item-${i}`;
+      mkdirSync(join(dir, 'specs', slug), { recursive: true });
+      writeFileSync(join(dir, 'specs', slug, 'spec.md'), `# S${i}\n\n**Spec ID**: \`acme.item-${i}\`\n\n- **FR-001**: Item ${i} requirement.\n`);
+    }
+    fixtureGit(dir, ['add', 'AGENTS.md', '.gitignore', '.docguard.json', 'package.json', 'docs-canonical/ARCHITECTURE.md', 'specs']);
+    fixtureGit(dir, ['commit', '-qm', 'init']);
+
+    // Query length > 512 must be rejected
+    assert.throws(() => searchDocs(dir, {}, { query: 'q'.repeat(600) }), /512/);
+
+    // Oversized file must be skipped with truncated: true
+    const hugeSearch = searchDocs(dir, {}, { query: 'hugeNeedle', scope: 'canonical' });
+    assert.equal(hugeSearch.results.length, 0);
+    assert.equal(hugeSearch.truncated, true);
+
+    // Gitignored CLAUDE.local.md must be excluded from scope=agent and scope=all
+    const agentSearch = searchDocs(dir, {}, { query: 'secretLocalToken', scope: 'agent' });
+    assert.equal(agentSearch.results.length, 0, 'gitignored CLAUDE.local.md must not leak to MCP scope=agent');
+    const allSearch = searchDocs(dir, {}, { query: 'secretLocalToken', scope: 'all' });
+    assert.equal(allSearch.results.length, 0, 'gitignored CLAUDE.local.md must not leak to MCP scope=all');
+    const pubSearch = searchDocs(dir, {}, { query: 'publicMarker', scope: 'agent' });
+    assert.equal(pubSearch.results.some(r => r.doc === 'AGENTS.md'), true);
+
+    // Bare ID matches capped at 25 with totalMatches and truncated: true
+    const req = lookupRequirement(dir, {}, { id: 'FR-001' });
+    assert.equal(req.found, true);
+    assert.equal(req.matches.length, 25);
+    assert.equal(req.totalMatches, 30);
+    assert.equal(req.truncated, true);
+  });
 });
 
 describe('FR-003: Agent Context Benchmark v4 (mcp-retrieval, isolated CODEX_HOME)', () => {
