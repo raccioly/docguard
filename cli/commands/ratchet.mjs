@@ -88,13 +88,16 @@ export function insideProject(projectDir, file) {
     const parentReal = realAncestor(dirname(targetAbs));
     const parentRel = relative(rootReal, parentReal);
     if (parentRel.startsWith('..') || isAbsolute(parentRel)) return false;
-    try {
-      if (lstatSync(targetAbs).isSymbolicLink()) {
-        const targetReal = realpathSync(targetAbs);
-        const targetRel = relative(rootReal, targetReal);
-        if (!targetRel || targetRel.startsWith('..') || isAbsolute(targetRel)) return false;
-      }
-    } catch { /* target does not exist yet */ }
+    let stat = null;
+    try { stat = lstatSync(targetAbs); } catch (err) {
+      if (err?.code !== 'ENOENT') return false;
+    }
+    if (stat && stat.isSymbolicLink()) {
+      let targetReal;
+      try { targetReal = realpathSync(targetAbs); } catch { return false; }
+      const targetRel = relative(rootReal, targetReal);
+      if (!targetRel || targetRel.startsWith('..') || isAbsolute(targetRel)) return false;
+    }
   } catch { /* projectDir may not exist in pure unit tests */ }
   return true;
 }

@@ -7,7 +7,7 @@
  * motion, zero behavior change.
  */
 
-import { existsSync, readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { resolve, dirname, basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inspectSections } from './sections.mjs';
@@ -74,11 +74,22 @@ export function backupFile(filePath, nextContent = null) {
   } catch { /* backup failure is non-fatal */ }
 }
 
+function assertNotSymlink(filePath) {
+  let st = null;
+  try { st = lstatSync(filePath); } catch (err) {
+    if (err?.code !== 'ENOENT') throw err;
+  }
+  if (st && st.isSymbolicLink()) {
+    throw new Error(`Refusing to write through symlink: ${filePath}`);
+  }
+}
+
 /**
  * Safe write — creates a .bak backup before overwriting existing files.
  * Call this instead of raw writeFileSync when generating docs.
  */
 export function safeWrite(filePath, content) {
+  assertNotSymlink(filePath);
   mkdirSync(dirname(filePath), { recursive: true });
   backupFile(filePath, content);
   writeFileSync(filePath, content, 'utf-8');
@@ -128,6 +139,7 @@ export function preservesUnownedContent(before, after) {
  * @implements docguard.generated-docs-consistency#FR-009
  */
 export function writeOwnedSections(filePath, before, after) {
+  assertNotSymlink(filePath);
   if (before === null || before === undefined || !existsSync(filePath)) return safeWrite(filePath, after);
   if (before === after) return;
   if (isDocguardAuthored(filePath, before) && preservesUnownedContent(before, after)) {

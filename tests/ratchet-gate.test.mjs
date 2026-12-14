@@ -15,7 +15,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fixtureGit } from './helpers/git.mjs';
@@ -202,5 +202,36 @@ describe('ci --ratchet and docguard ratchet', () => {
     const update = run(dir, ['ratchet', '--update', '--ratchet', join(outside, 'r.json')]);
     assert.equal(update.status, 2);
     assert.equal(existsSync(join(outside, 'r.json')), false, 'nothing is written outside the project');
+  });
+
+  it('rejects dangling symlinks, outside symlinks, and symlink writes in insideProject and safeWrite', async (t) => {
+    const { insideProject } = await import('../cli/commands/ratchet.mjs');
+    const { safeWrite } = await import('../cli/writers/generate-io.mjs');
+    const dir = repo(t);
+    const outside = makeTempDir('dg-115-symout-', t);
+
+    // 1. Dangling symlink pointing outside project must return false and must NOT write outside
+    const danglingTarget = join(outside, 'missing-ratchet.json');
+    symlinkSync(danglingTarget, join(dir, 'dangling-ratchet.json'));
+    assert.equal(insideProject(dir, 'dangling-ratchet.json'), false, 'dangling symlink must not be inside project');
+    const danglingUpdate = run(dir, ['ratchet', '--update', '--ratchet', 'dangling-ratchet.json']);
+    assert.equal(danglingUpdate.status, 2);
+    assert.equal(existsSync(danglingTarget), false, 'ratchet --update must not create dangling symlink target outside project');
+
+    // 2. Existing outside target symlink must return false and must NOT overwrite
+    const outsideExisting = join(outside, 'existing.json');
+    writeFileSync(outsideExisting, '{"untouched":true}');
+    symlinkSync(outsideExisting, join(dir, 'outside-ratchet.json'));
+    assert.equal(insideProject(dir, 'outside-ratchet.json'), false, 'symlink pointing outside must return false');
+    assert.equal(run(dir, ['ratchet', '--update', '--ratchet', 'outside-ratchet.json']).status, 2);
+    assert.equal(readFileSync(outsideExisting, 'utf8'), '{"untouched":true}');
+
+    // 3. Symlink pointing inside project passes insideProject, while safeWrite refuses symlinks
+    writeFileSync(join(dir, 'inside-target.txt'), 'keep');
+    symlinkSync(join(dir, 'inside-target.txt'), join(dir, 'inside-link.txt'));
+    assert.equal(insideProject(dir, 'inside-link.txt'), true, 'symlink resolved inside root is insideProject');
+    assert.throws(() => safeWrite(join(dir, 'inside-link.txt'), 'overwrite'), /symlink/i);
+    assert.throws(() => safeWrite(join(dir, 'dangling-ratchet.json'), 'overwrite'), /symlink/i);
+    assert.equal(readFileSync(join(dir, 'inside-target.txt'), 'utf8'), 'keep');
   });
 });
