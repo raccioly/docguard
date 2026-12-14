@@ -172,6 +172,116 @@ describe('FR-003: .docguard/ state path resolution & consolidation', () => {
     const loaded = loadBaseline(dir);
     assert.equal(loaded.get('abc123'), 1);
   });
+
+  it('works end-to-end across git history after consolidation and warns when both legacy and canonical files exist', async () => {
+    const { fixtureGit } = await import('./helpers/git.mjs');
+    const dir = makeTempDir('dg-p3-e2e-');
+    fixtureGit(dir, ['init', '-q', '-b', 'main']);
+    fixtureGit(dir, ['config', 'user.email', 'test@example.com']);
+    fixtureGit(dir, ['config', 'user.name', 'Tester']);
+    mkdirSync(join(dir, 'docs-canonical'), { recursive: true });
+    mkdirSync(join(dir, 'specs', '001-core'), { recursive: true });
+    mkdirSync(join(dir, 'src'), { recursive: true });
+    mkdirSync(join(dir, 'tests'), { recursive: true });
+
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'demo', version: '1.0.0' }));
+    writeFileSync(join(dir, '.docguard.json'), JSON.stringify({
+      projectName: 'demo', profile: 'starter', version: '0.5', specs: { approvers: { approve: ['person'], complete: ['person', 'agent'] } },
+    }));
+    writeFileSync(join(dir, 'AGENTS.md'), '# Agents\n\nMinimal.\n');
+    writeFileSync(join(dir, 'CHANGELOG.md'), '# Changelog\n\n## [Unreleased]\n');
+    writeFileSync(join(dir, 'DRIFT-LOG.md'), '# Drift\n');
+    writeFileSync(join(dir, 'docs-canonical/ARCHITECTURE.md'), '<!-- docguard:last-reviewed 2026-12-14 -->\n# Architecture\n\nProject is demo.\n');
+    writeFileSync(join(dir, 'specs/001-core/spec.md'), '# Core\n\n**Status**: Draft\n\n**Spec ID**: `acme.core`\n\n- **FR-001**: Core MUST run.\n');
+    writeFileSync(join(dir, 'specs/001-core/tasks.md'), '# Tasks\n\n- [x] T1 Done.\n');
+    writeFileSync(join(dir, 'src/core.mjs'), '/** @implements acme.core#FR-001 */\nexport const core = 1;\n');
+    writeFileSync(join(dir, 'tests/core.test.mjs'), '/** @req acme.core#FR-001 */\nimport test from "node:test";\ntest("core", () => {});\n');
+    writeFileSync(join(dir, '.docguard-evidence.json'), JSON.stringify({
+      $schema: 'https://raccioly.github.io/docguard/schemas/docguard-evidence.schema.json',
+      schemaVersion: 1,
+      declarations: [{
+        id: 'arch-name',
+        applicability: { mode: 'always' },
+        target: { document: 'docs-canonical/ARCHITECTURE.md', heading: 'Architecture', statement: 'Project is {{value}}.' },
+        source: { adapter: 'json-pointer', path: 'package.json', pointer: '/name' },
+        predicate: { kind: 'equals', valueType: 'string' },
+      }],
+    }));
+    writeFileSync(join(dir, '.gitattributes'), '.docguard-anchor-lock.jsonl merge=union\n');
+
+    fixtureGit(dir, ['add', '-A']);
+    assert.equal(cli(dir, ['specs', '--write']).status, 0);
+    assert.equal(cli(dir, ['anchors', 'accept', '--baseline', '--bulk', '--reason', 'initial adoption baseline']).status, 0);
+    assert.equal(cli(dir, ['ratchet', '--update']).status, 0);
+    fixtureGit(dir, ['add', '-A']);
+    fixtureGit(dir, ['commit', '-qm', 'base legacy state']);
+
+    // Approve and complete spec before consolidation so history spans consolidation rename
+    assert.equal(cli(dir, ['specs', 'approve', '--id', 'acme.core', '--delivery', 'implemented', '--write']).status, 0);
+    fixtureGit(dir, ['add', '-A']);
+    fixtureGit(dir, ['commit', '-qm', 'approve core']);
+    const comp = cli(dir, ['specs', 'complete', '--id', 'acme.core', '--since', 'HEAD~1', '--canonical-doc', 'docs-canonical/ARCHITECTURE.md', '--persistence', 'living', '--as', 'agent', '--role', 'impl', '--reason', 'verified before consolidation', '--write']);
+    assert.equal(comp.status, 0, `${comp.stdout}\n${comp.stderr}`);
+    fixtureGit(dir, ['add', '-A']);
+    fixtureGit(dir, ['commit', '-qm', 'complete core']);
+
+    // Consolidate state files into .docguard/
+    const cons = cli(dir, ['upgrade', '--consolidate-state', '--write']);
+    assert.equal(cons.status, 0, cons.stderr);
+    assert.ok(existsSync(join(dir, '.docguard/.gitignore')));
+    const chkGitignore = spawnSync('git', ['check-ignore', '.docguard/.gitignore', '.docguard/specs.json', '.docguard/sensor-cache.json'], { cwd: dir, encoding: 'utf8' });
+    assert.doesNotMatch(chkGitignore.stdout, /\.docguard\/\.gitignore/);
+    assert.doesNotMatch(chkGitignore.stdout, /\.docguard\/specs\.json/);
+    assert.match(chkGitignore.stdout, /\.docguard\/sensor-cache\.json/);
+    assert.match(readFileSync(join(dir, '.gitattributes'), 'utf8'), /\.docguard\/anchor-lock\.jsonl merge=union/);
+
+    fixtureGit(dir, ['add', '-A']);
+    fixtureGit(dir, ['commit', '-qm', 'consolidate state']);
+
+    // 1. generate --spec --write updates .docguard/specs.json (not root)
+    mkdirSync(join(dir, 'src/billing'), { recursive: true });
+    writeFileSync(join(dir, 'src/billing/pay.mjs'), 'export function charge() { return 1; }\n');
+    const gen = cli(dir, ['generate', '--spec', 'src/billing', '--write']);
+    assert.equal(gen.status, 0, gen.out + gen.stderr);
+    assert.equal(existsSync(join(dir, '.docguard-specs.json')), false, 'generate --spec must not write root .docguard-specs.json');
+
+    // 2. guard sees active evidence validator (not skipped!) and no SPR001
+    const grd = JSON.parse(cli(dir, ['guard', '--format', 'json']).stdout);
+    const evVal = grd.validators.find(v => v.key === 'evidence');
+    assert.equal(evVal.status === 'skipped' || evVal.verdict === 'empty', false, 'evidence validator must remain active after consolidation');
+    assert.equal(grd.findings.some(f => f.code === 'SPR001'), false, 'must not emit SPR001 after generate --spec --write');
+
+    // 3. agent --task does not abstain with spec-registry-unavailable
+    const ag = JSON.parse(cli(dir, ['agent', '--task', 'Update src/core.mjs for FR-001', '--format', 'json']).stdout);
+    assert.notEqual(ag.selection?.reason, 'spec-registry-unavailable');
+
+    // 4. specs --check has no false SPR008 across rename
+    fixtureGit(dir, ['add', '-A']);
+    fixtureGit(dir, ['commit', '-qm', 'after billing']);
+    const spc = JSON.parse(cli(dir, ['specs', '--check', '--format', 'json']).stdout);
+    assert.equal((spc.issues || []).some(i => i.code === 'SPR008'), false, 'must not report false SPR008 across consolidation rename');
+
+    // 5. ratchet --base HEAD~2 falls back to legacy .docguard-ratchet.json at pre-consolidation commit
+    const rat = cli(dir, ['ratchet', '--base', 'HEAD~2', '--format', 'json']);
+    const ratJson = JSON.parse(rat.stdout);
+    assert.notEqual(ratJson.status, 'unreadable', `ratchet --base across consolidation failed: ${ratJson.reason}`);
+
+    // 6. anchors accept --gitattributes uses .docguard/anchor-lock.jsonl when missing from .gitattributes
+    writeFileSync(join(dir, '.gitattributes'), '');
+    const anchorList = JSON.parse(cli(dir, ['anchors', '--format', 'json']).stdout);
+    const firstKey = anchorList.links[0]?.key;
+    assert.ok(firstKey, 'expected at least one anchor link');
+    const anc = cli(dir, ['anchors', 'accept', '--link', firstKey, '--reason', 'verified anchor after consolidation', '--gitattributes']);
+    assert.equal(anc.status, 0, anc.stdout + anc.stderr);
+    assert.match(readFileSync(join(dir, '.gitattributes'), 'utf8'), /\.docguard\/anchor-lock\.jsonl merge=union/);
+
+    // 7. Duplicate both-files-exist warning in upgrade and guard
+    writeFileSync(join(dir, '.docguard-specs.json'), readFileSync(join(dir, '.docguard/specs.json'), 'utf8'));
+    const dupUp = cli(dir, ['upgrade', '--consolidate-state']);
+    assert.match(dupUp.stdout + dupUp.stderr, /duplicate|both/i);
+    const dupGrd = cli(dir, ['guard']);
+    assert.match(dupGrd.stdout + dupGrd.stderr, /duplicate|both/i);
+  });
 });
 
 describe('FR-004: Warning exit ergonomics (--warnings-exit-zero, --fail-on-warning)', () => {

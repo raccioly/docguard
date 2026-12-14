@@ -36,6 +36,11 @@ export const ANCHOR_LOCK_PATH = '.docguard-anchor-lock.jsonl';
 export const ANCHOR_LOCK_SCHEMA_VERSION = 1;
 export const LOCK_HEADER = Object.freeze({ kind: 'docguard-anchor-lock', schemaVersion: ANCHOR_LOCK_SCHEMA_VERSION });
 export const GITATTRIBUTES_LINE = `${ANCHOR_LOCK_PATH} merge=union`;
+
+/** Expected `.gitattributes` `merge=union` line for the resolved anchor lock path. */
+export function gitattributesLineFor(projectDir) {
+  return `${resolveStatePath(projectDir, 'anchorLock').rel} merge=union`;
+}
 const MAX_LOCK_BYTES = 64 * 1024 * 1024;
 
 const FP_RE = /^dg\d+:sha256:[0-9a-f]{64}$/;
@@ -202,13 +207,14 @@ export function serializeAnchorLock(links, dispositions = new Map()) {
   return `${[stableLine(LOCK_HEADER), ...entries.map(stableLine)].join('\n')}\n`;
 }
 
-/** Whether `.gitattributes` declares the lock `merge=union`. */
+/** Whether `.gitattributes` declares the resolved anchor lock `merge=union`. */
 export function gitattributesDeclaresUnion(projectDir) {
   try {
+    const lockRel = resolveStatePath(projectDir, 'anchorLock').rel;
     const text = readFileSync(resolve(projectDir, '.gitattributes'), 'utf8');
     return text.split('\n').some(line => {
       const parts = line.trim().split(/\s+/);
-      return parts[0] === ANCHOR_LOCK_PATH && parts.includes('merge=union');
+      return parts[0] === lockRel && parts.includes('merge=union');
     });
   } catch { return false; }
 }

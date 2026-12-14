@@ -33,6 +33,7 @@ import { lstatSync, readFileSync, renameSync, unlinkSync, writeFileSync } from '
 import { resolve } from 'node:path';
 import { readOutcomeBlobs, stripImplementationOutcomes } from '../writers/spec-outcomes.mjs';
 import { ensureStateDir, STATE_DIR } from '../writers/state-dir.mjs';
+import { STATE_FILES } from '../shared-state-paths.mjs';
 import { OWN_STATE_PATHSPEC, isShallowRepository, runGit } from '../shared-git.mjs';
 
 const REVISION_RE = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
@@ -374,9 +375,14 @@ function writeAnchorCache(projectDir, landings) {
  * count unchanged, and `-S` would skip it.
  * @implements docguard.completion-one-commit#FR-009
  */
+function registryHistoryPaths(registryPath) {
+  return [...new Set([registryPath, STATE_FILES.specs.canonical, STATE_FILES.specs.legacy].filter(Boolean))];
+}
+
 function landingCommits(projectDir, revisions, registryPath) {
+  const registryPaths = registryHistoryPaths(registryPath);
   const landings = new Map(revisions.map(revision => [revision, null]));
-  const chain = new Set(git(projectDir, ['rev-list', '--first-parent', 'HEAD', '--', registryPath]).out.split('\n').map(line => line.trim()).filter(Boolean));
+  const chain = new Set(git(projectDir, ['rev-list', '--first-parent', 'HEAD', '--', ...registryPaths]).out.split('\n').map(line => line.trim()).filter(Boolean));
   const cached = readAnchorCache(projectDir);
   const pending = [];
   for (const revision of landings.keys()) {
@@ -385,7 +391,7 @@ function landingCommits(projectDir, revisions, registryPath) {
   }
   for (let from = 0; from < pending.length; from += LOG_BATCH) {
     const batch = new Set(pending.slice(from, from + LOG_BATCH));
-    const log = git(projectDir, ['log', '--first-parent', '--reverse', '-p', '-U0', '--no-color', '--format=%x01%H', `-G${[...batch].join('|')}`, '--', registryPath]);
+    const log = git(projectDir, ['log', '--first-parent', '--reverse', '-p', '-U0', '--no-color', '--format=%x01%H', `-G${[...batch].join('|')}`, '--', ...registryPaths]);
     for (const chunk of log.out.split('\x01').slice(1)) {
       const [commit, ...lines] = chunk.split('\n');
       for (const line of lines) {
@@ -458,7 +464,8 @@ export function locateContentAnchors(projectDir, items, { registryPath }) {
 export function reviewedCommitOnHistory(projectDir, revision, blobs, { registryPath, limit = 20 }) {
   if (!REVISION_RE.test(revision || '')) return null;
   // `--max-count` applies before `--reverse`, so the oldest `limit` are taken here, after git has answered.
-  const log = git(projectDir, ['log', '--reverse', '--format=%H', `-G${revision}`, 'HEAD', '--', registryPath]);
+  const registryPaths = registryHistoryPaths(registryPath);
+  const log = git(projectDir, ['log', '--reverse', '--format=%H', `-G${revision}`, 'HEAD', '--', ...registryPaths]);
   const paths = Object.keys(blobs);
   for (const commit of log.out.split('\n').map(line => line.trim()).filter(line => REVISION_RE.test(line)).slice(0, limit)) {
     const at = evidenceBlobsAt(projectDir, commit, paths);

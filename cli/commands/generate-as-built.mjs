@@ -23,6 +23,7 @@ import { labelContext } from '../shared-labels.mjs';
 import { areaTests, collectAreaFacts, factsTier, nextFeatureDir, renderAsBuiltSpec, resolveArea, slugFor } from '../scanners/as-built.mjs';
 import { projectSpecRegistry, SPEC_REGISTRY_PATH } from '../scanners/spec-registry.mjs';
 import { commitFileTransaction } from '../writers/file-transaction.mjs';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 
 const SPEC_ID_RE = /^[a-z0-9][a-z0-9._-]{2,127}$/;
 
@@ -80,7 +81,7 @@ export function runGenerateAsBuilt(projectDir, config, flags) {
     // One transaction: the registry can only be projected once the spec is on
     // disk, so its write runs inside the spec transaction's validation. A
     // failure there rolls back both files (Constitution VI; no plain write).
-    const registryPath = resolve(projectDir, SPEC_REGISTRY_PATH);
+    const registryPath = resolveStatePath(projectDir, 'specs').abs;
     try {
       commitFileTransaction([{ path: abs, content }], {
         validate: () => {

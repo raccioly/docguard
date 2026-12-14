@@ -27,13 +27,12 @@
 
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 
 export const BASELINE_FILE = '.docguard.baseline.json';
 
 function resolveBaselinePath(projectDir) {
-  const consolidated = resolve(projectDir, '.docguard', 'baseline.json');
-  return existsSync(consolidated) ? consolidated : resolve(projectDir, BASELINE_FILE);
+  return resolveStatePath(projectDir, 'baseline').abs;
 }
 
 /**

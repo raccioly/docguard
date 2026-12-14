@@ -33,7 +33,7 @@ import { buildIgnoreFilter, compileGlob, relPosix, walkFiles } from '../shared-i
 import { fileContentAtRev, listTrackedFiles } from '../shared-git.mjs';
 import { requirementPatterns } from '../shared-requirements.mjs';
 import { openAnchorCache, contentSha } from './anchor-cache.mjs';
-import { ANCHOR_LOCK_PATH, GITATTRIBUTES_LINE, MERGE_COMMAND, gitattributesDeclaresUnion, newestEntry, readAnchorLock } from './anchor-lock.mjs';
+import { ANCHOR_LOCK_PATH, GITATTRIBUTES_LINE, MERGE_COMMAND, gitattributesDeclaresUnion, gitattributesLineFor, newestEntry, readAnchorLock } from './anchor-lock.mjs';
 import { resolveStatePath } from '../shared-state-paths.mjs';
 import { FILE_TIER, importSettings, orphanCandidates, pythonCandidateLines, resolveFileAnchors, tagHint, volatileLinesFor } from './anchor-tags.mjs';
 import { BABEL_TIER, V1_PREFIX, dg1 } from './fingerprint.mjs';
@@ -511,7 +511,7 @@ export function computeAnchorStatus(projectDir, config = {}, options = {}) {
       links: base.links.map(l => ({ ...l, state: 'unverifiable', reason: 'the anchor lock cannot be read' })) };
   }
   if (lock.exists && !gitattributesDeclaresUnion(projectDir)) {
-    notes.push(`.gitattributes does not declare the anchor lock merge=union, so two branches that review links can conflict. Add the line \`${GITATTRIBUTES_LINE}\`, or run \`docguard anchors accept … --gitattributes\`.`);
+    notes.push(`.gitattributes does not declare the anchor lock merge=union, so two branches that review links can conflict. Add the line \`${gitattributesLineFor(projectDir)}\`, or run \`docguard anchors accept … --gitattributes\`.`);
   }
   if (lock.exists) notes.push('DocGuard records reasons and bulk flags but authenticates nobody: require human review of .docguard-anchor-lock.jsonl through CODEOWNERS.');
   // A key with several lines is resolved against the link as it is now; a duplicate is never a finding.

@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 import { evaluateEvidence } from '../evidence/evaluate.mjs';
 import { mkFinding, resultFromFindings } from '../findings.mjs';
 import { extractSemanticClaims } from '../scanners/semantic-claims.mjs';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 import { contractFields } from '../shared-result-contract.mjs';
 
 const stateFinding = {
@@ -44,15 +45,17 @@ const stateFinding = {
  */
 export function applies(projectDir, config = {}) {
   const claims = extractSemanticClaims(projectDir, config);
-  if (!existsSync(resolve(projectDir, '.docguard-evidence.json'))) {
+  const state = resolveStatePath(projectDir, 'evidence');
+  if (!state.exists) {
     return { applies: false, evidence: `no .docguard-evidence.json manifest is declared${claims.length ? `; the ${claims.length} documented claim(s) with a unit or an enumerated list remain reported by guard's semantic-claims line` : ''}`, first: claims[0] };
   }
-  return { applies: true, evidence: '.docguard-evidence.json is declared', first: claims[0] };
+  return { applies: true, evidence: `${state.rel} is declared`, first: claims[0] };
 }
 
 const MANIFEST_HOW = (d) => `Write ${'.docguard-evidence.json'} with one declaration per claim you want backed. Each ties a sentence in a document (target.document, target.heading, target.statement with one {{value}} slot) to the file that proves it (source: a json-pointer into a JSON file, a collection-count over a glob, a python-literal-count, or a saved oasdiff or buf report) and a predicate (equals, set-equals, count-equals or no-findings). ${d.first ? `Start from the claim at ${d.first.doc}:${d.first.line}; ` : ''}The schema is schemas/docguard-evidence.schema.json, and \`docguard verify --evidence\` runs the declarations. A claim with no file behind it cannot be declared: leave it out.`;
 
 export function validateEvidence(projectDir, config = {}) {
+  const state = resolveStatePath(projectDir, 'evidence');
   const evaluation = evaluateEvidence(projectDir, config);
   if (!evaluation.exists) {
     return {
@@ -69,7 +72,7 @@ export function validateEvidence(projectDir, config = {}) {
     findings.push(mkFinding({
       code: 'EVD001', validator: 'evidence', severity: 'error', confidence: 'high',
       message: error.declarationId ? `${error.declarationId}: ${error.message}` : error.message,
-      location: '.docguard-evidence.json',
+      location: state.rel,
       suggestion: { kind: 'fix', text: 'Repair the strict manifest contract, then rerun evidence verification.', command: 'docguard verify --evidence' },
       reportable: false,
     }));

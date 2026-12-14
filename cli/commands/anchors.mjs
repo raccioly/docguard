@@ -34,7 +34,7 @@ import { resolve } from 'node:path';
 import { c } from '../shared.mjs';
 import { commitFileTransaction } from '../writers/file-transaction.mjs';
 import { contentSha } from '../scanners/anchor-cache.mjs';
-import { DISPOSITION_KINDS, GITATTRIBUTES_LINE, gitattributesDeclaresUnion, lockFromText, readAnchorLock, serializeAnchorLock } from '../scanners/anchor-lock.mjs';
+import { DISPOSITION_KINDS, gitattributesDeclaresUnion, gitattributesLineFor, lockFromText, readAnchorLock, serializeAnchorLock } from '../scanners/anchor-lock.mjs';
 import { ANCHOR_LOCK_PATH, computeAnchorStatus, computeLinks, computeOrphans, dispositionKey, readResolvedLock, resolveLockLinks } from '../scanners/anchors.mjs';
 import { resolveStatePath } from '../shared-state-paths.mjs';
 
@@ -343,12 +343,13 @@ function accept(projectDir, config, flags) {
 
   const { abs: lockAbs, rel: lockRel } = resolveStatePath(projectDir, 'anchorLock');
   const entries = [{ path: lockAbs, content: serializeAnchorLock(links, dispositions) }];
+  const attrLine = gitattributesLineFor(projectDir);
   let gitattributes = 'unchanged';
   if (flags.gitattributes && !gitattributesDeclaresUnion(projectDir)) {
     // Constitution VI: `.gitattributes` changes only on this explicit flag, inside the same transaction.
     const path = resolve(projectDir, '.gitattributes');
     const before = existsSync(path) ? readFileSync(path, 'utf8') : '';
-    entries.push({ path, content: `${before}${before && !before.endsWith('\n') ? '\n' : ''}${GITATTRIBUTES_LINE}\n` });
+    entries.push({ path, content: `${before}${before && !before.endsWith('\n') ? '\n' : ''}${attrLine}\n` });
     gitattributes = 'added';
   }
   commitFileTransaction(entries, {
@@ -358,12 +359,12 @@ function accept(projectDir, config, flags) {
     },
   });
   const summary = { command: 'anchors accept', status: 'WRITTEN', written: written.length, removed, baseline: flags.baseline === true, bulk: written.length > 1, gitattributes,
-    note: gitattributesDeclaresUnion(projectDir) ? null : `Add \`${GITATTRIBUTES_LINE}\` to .gitattributes (or rerun with --gitattributes) so reviews on two branches merge cleanly.` };
+    note: gitattributesDeclaresUnion(projectDir) ? null : `Add \`${attrLine}\` to .gitattributes (or rerun with --gitattributes) so reviews on two branches merge cleanly.` };
   if (flags.format === 'json') console.log(JSON.stringify({ ...summary, keys: written }, null, 2));
   else {
     if (written.length) console.log(`${c.green}✓ ${flags.baseline ? 'BASELINED' : 'ACCEPTED'}${c.reset} ${written.length} link(s) in ${lockRel}`);
     for (const key of removed) console.log(`${c.green}✓ REMOVED${c.reset} ${key} (${reason})`);
-    if (gitattributes === 'added') console.log(`${c.green}✓${c.reset} .gitattributes: ${GITATTRIBUTES_LINE}`);
+    if (gitattributes === 'added') console.log(`${c.green}✓${c.reset} .gitattributes: ${attrLine}`);
     if (summary.note) console.log(`${c.dim}${summary.note}${c.reset}`);
   }
 }

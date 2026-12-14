@@ -11,6 +11,7 @@ import { createEvidenceReader, contentHash } from '../scanners/semantic-claims.m
 import { loadEvidenceManifest } from './manifest.mjs';
 import { readEvidenceSource } from './adapters.mjs';
 import { parseDocumentValue, selectMarkdownStatement } from './markdown.mjs';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 
 export const EVIDENCE_SCOPE_LIMITATION = 'Verification applies only to the declared Markdown statement, source adapter, predicate, producer metadata, and captured local inputs. It does not establish whole-document, runtime, deployment, or compliance accuracy.';
 export const EVIDENCE_STATES = ['verified-within-scope', 'contradicted', 'stale', 'inconclusive', 'unsupported'];
@@ -126,17 +127,18 @@ function evaluateDeclaration(projectDir, config, declaration, read) {
 
 export function evaluateEvidence(projectDir, config = {}) {
   const read = createEvidenceReader(projectDir);
+  const stateRel = resolveStatePath(projectDir, 'evidence').rel;
   const loaded = loadEvidenceManifest(projectDir, read);
   if (!loaded.exists) {
     return {
-      command: 'verify --evidence', exists: false, manifest: '.docguard-evidence.json',
+      command: 'verify --evidence', exists: false, manifest: stateRel,
       status: 'not-configured', errors: [], results: [], summary: Object.fromEntries(EVIDENCE_STATES.map(state => [state, 0])),
       scopeLimitation: EVIDENCE_SCOPE_LIMITATION,
     };
   }
   if (loaded.errors.length) {
     return {
-      command: 'verify --evidence', exists: true, manifest: '.docguard-evidence.json',
+      command: 'verify --evidence', exists: true, manifest: stateRel,
       status: 'invalid', manifestEvidence: loaded.evidence, errors: loaded.errors, results: [],
       summary: Object.fromEntries(EVIDENCE_STATES.map(state => [state, 0])), scopeLimitation: EVIDENCE_SCOPE_LIMITATION,
     };
@@ -147,7 +149,7 @@ export function evaluateEvidence(projectDir, config = {}) {
     : summary.stale + summary.inconclusive + summary.unsupported > 0 ? 'attention-required'
       : 'verified-within-scope';
   return {
-    command: 'verify --evidence', exists: true, manifest: '.docguard-evidence.json', status,
+    command: 'verify --evidence', exists: true, manifest: stateRel, status,
     manifestEvidence: loaded.evidence, errors: [], results, summary, scopeLimitation: EVIDENCE_SCOPE_LIMITATION,
   };
 }

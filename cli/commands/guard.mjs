@@ -39,6 +39,7 @@ import { claimDocumentsNotSupported, extractSemanticClaims } from '../scanners/s
 import { toSarif } from '../writers/sarif.mjs';
 import { toJUnit } from '../writers/junit.mjs';
 import { loadBaseline, saveBaseline, fingerprintFinding, legacyFingerprint, baselineAgeDays, BASELINE_FILE } from '../writers/baseline.mjs';
+import { findDuplicateStateFiles, resolveStatePath } from '../shared-state-paths.mjs';
 import { backupDocuments } from '../shared-backup-documents.mjs';
 import { collapseMirrorFindings, identicalClusters, MIRROR_DRIFT_CODES, mirrorDrift } from '../shared-mirrors.mjs';
 import { precisionEvidenceBlock, deriveGatingSet } from '../precision-evidence.mjs';
@@ -985,6 +986,7 @@ export function runGuardInternal(projectDir, config) {
     validatorMarkerWarnings: unknownMarkers.map(
       u => `Unknown validator key "${u.raw}" in a docguard:validator marker — ignored. Valid keys: ${allValidatorKeys.join(', ')}`
     ),
+    duplicateStateFiles: findDuplicateStateFiles(projectDir),
     timestamp: new Date().toISOString(),
   };
   } finally {
@@ -1421,12 +1423,13 @@ export function runGuard(projectDir, config, flags) {
 
   // Baseline suppression is always visible — a gate that hides findings
   // silently is the false-green failure mode this tool exists to prevent.
+  const baselineLabel = resolveStatePath(projectDir, 'baseline').rel;
   if (data.baselineSuppressed > 0) {
     const sev = data.baselineBySeverity;
     const split = sev
       ? ` — ${[['error', 'error'], ['warn', 'warning'], ['info', 'info']].filter(([k]) => sev[k] > 0).map(([k, label]) => `${sev[k]} ${label}`).join(' · ')}`
       : '';
-    console.log(`  ${c.dim}📋 ${data.baselineSuppressed} pre-existing finding(s) suppressed by ${BASELINE_FILE}${split} (--no-baseline to show)${c.reset}`);
+    console.log(`  ${c.dim}📋 ${data.baselineSuppressed} pre-existing finding(s) suppressed by ${baselineLabel}${split} (--no-baseline to show)${c.reset}`);
     // Age the amnesty. Wording stays inside what the file can prove: entries
     // carry occurrence counts, not per-entry timestamps, so "still suppressed"
     // is demonstrable while "never triaged" would be a guess -- someone may have
@@ -1448,7 +1451,10 @@ export function runGuard(projectDir, config, flags) {
     }
   } else if (data.strict) {
     // specs/097 FR-011: under strict every run says how many findings the baseline holds, zero included.
-    console.log(`  ${c.dim}📋 0 findings baselined (${BASELINE_FILE}; \`docguard guard --update-baseline\` records the existing ones)${c.reset}`);
+    console.log(`  ${c.dim}📋 0 findings baselined (${baselineLabel}; \`docguard guard --update-baseline\` records the existing ones)${c.reset}`);
+  }
+  for (const dup of data.duplicateStateFiles || []) {
+    console.log(`  ${c.yellow}⚠️  Duplicate state files:${c.reset} ${c.dim}both ${dup.canonical} and ${dup.legacy} exist (preferring ${dup.canonical}); reconcile and delete ${dup.legacy}.${c.reset}`);
   }
 
   // Act vs escalate, immediately under the verdict: the verdict says whether

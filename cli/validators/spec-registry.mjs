@@ -12,6 +12,7 @@ import { contractFields } from '../shared-result-contract.mjs';
 import { parseLifecycleStatus } from '../scanners/lifecycle-status.mjs';
 import { approverPolicy } from '../scanners/spec-approvers.mjs';
 import { explainPaddedEmpty } from '../shared-project-evidence.mjs';
+import { resolveStatePath } from '../shared-state-paths.mjs';
 
 /**
  * Does this kind of check belong to the project? It does when the project has
@@ -265,7 +266,8 @@ export function validateSpecRegistry(projectDir, config = {}) {
     if (isShallowRepository(projectDir)) {
       partial = 'This is a shallow clone, so whether recorded review revisions are on this history (SPR008) could not be checked.';
     } else {
-      for (const { specId, revision, reason, content } of strandedRevisions(projectDir, projection.registry, { registryPath: SPEC_REGISTRY_PATH })) {
+      const registryRel = resolveStatePath(projectDir, 'specs').rel;
+      for (const { specId, revision, reason, content } of strandedRevisions(projectDir, projection.registry, { registryPath: registryRel })) {
         const spec = projection.registry.specs.find(entry => entry.specId === specId);
         // docguard.completion-one-commit#FR-006: an outcome that carries its evidence blobs
         // is anchored by content. The commit that landed it has those blobs, or SPR008 names

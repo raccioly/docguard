@@ -22,7 +22,7 @@ import { runGuardInternal } from './guard.mjs';
 import { runScoreInternal } from './score.mjs';
 import { buildReadinessAssessment } from '../assessment.mjs';
 import { safeWrite } from '../writers/generate-io.mjs';
-import { resolveStatePath } from '../shared-state-paths.mjs';
+import { resolveStatePath, STATE_FILES } from '../shared-state-paths.mjs';
 
 export const RATCHET_FILE = '.docguard-ratchet.json';
 export const EXCEPTIONS_FILE = '.docguard-ratchet-exceptions.json';
@@ -121,23 +121,49 @@ function parse(text, label) {
  * the working file. Also the working file, when it is a different source.
  * @implements docguard.ratchet-gate#FR-004
  */
+function stateCounterpart(relPath) {
+  for (const spec of [STATE_FILES.ratchet, STATE_FILES.ratchetExceptions, STATE_FILES.baseline]) {
+    if (relPath === spec.canonical) return spec.legacy;
+    if (relPath === spec.legacy) return spec.canonical;
+  }
+  return null;
+}
+
 export function readRatchetSources(projectDir, { file = null, base = null, baseBaseline = null } = {}) {
   const effectiveFile = file || resolveStatePath(projectDir, 'ratchet').rel;
   const working = existsSync(resolve(projectDir, effectiveFile))
     ? parse(readFileSync(resolve(projectDir, effectiveFile), 'utf8'), effectiveFile)
     : { value: null, error: `${effectiveFile} does not exist; run \`docguard ratchet --update\` and commit it` };
   if (baseBaseline) {
-    if (!existsSync(resolve(projectDir, baseBaseline))) return { base: { value: null, error: `${baseBaseline} does not exist` }, working, label: baseBaseline };
-    return { base: parse(readFileSync(resolve(projectDir, baseBaseline), 'utf8'), baseBaseline), working, label: baseBaseline };
+    let targetBaseline = baseBaseline;
+    if (!existsSync(resolve(projectDir, targetBaseline))) {
+      const alt = stateCounterpart(targetBaseline);
+      if (alt && existsSync(resolve(projectDir, alt))) targetBaseline = alt;
+    }
+    if (!existsSync(resolve(projectDir, targetBaseline))) return { base: { value: null, error: `${baseBaseline} does not exist` }, working, label: baseBaseline };
+    return { base: parse(readFileSync(resolve(projectDir, targetBaseline), 'utf8'), targetBaseline), working, label: targetBaseline };
   }
   if (base) {
+    let baseRel = effectiveFile;
     let text;
     try {
-      text = execFileSync('git', ['show', '--end-of-options', `${base}:${effectiveFile}`], { cwd: projectDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
+      text = execFileSync('git', ['show', '--end-of-options', `${base}:${baseRel}`], { cwd: projectDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
     } catch {
-      return { base: { value: null, error: `${effectiveFile} could not be read at ${base} (unknown ref, or the file was not committed there)` }, working, label: `${effectiveFile}@${base}` };
+      const alt = !file || file === STATE_FILES.ratchet.canonical || file === STATE_FILES.ratchet.legacy
+        ? stateCounterpart(baseRel)
+        : null;
+      if (alt) {
+        try {
+          text = execFileSync('git', ['show', '--end-of-options', `${base}:${alt}`], { cwd: projectDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
+          baseRel = alt;
+        } catch {
+          return { base: { value: null, error: `${effectiveFile} could not be read at ${base} (unknown ref, or the file was not committed there)` }, working, label: `${effectiveFile}@${base}` };
+        }
+      } else {
+        return { base: { value: null, error: `${effectiveFile} could not be read at ${base} (unknown ref, or the file was not committed there)` }, working, label: `${effectiveFile}@${base}` };
+      }
     }
-    return { base: parse(text, `${effectiveFile}@${base}`), working, label: `${effectiveFile}@${base}` };
+    return { base: parse(text, `${baseRel}@${base}`), working, label: `${baseRel}@${base}` };
   }
   return { base: working, working: null, label: effectiveFile };
 }
@@ -148,8 +174,15 @@ export function readRatchetSources(projectDir, { file = null, base = null, baseB
  * @implements docguard.ratchet-gate#FR-006
  */
 export function readExceptions(projectDir, file = null, required = false) {
-  const effectiveFile = file || resolveStatePath(projectDir, 'ratchetExceptions').rel;
-  const path = resolve(projectDir, effectiveFile);
+  let effectiveFile = file || resolveStatePath(projectDir, 'ratchetExceptions').rel;
+  let path = resolve(projectDir, effectiveFile);
+  if (!existsSync(path)) {
+    const alt = stateCounterpart(effectiveFile);
+    if (alt && existsSync(resolve(projectDir, alt))) {
+      effectiveFile = alt;
+      path = resolve(projectDir, effectiveFile);
+    }
+  }
   if (!existsSync(path)) return required ? { entries: [], error: `${effectiveFile} does not exist` } : { entries: [], error: null };
   let raw;
   try { raw = JSON.parse(readFileSync(path, 'utf8')); } catch (error) { return { entries: [], error: `${effectiveFile} is not valid JSON: ${error.message}` }; }

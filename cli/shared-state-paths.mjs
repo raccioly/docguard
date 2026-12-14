@@ -95,9 +95,23 @@ export function planStateConsolidation(projectDir) {
   return { candidates, skipped };
 }
 
+export function findDuplicateStateFiles(projectDir) {
+  const duplicates = [];
+  for (const [key, spec] of Object.entries(STATE_FILES)) {
+    const legacyExists = lstatOrNull(resolve(projectDir, spec.legacy)) !== null;
+    const canonicalExists = lstatOrNull(resolve(projectDir, spec.canonical)) !== null;
+    if (legacyExists && canonicalExists) {
+      duplicates.push({ key, legacy: spec.legacy, canonical: spec.canonical });
+    }
+  }
+  return duplicates;
+}
+
 /**
  * Move legacy root state files into `.docguard/` and un-ignore them inside
- * `.docguard/.gitignore` while keeping `*` for local ephemeral caches.
+ * `.docguard/.gitignore` (including `.gitignore` itself) while keeping `*` for
+ * local ephemeral caches. Also updates `.gitattributes` if the legacy anchor
+ * lock `merge=union` rule was declared.
  */
 export function applyStateConsolidation(projectDir) {
   const plan = planStateConsolidation(projectDir);
@@ -120,22 +134,28 @@ export function applyStateConsolidation(projectDir) {
     }
   }
 
-  // Ensure .docguard/.gitignore keeps ephemeral files ignored (*) while allowing
-  // committed state files under .docguard/ via negation lines (!<basename>).
+  // Ensure .docguard/.gitignore tracks itself (!.gitignore) and committed
+  // state files (!<basename>) while ignoring ephemeral caches (*).
   const gitignorePath = join(projectDir, STATE_DIR, '.gitignore');
   const existingLines = existsSync(gitignorePath)
     ? readFileSync(gitignorePath, 'utf-8').split(/\r?\n/)
     : ['*'];
   const lines = existingLines.filter((l, i) => !(i === existingLines.length - 1 && l === ''));
-  if (!lines.includes('*')) lines.unshift('*');
   let gitignoreUpdated = false;
+  if (!lines.includes('*')) {
+    lines.unshift('*');
+    gitignoreUpdated = true;
+  }
+  if (!lines.includes('!.gitignore')) {
+    const starIdx = lines.indexOf('*');
+    lines.splice(starIdx + 1, 0, '!.gitignore');
+    gitignoreUpdated = true;
+  }
   for (const spec of Object.values(STATE_FILES)) {
-    if (existsSync(resolve(projectDir, spec.canonical))) {
-      const allow = `!${basename(spec.canonical)}`;
-      if (!lines.includes(allow)) {
-        lines.push(allow);
-        gitignoreUpdated = true;
-      }
+    const allow = `!${basename(spec.canonical)}`;
+    if (!lines.includes(allow)) {
+      lines.push(allow);
+      gitignoreUpdated = true;
     }
   }
   if (gitignoreUpdated || !existsSync(gitignorePath)) {
@@ -143,5 +163,34 @@ export function applyStateConsolidation(projectDir) {
     gitignoreUpdated = true;
   }
 
-  return { ok: true, moved, skipped, gitignoreUpdated };
+  // If anchorLock was moved (or lives in .docguard/) and .gitattributes
+  // declared the legacy root lock, update it to `.docguard/anchor-lock.jsonl merge=union`.
+  let gitattributesUpdated = false;
+  const gitattributesPath = resolve(projectDir, '.gitattributes');
+  if (existsSync(resolve(projectDir, STATE_FILES.anchorLock.canonical)) && existsSync(gitattributesPath)) {
+    const attrRaw = readFileSync(gitattributesPath, 'utf-8');
+    const attrLines = attrRaw.split(/\r?\n/);
+    const canonicalLine = `${STATE_FILES.anchorLock.canonical} merge=union`;
+    const hasCanonical = attrLines.some(line => {
+      const parts = line.trim().split(/\s+/);
+      return parts[0] === STATE_FILES.anchorLock.canonical && parts.includes('merge=union');
+    });
+    if (!hasCanonical) {
+      let replaced = false;
+      const nextLines = attrLines.map(line => {
+        const parts = line.trim().split(/\s+/);
+        if (parts[0] === STATE_FILES.anchorLock.legacy && parts.includes('merge=union')) {
+          replaced = true;
+          return canonicalLine;
+        }
+        return line;
+      });
+      if (replaced) {
+        writeFileSync(gitattributesPath, `${nextLines.join('\n').replace(/\n*$/, '\n')}`, 'utf-8');
+        gitattributesUpdated = true;
+      }
+    }
+  }
+
+  return { ok: true, moved, skipped, gitignoreUpdated, gitattributesUpdated, duplicates: findDuplicateStateFiles(projectDir) };
 }

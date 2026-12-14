@@ -31,7 +31,7 @@ import { installAgentAssets, staleAgentAssets } from '../ensure-skills.mjs';
 import { readAgentSurface } from '../agent-surface.mjs';
 import { packagedExtensionVersion, readRegistryEntry, refreshSpecKitExtension } from '../spec-kit-delegation.mjs';
 import { WAIVER_FORM, couldNotReadLines, modeLine, resolveEnforcement, strictRowLines } from '../enforcement.mjs';
-import { applyStateConsolidation, planStateConsolidation } from '../shared-state-paths.mjs';
+import { applyStateConsolidation, findDuplicateStateFiles, planStateConsolidation } from '../shared-state-paths.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PKG = JSON.parse(readFileSync(resolve(__dirname, '..', '..', 'package.json'), 'utf-8'));
@@ -358,12 +358,20 @@ export async function runUpgrade(projectDir, _config, flags) {
       for (const s of res.skipped) console.log(`  ${c.yellow}⏭️${c.reset}  Skipped ${s.path} (${s.reason})`);
       if (res.moved.length === 0) console.log(`  ${c.dim}No legacy root state files to move.${c.reset}`);
       if (res.gitignoreUpdated) console.log(`  ${c.green}✅${c.reset} Updated ${c.cyan}.docguard/.gitignore${c.reset} so consolidated state files stay trackable.`);
+      if (res.gitattributesUpdated) console.log(`  ${c.green}✅${c.reset} Updated ${c.cyan}.gitattributes${c.reset} to declare \`.docguard/anchor-lock.jsonl merge=union\`.`);
+      for (const dup of res.duplicates || []) {
+        console.log(`  ${c.yellow}⚠${c.reset}  Duplicate state files exist for ${dup.key}: ${dup.canonical} and ${dup.legacy} both exist; remove the legacy root file after reconciling.`);
+      }
       return;
     }
     const plan = planStateConsolidation(projectDir);
+    const duplicates = findDuplicateStateFiles(projectDir);
     console.log(`${c.bold}📦 DocGuard State Consolidation (dry run)${c.reset}\n`);
     for (const item of plan.candidates) console.log(`  ${c.cyan}→${c.reset} ${item.fromRel} → ${c.cyan}${item.toRel}${c.reset}`);
     for (const s of plan.skipped) console.log(`  ${c.yellow}⏭️${c.reset}  Skip ${s.path} (${s.reason})`);
+    for (const dup of duplicates) {
+      console.log(`  ${c.yellow}⚠${c.reset}  Both ${dup.canonical} and ${dup.legacy} exist; DocGuard prefers ${dup.canonical} — reconcile and delete ${dup.legacy}.`);
+    }
     if (plan.candidates.length === 0) console.log(`  ${c.dim}No legacy root state files found.${c.reset}`);
     else console.log(`\n  ${c.dim}Run \`docguard upgrade --consolidate-state --write\` to move them into \`.docguard/\`.${c.reset}`);
     return;

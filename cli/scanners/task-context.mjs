@@ -17,6 +17,7 @@ import { citedSources, contentHash, createEvidenceReader, evidenceDocs, gitEvide
 import { compileGlob } from '../shared-ignore.mjs';
 import { excerptStaleness } from './recorded-review-signals.mjs';
 import { CODE_EXTENSIONS } from '../shared-languages.mjs';
+import { STATE_FILES } from '../shared-state-paths.mjs';
 
 const ROOT_FILE_EXTS = [...new Set([...[...CODE_EXTENSIONS].map(e => e.slice(1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'md', 'mdx', 'json', 'yaml', 'yml'])].join('|');
 const ROOT_FILE_RE = new RegExp(`(?:^|\\s|[\`'"(])([A-Za-z0-9_.-]+\\.(?:${ROOT_FILE_EXTS}))(?=$|\\s|[\`'"),])`, 'gi');
@@ -67,7 +68,8 @@ function ignored(path, config) {
 }
 
 function safeRegistry(read) {
-  const loaded = read('.docguard-specs.json');
+  const canonical = read(STATE_FILES.specs.canonical);
+  const loaded = canonical.content != null ? canonical : read(STATE_FILES.specs.legacy);
   if (loaded.content == null) return { active: [], excluded: 0, issue: 'spec-registry-unavailable' };
   try {
     const registry = JSON.parse(loaded.content);
