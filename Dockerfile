@@ -22,6 +22,7 @@ RUN npm ci --omit=dev
 
 COPY . .
 RUN chown -R node:node /app && mkdir -p /workspace && chown -R node:node /workspace
+RUN git config --system --add safe.directory /workspace
 
 USER node
 WORKDIR /workspace

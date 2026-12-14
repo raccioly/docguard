@@ -163,6 +163,8 @@ describe('Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes)', () =
 
     const dockerfile = readFileSync(join(REPO_ROOT, 'Dockerfile'), 'utf8');
     assert.match(dockerfile, /apk add --no-cache git/);
+    assert.match(dockerfile, /safe\.directory\s+\/workspace/);
+    assert.ok(dockerfile.indexOf('safe.directory') < dockerfile.indexOf('USER node'), 'safe.directory must be configured before switching to USER node');
     assert.match(dockerfile, /^USER node$/m);
 
     const wrapper = readFileSync(join(REPO_ROOT, 'docguard_cli', 'wrapper.py'), 'utf8');
