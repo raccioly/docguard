@@ -2542,11 +2542,11 @@
         "artifacts": [
           {
             "path": "specs/122-benchmarks-and-mcp-retrieval/spec.md",
-            "digest": "sha256:c2d3067e82fe3bd51cc95d225cd8d89250db81750784e30d68287d014a72f4c4"
+            "digest": "sha256:ea1319a6e8d50b2678e19e7a106beee8f7d966a2ebc7a4946e65398943e06178"
           },
           {
             "path": "specs/122-benchmarks-and-mcp-retrieval/plan.md",
-            "digest": "sha256:227a939dd65a59c9c6851082c0122f50fb4e2d16ac4ed26e61d446d0025046cc"
+            "digest": "sha256:9bab33ece4ae596fd5b81cf41d09ad212a3f79ab1b4e2662ea5e1b8e06ce1e6a"
           },
           {
             "path": "specs/122-benchmarks-and-mcp-retrieval/tasks.md",
@@ -8630,11 +8630,11 @@
         "artifacts": [
           {
             "path": "specs/121-dx-onboarding-and-ux/spec.md",
-            "digest": "sha256:c881bb12c443946a4678c26616b10c18ee36fd2252337d172c1cbc3f0b357184"
+            "digest": "sha256:5dfe679eb311e3b948abb436b93a5f027bf66f0176f04fda9b0a5734c01b969b"
           },
           {
             "path": "specs/121-dx-onboarding-and-ux/plan.md",
-            "digest": "sha256:a62324170510b42fe521f7d3d56128ba5c0867d115a1af66ab4d683d83038869"
+            "digest": "sha256:b25634fa04e4e304847c537ec6e32e2cbb5e6f0b2a9dc92786b51ec1b0c759bf"
           },
           {
             "path": "specs/121-dx-onboarding-and-ux/tasks.md",

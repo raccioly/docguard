@@ -8,6 +8,20 @@
 
 Make DocGuard dramatically friendlier on Day 1 without sacrificing enterprise governance depth: support `init --write` / `--yes` / `--baseline` end to end in Smart Mode, declutter default `score` output by gating full ALCOA+ tables behind `--alcoa` (or `enterprise` profile), consolidate committed state files under `.docguard/` with backwards-compatible fallback and `upgrade --consolidate-state`, expose explicit `--warnings-exit-zero` and `--fail-on-warning` ergonomics on `guard`, trim repository `AGENTS.md` under 8 KB by moving reference material to `docs/contributing-agents.md`, and group `docguard --help` into Everyday Core vs AI Navigation vs Enterprise Governance tiers.
 
+## User Scenarios & Testing
+
+### User Story 1 - Day-1 Onboarding
+
+Running `docguard init --write --baseline` in a fresh repo scans code, writes canonical docs plus starter `CHANGELOG.md` and `DRIFT-LOG.md`, and writes a baseline cleanly.
+
+### User Story 2 - Compact Score & Tiered Help
+
+Running `docguard score` in a standard repo prints a 1-line ALCOA+ summary unless `--alcoa` or `enterprise` profile is enabled, and `docguard --help` groups commands into three tiers.
+
+### User Story 3 - Consolidated State & Warning Exit
+
+Running `docguard upgrade --consolidate-state --write` moves committed state files under `.docguard/` with root fallback, while `docguard guard --warnings-exit-zero` exits 0 on advisory warnings.
+
 ## Functional Requirements
 
 - **FR-001 (Day-1 Smart Onboarding)**: Support `--yes`/`-y` and `--baseline` on `init`; in Smart Mode, `init --write` runs `generate --plan --write` plus missing `CHANGELOG.md`/`DRIFT-LOG.md` scaffolds, and `init --baseline` captures a baseline after setup while preserving Smart Mode preview when `--write` is absent.

@@ -8,6 +8,20 @@
 
 Close the largest remaining product and empirical credibility gaps: expand `benchmarks/corpus.json` and `benchmarks/baseline.json` (plus generated `cli/precision-evidence-data.mjs`) across ten previously unmeasured core doc-drift validators (`drift`, `environment`, `apiSurface`, `schemaSync`, `testSpec`, `docQuality`, `changelog`, `traceability`, `generatedStaleness`, `crossReference`), double down on bounded MCP retrieval by adding `docguard_search_docs` and `docguard_requirement` in `cli/scanners/mcp-retrieval.mjs` and `cli/commands/mcp.mjs`, and freeze the `docguard-agent-context-v4` protocol evaluating on-demand `mcp-retrieval` with isolated `CODEX_HOME`.
 
+## User Scenarios & Testing
+
+### User Story 1 - Precision Corpus Expansion
+
+Running `node benchmarks/run.mjs` exercises all ten newly added doc-drift validator pairs with 0 failures and updates `PRECISION_EVIDENCE` cleanly.
+
+### User Story 2 - Bounded MCP Retrieval
+
+Agents calling `docguard_search_docs` and `docguard_requirement` over stdio or HTTP MCP receive ranked bounded sections, requirement anchors, and tests inside confined project roots.
+
+### User Story 3 - Agent Context Benchmark v4
+
+Running `node benchmarks/agent-context/run.mjs --protocol v4` verifies the frozen v4 manifest digest and all six pinned fixtures under `isolatedCodexHome: true`.
+
 ## Functional Requirements
 
 - **FR-001 (Precision Corpus Expansion)**: Add ten clean-control / defect pairs across ten previously unmeasured core doc-drift validators (`drift`, `environment`, `apiSurface`, `schemaSync`, `testSpec`, `docQuality`, `changelog`, `traceability`, `generatedStaleness`, `crossReference`) in `benchmarks/fixtures/*` and `benchmarks/corpus.json`, update `benchmarks/baseline.json`, and regenerate `cli/precision-evidence-data.mjs` via `npm run generate:precision-evidence` without disturbing existing invariant codes.

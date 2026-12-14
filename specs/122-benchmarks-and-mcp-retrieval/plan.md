@@ -2,6 +2,22 @@
 
 **Spec**: `specs/122-benchmarks-and-mcp-retrieval/spec.md` (`docguard.benchmarks-and-mcp-retrieval`)
 
+## Summary
+
+Expand `benchmarks/corpus.json` and `benchmarks/baseline.json` with ten doc-drift validator pairs (regenerating `cli/precision-evidence-data.mjs`), add bounded MCP retrieval tools (`docguard_search_docs` and `docguard_requirement`) via `cli/scanners/mcp-retrieval.mjs` and `cli/commands/mcp.mjs`, and freeze the `docguard-agent-context-v4` benchmark protocol (`manifest-v4.json`).
+
+## Technical Context
+
+- **Language / Runtime**: JavaScript (ES modules), Node.js 18+, `node:test`.
+- **Key Modules**: `benchmarks/corpus.json`, `benchmarks/baseline.json`, `cli/precision-evidence-data.mjs`, `cli/scanners/mcp-retrieval.mjs`, `cli/commands/mcp.mjs`, `benchmarks/agent-context/run.mjs`.
+
+## Project Structure
+
+- `benchmarks/fixtures/*`: ten clean-control/defect fixture directories for core doc-drift validators.
+- `cli/scanners/mcp-retrieval.mjs`: bounded search and requirement resolution helpers.
+- `benchmarks/agent-context/manifest-v4.json`: frozen v4 protocol definition with `isolatedCodexHome: true`.
+- `tests/benchmarks-and-mcp-retrieval.test.mjs`: `@req`-tagged suite covering `FR-001`..`FR-003` and `SC-001`..`SC-003`.
+
 1. **FR-001 — Precision Corpus Expansion**:
    - Author 10 deterministic fixture directories under `benchmarks/fixtures/` covering `DRF002`, `ENV003`, `API005`, `SCH002`, `TSP003`, `DQ009`, `CHG001`, `TRC004`, `GST002`, and `XRF001`.
    - Validate exact clean-control vs defect findings using `node cli/docguard.mjs guard --format json`.

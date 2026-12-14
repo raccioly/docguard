@@ -48,7 +48,7 @@ export const V3_MANIFEST_DIGEST = 'sha256:73f78dad22dbe8b980b847594202ddb66dfac2
 // DocGuard MCP retrieval tools with an isolated CODEX_HOME against context-pack.
 const MANIFEST_V4_PATH = join(HERE, 'manifest-v4.json');
 const DEFAULT_RESULT_V4 = join(HERE, 'results/observed-v4.json');
-export const V4_MANIFEST_DIGEST = 'sha256:9bde9f6d346b0214cc1c3a0bcb0d48ea7cb45f137d619cfaa2ee8fd177c93813';
+export const V4_MANIFEST_DIGEST = 'sha256:9a33023fb992e4bfbe5e31205d430b9709a30f13043380e08a1880496d764cb0';
 const SYMBOL_PROTOCOLS = {
   'docguard-agent-context-v2': { label: 'v2', digest: V2_MANIFEST_DIGEST },
   'docguard-agent-context-v3': { label: 'v3', digest: V3_MANIFEST_DIGEST },

@@ -10,7 +10,7 @@
     "harness": "codex-exec-jsonl-v1",
     "isolatedCodexHome": true,
     "model": {
-      "cliVersion": "0.162.0-alpha.17.2",
+      "cliVersion": "0.177.4",
       "id": "gpt-6.1-sol",
       "reasoningEffort": "low",
       "sandbox": "workspace-write"
