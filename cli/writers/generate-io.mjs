@@ -83,14 +83,33 @@ export class WritePathError extends Error {
   }
 }
 
-function realAncestor(targetPath) {
-  let current = targetPath;
-  while (!existsSync(current)) {
-    const parent = dirname(current);
-    if (parent === current) break;
-    current = parent;
+function canonicalPath(targetPath) {
+  let cur = resolve(targetPath);
+  const trailing = [];
+  while (true) {
+    try {
+      lstatSync(cur);
+    } catch (err) {
+      if (err?.code === 'ENOENT') {
+        const parent = dirname(cur);
+        if (parent === cur) return resolve(targetPath);
+        trailing.unshift(basename(cur));
+        cur = parent;
+        continue;
+      }
+      throw err;
+    }
+    let baseReal;
+    try {
+      baseReal = realpathSync(cur);
+    } catch (err) {
+      if (err?.code === 'ENOENT') {
+        throw new WritePathError(`Refusing to write through dangling symlink: ${targetPath}`);
+      }
+      throw err;
+    }
+    return trailing.length ? join(baseReal, ...trailing) : baseReal;
   }
-  try { return realpathSync(current); } catch { return current; }
 }
 
 function inferProjectRoot(startDir) {
@@ -98,7 +117,7 @@ function inferProjectRoot(startDir) {
   while (true) {
     if (existsSync(join(cur, '.docguard.json')) || existsSync(join(cur, '.git'))) return cur;
     const parent = dirname(cur);
-    if (parent === cur) return resolve(startDir);
+    if (parent === cur) return null;
     cur = parent;
   }
 }
@@ -109,8 +128,8 @@ export function isInsideProject(projectDir, file) {
   const rel = relative(rootAbs, targetAbs);
   if (!rel || rel.startsWith('..') || isAbsolute(rel)) return false;
   try {
-    const rootReal = realpathSync(rootAbs);
-    const parentReal = realAncestor(dirname(targetAbs));
+    const rootReal = canonicalPath(rootAbs);
+    const parentReal = canonicalPath(dirname(targetAbs));
     const parentRel = relative(rootReal, parentReal);
     if (parentRel.startsWith('..') || isAbsolute(parentRel)) return false;
     let stat = null;
@@ -123,20 +142,20 @@ export function isInsideProject(projectDir, file) {
       const targetRel = relative(rootReal, targetReal);
       if (!targetRel || targetRel.startsWith('..') || isAbsolute(targetRel)) return false;
     }
-  } catch { /* projectDir may not exist in pure unit tests */ }
+  } catch { return false; }
   return true;
 }
 
 export function resolveWriteTarget(filePath, projectDir = null) {
   const absPath = resolve(filePath);
   const rootAbs = projectDir ? resolve(projectDir) : inferProjectRoot(dirname(absPath));
-  let rootReal;
-  try { rootReal = realpathSync(rootAbs); } catch { rootReal = rootAbs; }
-
-  const parentReal = realAncestor(dirname(absPath));
-  const parentRel = relative(rootReal, parentReal);
-  if (parentRel.startsWith('..') || isAbsolute(parentRel)) {
-    throw new WritePathError(`Refusing to write outside project root: ${filePath}`);
+  const rootReal = rootAbs ? canonicalPath(rootAbs) : null;
+  const parentReal = canonicalPath(dirname(absPath));
+  if (rootReal !== null) {
+    const parentRel = relative(rootReal, parentReal);
+    if (parentRel.startsWith('..') || isAbsolute(parentRel)) {
+      throw new WritePathError(`Refusing to write outside project root: ${filePath}`);
+    }
   }
 
   let st = null;
@@ -148,7 +167,8 @@ export function resolveWriteTarget(filePath, projectDir = null) {
     try { targetReal = realpathSync(absPath); } catch {
       throw new WritePathError(`Refusing to write through dangling symlink: ${filePath}`);
     }
-    const targetRel = relative(rootReal, targetReal);
+    const boundary = rootReal || parentReal;
+    const targetRel = relative(boundary, targetReal);
     if (!targetRel || targetRel.startsWith('..') || isAbsolute(targetRel)) {
       throw new WritePathError(`Refusing to write through symlink outside project: ${filePath}`);
     }

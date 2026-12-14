@@ -17,6 +17,7 @@ import { validateChangelog } from '../cli/validators/changelog.mjs';
 import { inspectSections } from '../cli/writers/sections.mjs';
 import { hasGeneratedMarker, removeEndpoints } from '../cli/writers/api-reference.mjs';
 import { commitFileTransaction } from '../cli/writers/file-transaction.mjs';
+import { safeWrite, WritePathError } from '../cli/writers/generate-io.mjs';
 import { loadConfig, ConfigError } from '../cli/config.mjs';
 import { readSection } from '../cli/scanners/doc-references.mjs';
 import { buildIgnoreFilter, globMatch, walkFiles } from '../cli/shared-ignore.mjs';
@@ -182,6 +183,24 @@ describe('Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes)', () =
     const genIn = spawnSync(process.execPath, [CLI_ENTRY, 'generate', '--plan', '--write', '--dir', genInDir], { encoding: 'utf8', env: { ...process.env, DOCGUARD_NO_UPDATE_HINT: '1' } });
     assert.equal(genIn.status, 0, genIn.stdout + genIn.stderr);
     assert.equal(lstatSync(join(genInDir, 'AGENTS.md')).isSymbolicLink(), true, 'AGENTS.md must stay a symlink');
+
+    // safeWrite works without { projectDir } for non-existent subdirs in markerless and marked temp roots,
+    // while still refusing dangling directory symlinks.
+    const markerlessDir = makeTempDir('dg-p1-markerless-', t);
+    safeWrite(join(markerlessDir, 'nested', 'sub', 'note.txt'), 'ok');
+    assert.equal(readFileSync(join(markerlessDir, 'nested', 'sub', 'note.txt'), 'utf8'), 'ok');
+
+    const markedDir = makeTempDir('dg-p1-marked-', t);
+    writeFileSync(join(markedDir, '.docguard.json'), JSON.stringify({ projectName: 'marked', profile: 'starter', version: '0.5' }));
+    safeWrite(join(markedDir, 'docs-canonical', 'nested', 'ARCH.md'), '# Arch\n');
+    assert.equal(readFileSync(join(markedDir, 'docs-canonical', 'nested', 'ARCH.md'), 'utf8'), '# Arch\n');
+
+    const danglingParentDir = makeTempDir('dg-p1-dangling-dir-', t);
+    symlinkSync(join(outsideProj, 'does-not-exist-dir'), join(danglingParentDir, 'bad-link'));
+    assert.throws(
+      () => safeWrite(join(danglingParentDir, 'bad-link', 'file.txt'), 'nope'),
+      err => (err instanceof WritePathError || err?.code === 'EWRITE_PATH') && /dangling symlink/i.test(err.message),
+    );
   });
 
   // @req docguard.trust-and-safety-fixes#FR-003
