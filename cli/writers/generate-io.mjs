@@ -7,8 +7,8 @@
  * motion, zero behavior change.
  */
 
-import { existsSync, lstatSync, readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
-import { resolve, dirname, basename, join } from 'node:path';
+import { existsSync, lstatSync, realpathSync, readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { resolve, dirname, basename, join, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inspectSections } from './sections.mjs';
 import { labelContext } from '../shared-labels.mjs';
@@ -74,25 +74,99 @@ export function backupFile(filePath, nextContent = null) {
   } catch { /* backup failure is non-fatal */ }
 }
 
-function assertNotSymlink(filePath) {
+export class WritePathError extends Error {
+  constructor(message, exitCode = 1) {
+    super(message);
+    this.name = 'WritePathError';
+    this.code = 'EWRITE_PATH';
+    this.exitCode = exitCode;
+  }
+}
+
+function realAncestor(targetPath) {
+  let current = targetPath;
+  while (!existsSync(current)) {
+    const parent = dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  try { return realpathSync(current); } catch { return current; }
+}
+
+function inferProjectRoot(startDir) {
+  let cur = resolve(startDir);
+  while (true) {
+    if (existsSync(join(cur, '.docguard.json')) || existsSync(join(cur, '.git'))) return cur;
+    const parent = dirname(cur);
+    if (parent === cur) return resolve(startDir);
+    cur = parent;
+  }
+}
+
+export function isInsideProject(projectDir, file) {
+  const rootAbs = resolve(projectDir);
+  const targetAbs = resolve(rootAbs, String(file));
+  const rel = relative(rootAbs, targetAbs);
+  if (!rel || rel.startsWith('..') || isAbsolute(rel)) return false;
+  try {
+    const rootReal = realpathSync(rootAbs);
+    const parentReal = realAncestor(dirname(targetAbs));
+    const parentRel = relative(rootReal, parentReal);
+    if (parentRel.startsWith('..') || isAbsolute(parentRel)) return false;
+    let stat = null;
+    try { stat = lstatSync(targetAbs); } catch (err) {
+      if (err?.code !== 'ENOENT') return false;
+    }
+    if (stat && stat.isSymbolicLink()) {
+      let targetReal;
+      try { targetReal = realpathSync(targetAbs); } catch { return false; }
+      const targetRel = relative(rootReal, targetReal);
+      if (!targetRel || targetRel.startsWith('..') || isAbsolute(targetRel)) return false;
+    }
+  } catch { /* projectDir may not exist in pure unit tests */ }
+  return true;
+}
+
+export function resolveWriteTarget(filePath, projectDir = null) {
+  const absPath = resolve(filePath);
+  const rootAbs = projectDir ? resolve(projectDir) : inferProjectRoot(dirname(absPath));
+  let rootReal;
+  try { rootReal = realpathSync(rootAbs); } catch { rootReal = rootAbs; }
+
+  const parentReal = realAncestor(dirname(absPath));
+  const parentRel = relative(rootReal, parentReal);
+  if (parentRel.startsWith('..') || isAbsolute(parentRel)) {
+    throw new WritePathError(`Refusing to write outside project root: ${filePath}`);
+  }
+
   let st = null;
-  try { st = lstatSync(filePath); } catch (err) {
+  try { st = lstatSync(absPath); } catch (err) {
     if (err?.code !== 'ENOENT') throw err;
   }
   if (st && st.isSymbolicLink()) {
-    throw new Error(`Refusing to write through symlink: ${filePath}`);
+    let targetReal;
+    try { targetReal = realpathSync(absPath); } catch {
+      throw new WritePathError(`Refusing to write through dangling symlink: ${filePath}`);
+    }
+    const targetRel = relative(rootReal, targetReal);
+    if (!targetRel || targetRel.startsWith('..') || isAbsolute(targetRel)) {
+      throw new WritePathError(`Refusing to write through symlink outside project: ${filePath}`);
+    }
+    return targetReal;
   }
+  return absPath;
 }
 
 /**
  * Safe write — creates a .bak backup before overwriting existing files.
  * Call this instead of raw writeFileSync when generating docs.
  */
-export function safeWrite(filePath, content) {
-  assertNotSymlink(filePath);
-  mkdirSync(dirname(filePath), { recursive: true });
-  backupFile(filePath, content);
-  writeFileSync(filePath, content, 'utf-8');
+export function safeWrite(filePath, content, opts = null) {
+  const projectDir = opts && typeof opts === 'object' ? opts.projectDir : null;
+  const target = resolveWriteTarget(filePath, projectDir);
+  mkdirSync(dirname(target), { recursive: true });
+  backupFile(target, content);
+  writeFileSync(target, content, 'utf-8');
 }
 
 /**
@@ -138,16 +212,17 @@ export function preservesUnownedContent(before, after) {
  * safeWrite and keeps its backup (Constitution VI).
  * @implements docguard.generated-docs-consistency#FR-009
  */
-export function writeOwnedSections(filePath, before, after) {
-  assertNotSymlink(filePath);
-  if (before === null || before === undefined || !existsSync(filePath)) return safeWrite(filePath, after);
+export function writeOwnedSections(filePath, before, after, opts = null) {
+  const projectDir = opts && typeof opts === 'object' ? opts.projectDir : null;
+  const target = resolveWriteTarget(filePath, projectDir);
+  if (before === null || before === undefined || !existsSync(target)) return safeWrite(target, after, { projectDir });
   if (before === after) return;
-  if (isDocguardAuthored(filePath, before) && preservesUnownedContent(before, after)) {
-    mkdirSync(dirname(filePath), { recursive: true });
-    writeFileSync(filePath, after, 'utf-8');
+  if (isDocguardAuthored(target, before) && preservesUnownedContent(before, after)) {
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, after, 'utf-8');
     return;
   }
-  safeWrite(filePath, after);
+  safeWrite(target, after, { projectDir });
 }
 
 /**

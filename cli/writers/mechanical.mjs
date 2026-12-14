@@ -91,7 +91,7 @@ function applyReplaceCount(projectDir, fix, opts = {}) {
     return `${number.includes(',') ? Number(fix.actual).toLocaleString('en-US') : fix.actual}${tail}`;
   });
   if (!changed || next === content) return { applied: false };
-  safeWrite(full, next);
+  safeWrite(full, next, { projectDir });
   return { applied: true, detail: `${fix.file}: "${fix.found} ${fix.label}" → "${fix.actual} ${fix.label}"` };
 }
 
@@ -140,7 +140,7 @@ function applyReplaceVersion(projectDir, fix, opts = {}) {
     next = next.replace(new RegExp(`(version:\\s*["']?)${f}(?![.\\d-])`, 'g'), `$1${fix.actual}`);
   }
   if (next === content) return { applied: false };
-  safeWrite(full, next);
+  safeWrite(full, next, { projectDir });
   return { applied: true, detail: `${fix.file}: v${fix.found} → v${fix.actual}` };
 }
 
@@ -175,7 +175,7 @@ function applyInsertChangelogUnreleased(projectDir, fix, opts = {}) {
   }
   const block = idx > 0 && lines[idx - 1].trim() !== '' ? ['', ...lead, ''] : [...lead, ''];
   lines.splice(idx, 0, ...block);
-  safeWrite(full, lines.join('\n'));
+  safeWrite(full, lines.join('\n'), { projectDir });
   return { applied: true, detail: `${fix.file}: added ${heading}` };
 }
 
@@ -191,7 +191,7 @@ function applyRemoveEndpoint(projectDir, fix, { force = false, config = {} } = {
   }
   const { content: next, removed } = removeEndpoints(content, [{ method: fix.method, path: fix.path }]);
   if (removed.length === 0 || next === content) return { applied: false };
-  safeWrite(full, next);
+  safeWrite(full, next, { projectDir });
   return { applied: true, detail: `${fix.doc}: removed ${fix.method} ${fix.path}` };
 }
 
@@ -233,7 +233,7 @@ function applyRegenerateSection(projectDir, fix, opts = {}) {
     return { applied: false, skipped: `${fix.doc} § ${fix.sectionId} already current` };
   }
   const next = replaceSection(content, fix.sectionId, fix.body).content;
-  safeWrite(full, next);
+  safeWrite(full, next, { projectDir });
   return { applied: true, detail: `${fix.doc}: regenerated § ${fix.sectionId}` };
 }
 
@@ -282,7 +282,7 @@ function applyReplaceAnchor(projectDir, fix, opts = {}) {
   if (next === content) {
     return { applied: false, skipped: `${fix.doc}: anchor #${fix.from} not found (already fixed?)` };
   }
-  safeWrite(full, next);
+  safeWrite(full, next, { projectDir });
   return { applied: true, detail: `${fix.doc}: #${fix.from} → #${fix.to}` };
 }
 

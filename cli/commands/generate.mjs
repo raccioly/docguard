@@ -157,7 +157,7 @@ export function runGeneratePlan(projectDir, config, flags) {
       }
       // writeOwnedSections creates the parent dir (docs-implementation/ may not
       // exist yet) and keeps a .bak only when a byte a person owns would change.
-      writeOwnedSections(full, before, content);
+      writeOwnedSections(full, before, content, { projectDir });
       wrote++;
     }
     // B7: register the scaffolded canonical docs so guard doesn't flag them.

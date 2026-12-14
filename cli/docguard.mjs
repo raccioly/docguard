@@ -1262,4 +1262,12 @@ async function main() {
   }
 }
 
-main();
+main().catch((err) => {
+  if (err?.code === 'EWRITE_PATH' || err?.name === 'WritePathError' || err?.name === 'ConfigError') {
+    console.error(`Error: ${err.message}`);
+    process.exitCode = err.exitCode || 1;
+    return;
+  }
+  console.error(err?.stack || err?.message || String(err));
+  process.exitCode = 1;
+});

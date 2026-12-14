@@ -204,9 +204,10 @@ describe('ci --ratchet and docguard ratchet', () => {
     assert.equal(existsSync(join(outside, 'r.json')), false, 'nothing is written outside the project');
   });
 
-  it('rejects dangling symlinks, outside symlinks, and symlink writes in insideProject and safeWrite', async (t) => {
+  it('rejects dangling symlinks, outside symlinks, and handles inside vs escaping symlink writes cleanly', async (t) => {
     const { insideProject } = await import('../cli/commands/ratchet.mjs');
-    const { safeWrite } = await import('../cli/writers/generate-io.mjs');
+    const { safeWrite, WritePathError } = await import('../cli/writers/generate-io.mjs');
+    const { lstatSync, rmSync } = await import('node:fs');
     const dir = repo(t);
     const outside = makeTempDir('dg-115-symout-', t);
 
@@ -216,6 +217,7 @@ describe('ci --ratchet and docguard ratchet', () => {
     assert.equal(insideProject(dir, 'dangling-ratchet.json'), false, 'dangling symlink must not be inside project');
     const danglingUpdate = run(dir, ['ratchet', '--update', '--ratchet', 'dangling-ratchet.json']);
     assert.equal(danglingUpdate.status, 2);
+    assert.doesNotMatch(danglingUpdate.err, /\n\s+at\s+/, 'must exit cleanly without stack trace');
     assert.equal(existsSync(danglingTarget), false, 'ratchet --update must not create dangling symlink target outside project');
 
     // 2. Existing outside target symlink must return false and must NOT overwrite
@@ -223,15 +225,31 @@ describe('ci --ratchet and docguard ratchet', () => {
     writeFileSync(outsideExisting, '{"untouched":true}');
     symlinkSync(outsideExisting, join(dir, 'outside-ratchet.json'));
     assert.equal(insideProject(dir, 'outside-ratchet.json'), false, 'symlink pointing outside must return false');
-    assert.equal(run(dir, ['ratchet', '--update', '--ratchet', 'outside-ratchet.json']).status, 2);
+    const outsideUpdate = run(dir, ['ratchet', '--update', '--ratchet', 'outside-ratchet.json']);
+    assert.equal(outsideUpdate.status, 2);
+    assert.doesNotMatch(outsideUpdate.err, /\n\s+at\s+/);
     assert.equal(readFileSync(outsideExisting, 'utf8'), '{"untouched":true}');
 
-    // 3. Symlink pointing inside project passes insideProject, while safeWrite refuses symlinks
+    // 3. Default .docguard-ratchet.json symlinked outside (no --ratchet flag) must exit 2 cleanly without stack trace
+    const defaultDir = repo(t);
+    rmSync(join(defaultDir, '.docguard-ratchet.json'));
+    const defaultOutside = join(outside, 'default-outside.json');
+    writeFileSync(defaultOutside, '{"untouched":"default"}');
+    symlinkSync(defaultOutside, join(defaultDir, '.docguard-ratchet.json'));
+    const defaultRes = run(defaultDir, ['ratchet', '--update']);
+    assert.equal(defaultRes.status, 2, `default symlinked ratchet --update must exit 2: ${defaultRes.out}\n${defaultRes.err}`);
+    assert.match(defaultRes.err, /outside the project/i);
+    assert.doesNotMatch(defaultRes.err, /\n\s+at\s+/, 'default symlink refusal must not print a stack trace');
+    assert.equal(readFileSync(defaultOutside, 'utf8'), '{"untouched":"default"}');
+
+    // 4. Inside-project symlink writes through to the real target (preserving the symlink), while outside/dangling throw WritePathError
     writeFileSync(join(dir, 'inside-target.txt'), 'keep');
     symlinkSync(join(dir, 'inside-target.txt'), join(dir, 'inside-link.txt'));
     assert.equal(insideProject(dir, 'inside-link.txt'), true, 'symlink resolved inside root is insideProject');
-    assert.throws(() => safeWrite(join(dir, 'inside-link.txt'), 'overwrite'), /symlink/i);
-    assert.throws(() => safeWrite(join(dir, 'dangling-ratchet.json'), 'overwrite'), /symlink/i);
-    assert.equal(readFileSync(join(dir, 'inside-target.txt'), 'utf8'), 'keep');
+    safeWrite(join(dir, 'inside-link.txt'), 'updated-through-link', { projectDir: dir });
+    assert.equal(lstatSync(join(dir, 'inside-link.txt')).isSymbolicLink(), true, 'inside-link.txt must stay a symlink');
+    assert.equal(readFileSync(join(dir, 'inside-target.txt'), 'utf8'), 'updated-through-link');
+    assert.throws(() => safeWrite(join(dir, 'dangling-ratchet.json'), 'overwrite', { projectDir: dir }), WritePathError);
+    assert.throws(() => safeWrite(join(dir, 'outside-ratchet.json'), 'overwrite', { projectDir: dir }), WritePathError);
   });
 });

@@ -4,7 +4,7 @@
 
 import { describe, it } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { mkdirSync, writeFileSync, readFileSync, symlinkSync, rmSync, truncateSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, symlinkSync, rmSync, truncateSync, lstatSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -140,6 +140,48 @@ describe('Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes)', () =
         { path: join(dir, '.', 'a.txt'), content: '2' },
       ]);
     }, /repeats target/i);
+
+    // fix --write and generate --plan --write through inside-repo CLAUDE.md -> AGENTS.md symlink, plus clean refusal when escaping
+    const symProj = makeTempDir('dg-p1-safewrite-', t);
+    mkdirSync(join(symProj, 'docs-canonical'), { recursive: true });
+    writeFileSync(join(symProj, 'package.json'), JSON.stringify({ name: 'sym-app', version: '1.2.0' }));
+    writeFileSync(join(symProj, '.docguard.json'), JSON.stringify({ projectName: 'sym-app', profile: 'starter', version: '0.5' }));
+    writeFileSync(join(symProj, 'AGENTS.md'), '# Agents\n\nUses `sym-app@v1.0.0`.\n');
+    symlinkSync(join(symProj, 'AGENTS.md'), join(symProj, 'CLAUDE.md'));
+    writeFileSync(join(symProj, 'docs-canonical/ARCHITECTURE.md'), '# Architecture\n\n## System Overview\nDemo.\n');
+    const fixRes = spawnSync(process.execPath, [CLI_ENTRY, 'fix', '--write', '--dir', symProj], { encoding: 'utf8', env: { ...process.env, DOCGUARD_NO_UPDATE_HINT: '1' } });
+    assert.equal(fixRes.status, 0, fixRes.stdout + fixRes.stderr);
+    assert.equal(lstatSync(join(symProj, 'CLAUDE.md')).isSymbolicLink(), true, 'CLAUDE.md symlink must remain a symlink');
+    assert.match(readFileSync(join(symProj, 'AGENTS.md'), 'utf8'), /sym-app@v1\.2\.0/);
+
+    const outsideProj = makeTempDir('dg-p1-symout-', t);
+    const outsideTarget = join(outsideProj, 'outside-arch.md');
+    writeFileSync(outsideTarget, 'OUTSIDE_UNTOUCHED');
+    const genEscDir = makeTempDir('dg-p1-genescd-', t);
+    mkdirSync(join(genEscDir, 'docs-canonical'), { recursive: true });
+    mkdirSync(join(genEscDir, 'src'), { recursive: true });
+    writeFileSync(join(genEscDir, 'src/a.js'), 'export const x = 1;\n');
+    writeFileSync(join(genEscDir, 'package.json'), JSON.stringify({ name: 'esc-app', version: '1.0.0' }));
+    writeFileSync(join(genEscDir, '.docguard.json'), JSON.stringify({ projectName: 'esc-app', profile: 'starter', version: '0.5' }));
+    symlinkSync(outsideTarget, join(genEscDir, 'docs-canonical/ARCHITECTURE.md'));
+    const genEsc = spawnSync(process.execPath, [CLI_ENTRY, 'generate', '--plan', '--write', '--dir', genEscDir], { encoding: 'utf8', env: { ...process.env, DOCGUARD_NO_UPDATE_HINT: '1' } });
+    assert.notEqual(genEsc.status, 0, 'generate --plan --write must refuse outside symlink target');
+    assert.match(genEsc.stderr, /Refusing to write through symlink outside project/);
+    assert.doesNotMatch(genEsc.stderr, /\n\s+at\s+/, 'generate outside symlink refusal must exit cleanly without stack trace');
+    assert.equal(readFileSync(outsideTarget, 'utf8'), 'OUTSIDE_UNTOUCHED');
+
+    // Inside-project symlink target in generate --plan --write updates target cleanly and keeps symlink
+    const genInDir = makeTempDir('dg-p1-genin-', t);
+    mkdirSync(join(genInDir, 'docs-canonical'), { recursive: true });
+    mkdirSync(join(genInDir, 'src'), { recursive: true });
+    writeFileSync(join(genInDir, 'src/a.js'), 'export const x = 1;\n');
+    writeFileSync(join(genInDir, 'package.json'), JSON.stringify({ name: 'in-app', version: '1.0.0' }));
+    writeFileSync(join(genInDir, '.docguard.json'), JSON.stringify({ projectName: 'in-app', profile: 'starter', version: '0.5' }));
+    writeFileSync(join(genInDir, 'AGENTS-real.md'), '# Agents\n');
+    symlinkSync(join(genInDir, 'AGENTS-real.md'), join(genInDir, 'AGENTS.md'));
+    const genIn = spawnSync(process.execPath, [CLI_ENTRY, 'generate', '--plan', '--write', '--dir', genInDir], { encoding: 'utf8', env: { ...process.env, DOCGUARD_NO_UPDATE_HINT: '1' } });
+    assert.equal(genIn.status, 0, genIn.stdout + genIn.stderr);
+    assert.equal(lstatSync(join(genInDir, 'AGENTS.md')).isSymbolicLink(), true, 'AGENTS.md must stay a symlink');
   });
 
   // @req docguard.trust-and-safety-fixes#FR-003
