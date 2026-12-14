@@ -36,7 +36,7 @@ export { c, PROFILES };
 function printBanner() {
   console.log(`
 ${c.cyan}${c.bold}  ╔═══════════════════════════════════════════╗
-  ║         DocGuard v${VERSION.padEnd(23)}║
+  ║         DocGuard v${VERSION.padEnd(24)}║
   ║   Canonical-Driven Development (CDD)      ║
   ╚═══════════════════════════════════════════╝${c.reset}
 `);

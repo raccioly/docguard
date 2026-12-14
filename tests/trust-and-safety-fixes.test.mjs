@@ -9,7 +9,7 @@
 
 import { describe, it } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { mkdirSync, writeFileSync, readFileSync, symlinkSync, rmSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, symlinkSync, rmSync, truncateSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -18,6 +18,7 @@ import { makeTempDir } from './helpers/temp-dir.mjs';
 import { fixtureGit } from './helpers/git.mjs';
 
 import { applyMechanicalFixes } from '../cli/writers/mechanical.mjs';
+import { validateChangelog } from '../cli/validators/changelog.mjs';
 import { inspectSections } from '../cli/writers/sections.mjs';
 import { hasGeneratedMarker, removeEndpoints } from '../cli/writers/api-reference.mjs';
 import { commitFileTransaction } from '../cli/writers/file-transaction.mjs';
@@ -347,6 +348,10 @@ describe('Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes)', () =
 
     const lxPhp = lex('<?php\n$s = <<<EOF\nEOF - 1\nEOF;\n', 'php');
     assert.equal(lxPhp.error, null);
+    const lxPhpFlex = lex('<?php\n$a = <<<EOT\nEOT_NOT_CLOSER\nhello\nEOT . "x";\n$b = <<<EOT\nworld\nEOT + 1;\n', 'php');
+    assert.equal(lxPhpFlex.error, null, 'PHP 7.3+ heredoc closer followed by non-identifier operator must terminate cleanly');
+    assert.ok(lxPhpFlex.tokens.some(tk => tk.t === 'id' && tk.v === '$b'), 'statement after PHP heredoc closer must be tokenized');
+    assert.ok(lxPhpFlex.tokens.filter(tk => tk.t === 'str').length >= 3, 'both heredocs and "x" must be tokenized as str');
 
     const rs = lexCLike('const X = r#"hello "world""#;\nlet s = "multi\nline";', { nestedComments: true, rustRaw: true, multilineStrings: true });
     assert.ok(rs.lits.size >= 2);
@@ -416,5 +421,48 @@ describe('Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes)', () =
     assert.equal(ddfTests.has('fake.spec.ts'), false);
     assert.equal(ddfTests.has('commented.test.mjs'), false);
     assert.equal(ddfTests.has('real.test.mjs'), true);
+  });
+
+  it('suppresses repeated insert-changelog-unreleased fixes via ping-pong memory and invalidates treeKey on symlink edits', (t) => {
+    const chgDir = makeTempDir('dg-nit-chg-', t);
+    writeFileSync(join(chgDir, 'CHANGELOG.md'), '# Changelog\n\n## [1.0.0] - 2026-01-01\n- Init\n');
+    const c1 = validateChangelog(chgDir, { requiredFiles: { changelog: 'CHANGELOG.md' } });
+    assert.equal(c1.fixes.length, 1);
+    assert.ok(c1.fixes[0].summary, 'insert-changelog-unreleased fix must include summary');
+    const r1 = applyMechanicalFixes(chgDir, c1.fixes, { pingPongThreshold: 2 });
+    assert.equal(r1.applied.length, 1);
+    writeFileSync(join(chgDir, 'CHANGELOG.md'), '# Changelog\n\n## [1.0.0] - 2026-01-01\n- Init\n');
+    const r2 = applyMechanicalFixes(chgDir, validateChangelog(chgDir, { requiredFiles: { changelog: 'CHANGELOG.md' } }).fixes, { pingPongThreshold: 2 });
+    assert.equal(r2.applied.length, 1);
+    writeFileSync(join(chgDir, 'CHANGELOG.md'), '# Changelog\n\n## [1.0.0] - 2026-01-01\n- Init\n');
+    const r3 = applyMechanicalFixes(chgDir, validateChangelog(chgDir, { requiredFiles: { changelog: 'CHANGELOG.md' } }).fixes, { pingPongThreshold: 2 });
+    assert.equal(r3.applied.length, 0, '3rd application must be suppressed by ping-pong detection');
+    assert.match(r3.skipped[0].reason, /suppressed:/);
+
+    const symDir = makeTempDir('dg-nit-symcache-', t);
+    fixtureGit(symDir, ['init', '-q']);
+    fixtureGit(symDir, ['config', 'user.email', 'test@example.com']);
+    fixtureGit(symDir, ['config', 'user.name', 'Tester']);
+    writeFileSync(join(symDir, 'real.md'), 'v1\n');
+    fixtureGit(symDir, ['add', 'real.md']);
+    fixtureGit(symDir, ['commit', '-qm', 'init']);
+    writeFileSync(join(symDir, 'other.md'), 'other\n');
+    symlinkSync(join(symDir, 'real.md'), join(symDir, 'alias.md'));
+    const tk1 = treeKey(symDir);
+    symlinkSync(join(symDir, 'other.md'), join(symDir, 'alias2.md'));
+    const tk2 = treeKey(symDir);
+    assert.notEqual(tk2, tk1);
+    rmSync(join(symDir, 'alias.md'));
+    symlinkSync(join(symDir, 'other.md'), join(symDir, 'alias.md'));
+    const tk3 = treeKey(symDir);
+    assert.notEqual(tk3, tk2, 'changing symlink target must invalidate treeKey');
+
+    // Files > 10 MiB invalidate via size/mtime metadata without reading full buffer
+    writeFileSync(join(symDir, 'big.bin'), 'x');
+    truncateSync(join(symDir, 'big.bin'), 10 * 1024 * 1024 + 64);
+    const tkBig1 = treeKey(symDir);
+    truncateSync(join(symDir, 'big.bin'), 10 * 1024 * 1024 + 128);
+    const tkBig2 = treeKey(symDir);
+    assert.notEqual(tkBig2, tkBig1, 'resizing >10MB file must invalidate treeKey');
   });
 });

@@ -342,5 +342,10 @@ describe('FR-005 & FR-006: Concise AGENTS.md and 3-tier --help', () => {
     assert.match(help, /--alcoa/);
     assert.match(help, /--warnings-exit-zero/);
     assert.match(help, /--consolidate-state/);
+
+    const stripped = help.replace(/\x1b\[[0-9;]*m/g, '');
+    const bannerLines = stripped.split('\n').filter(l => /[╔║╚]/.test(l)).map(l => l.trim());
+    assert.equal(bannerLines.length, 4);
+    assert.equal(new Set(bannerLines.map(l => l.length)).size, 1, `Banner box edge misaligned: ${JSON.stringify(bannerLines.map(l => l.length))}`);
   });
 });

@@ -569,7 +569,7 @@ function phpLiteral(S, i) {
     PHP_HEREDOC.lastIndex = i;
     const m = PHP_HEREDOC.exec(src);
     if (!m) return -1;
-    const closer = new RegExp(`\\n[ \\t]*${m[2]}(?=[;,\\)\\]\\r\\n]|$)`, 'g');
+    const closer = new RegExp(`\\n[ \\t]*${m[2]}(?![A-Za-z0-9_\\x80-\\xff])`, 'g');
     closer.lastIndex = i + m[0].length - 1;
     const r = closer.exec(src);
     if (!r) { S.fail('unterminated heredoc', i); return n; }

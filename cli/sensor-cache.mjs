@@ -8,7 +8,7 @@
  * @implements docguard.dora-evidence#FR-005
  */
 import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync, statSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { runGit } from './shared-git.mjs';
 
@@ -40,8 +40,15 @@ export function treeKey(projectDir) {
       if (!rel || rel.startsWith('..') || isAbsolute(rel)) continue;
       try {
         const st = lstatSync(resolved);
-        if (!st.isSymbolicLink() && st.isFile() && st.size <= 10 * 1024 * 1024) {
-          h.update(readFileSync(resolved));
+        if (st.isSymbolicLink()) {
+          h.update(`symlink:${readlinkSync(resolved)}\n`);
+          try {
+            const targetStat = statSync(resolved);
+            h.update(`target:${targetStat.size}:${targetStat.mtimeMs}\n`);
+          } catch { h.update('target:dangling\n'); }
+        } else if (st.isFile()) {
+          if (st.size <= 10 * 1024 * 1024) h.update(readFileSync(resolved));
+          else h.update(`large:${st.size}:${st.mtimeMs}\n`);
         }
       } catch { /* deleted */ }
     }

@@ -98,7 +98,7 @@ export function validateChangelog(projectDir, config) {
         location: config.requiredFiles.changelog,
         suggestion: { kind: 'fix', text: 'Insert an [Unreleased] section', command: 'docguard fix --write' },
       }));
-      fixes.push({ type: 'insert-changelog-unreleased', file: config.requiredFiles.changelog });
+      fixes.push({ type: 'insert-changelog-unreleased', file: config.requiredFiles.changelog, summary: 'insert [Unreleased] section' });
     }
   }
 

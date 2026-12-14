@@ -315,7 +315,9 @@ function fixMemoryRecord(fix, detail = null) {
           ? `remove ${fix.method} ${fix.path}`
           : fix.type === 'regenerate-section' && fix.sectionId
             ? `regenerate § ${fix.sectionId}`
-            : detail || `${fix.type} applied`
+            : fix.type === 'insert-changelog-unreleased'
+              ? 'insert [Unreleased] section'
+              : detail || `${fix.type} applied`
   );
   return { type: fix.type, file, summary };
 }
