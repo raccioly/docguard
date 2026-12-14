@@ -2047,11 +2047,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- **Rebase note for `v0.53.0` (`origin/main`)**: Set `package.json` `releaseDate` to `"2026-12-14"` to match the top `## [0.53.0] - 2026-12-14` heading when rebasing onto `v0.53.0`.
-- **Strict integer `docguard ci --threshold <n>` validation (spec 119, `docguard.trust-and-safety-fixes`)**: `ci --threshold` now requires a non-negative integer (`^\d+$`) and exits `2` on non-integer inputs such as `80%`, `85.5`, or `notanumber` (previously `parseInt` silently truncated `80%` to `80` and `85.5` to `85`).
-
 ### Added
 
 - **Phase 4 precision corpus expansion, bounded MCP retrieval, and agent benchmark v4 (spec 122, `docguard.benchmarks-and-mcp-retrieval`).**
@@ -2065,6 +2060,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Consolidated `.docguard/` state resolution**: added `cli/shared-state-paths.mjs` (`resolveStatePath`) across all 9 committed state files (preferring `.docguard/<name>` with legacy root-dotfile fallback) plus `docguard upgrade --consolidate-state [--write]`.
   - **Guard warning exit ergonomics**: added `--warnings-exit-zero`, `"enforcement": { "warningsExitZero": true }`, and `--fail-on-warning` on `docguard guard`.
   - **Concise `AGENTS.md`**: trimmed repository `AGENTS.md` under 8 KB (~2k tokens) and extracted extended command/TestGuard reference prose into `docs/contributing-agents.md`.
+
+### Changed
+
+- **Strict integer `docguard ci --threshold <n>` validation (spec 119, `docguard.trust-and-safety-fixes`)**: `ci --threshold` now requires a non-negative integer (`^\d+$`) and exits `2` on non-integer inputs such as `80%`, `85.5`, or `notanumber` (previously `parseInt` silently truncated `80%` to `80` and `85.5` to `85`).
+
+- **Phase 2 fast core, registry consolidation, modular lexer, and slimmer npm tarball (spec 120, `docguard.fast-core-and-architecture`).**
+  - **Per-run `RunContext` & validator fast paths**: added stack-scoped `cli/run-context.mjs` around `runGuardInternal()` to reuse `gitMetadataStatus`, `isGitRepo`, `isShallowRepository`, tracked-file lists, directory reads (`walkFiles`), `.docguardignore` loads, spec-registry projections, and `@babel/parser` ASTs within one run; added compiled glob/filter FIFO caches in `cli/shared-ignore.mjs`, batched last-commit date resolution (`batchLastGitDates()`) in `cli/validators/freshness.mjs`, and fence-aware diagram-only memory-plan scoping (`onlySections`) in `cli/validators/generated-staleness.mjs` + `cli/scanners/memory-plan.mjs`.
+  - **Single validator registry & lazy CLI dispatch**: consolidated validator defaults, keys, display names, `--changed-only` scope, prerequisites, and volatility into `cli/validator-registry.mjs` (consumed by `cli/config.mjs`, `cli/commands/guard.mjs`, and `cli/validator-coverage.mjs`), and switched `cli/docguard.mjs` from 37 eager command imports to dynamic `loadCommand()` imports.
+  - **Modular pattern lexer & slimmer package**: decomposed `cli/scanners/pattern-lexer.mjs` into `cli/scanners/lexer/{core,literals,floor,outline}.mjs` with full barrel re-exports, excluded `docs/` and `CHANGELOG.md` from `package.json` `files`, added `package.json` `releaseDate` fallback to `cli/release-age.mjs`, and linked `README.md` guide links to GitHub.
+
+### Fixed
+
+- **Phase 1 trust, safety, security, CLI, and accuracy fixes (spec 119, `docguard.trust-and-safety-fixes`).**
+  - **Safe mechanical writers & file transactions**: `replace-version` scopes by package name without corrupting unrelated tools or prereleases; `replace-count` refuses null `actualSource` and honors `docguard.collections.*` singular/plural stems; `replace-anchor` stays scoped to the matching file and line without mutating external URLs; `fix-memory` records consistent fingerprints; `sections.mjs` and `api-reference.mjs` ignore markdown/tilde fences; `commitFileTransaction()` rejects normalized duplicates and symlinks and reports rollback failures.
+  - **Distribution & security hardening**: `action.yml` runs the pinned `docguard` binary, uses `$RUNNER_TEMP`, randomized heredocs, JSON.parse, paginated PR comments, exit-4 fail status, and explicit file staging; added `.dockerignore`, `git`, and non-root `USER node` in `Dockerfile`; pinned `docguard_cli/wrapper.py` and bounded `find_local_cli()`; added `ConfigError` / `throwOnError` and prototype-safe `deepMerge` in `cli/config.mjs`; hardened `docguard mcp` stdio/HTTP checks, `docguard_diagnose` verdicts, `docguard_anchors` filtered totals, `readSection` UTF-8 advancement, ReDoS-safe/symlink-safe `shared-ignore`, NUL-delimited `sensor-cache` renames, atomic `sensor` cache writes, root-confined `ratchet`, `{{value}}` evidence bounds, and `.env.*` / `.gitignore` security scanning.
+  - **CLI, scanners & validators**: fixed `--help` subcommand routing, `retire --evidence` value parsing, `ci --threshold` validation, `guard --changed-only` working-tree union + role/kebab severity overrides, NUL-delimited git rename/diff helpers, `task-context` doc/chunk ranking, `import-graph` index/TS-ESM/`typeOnly` handling, multi-line Zod & balanced Go/Java/Kotlin/Rails schema extraction, Python `\U` / f-string / `match` / blueprint prefix fixes, lexer control-flow regex & PHP heredocs, Rust `r#"..."#` & `multilineStrings`, Go/Rust char classification, Express/Next `scanTier`, `spec-ids`/`spec-registry` cycle removal, `docs-sync` App Router `DSY003`, `doc-quality` fences/frontmatter/`DQ010` negations, `freshness` staged/gap handling, `SPR013` unapproved specs, `SPK010` `.git/` ignore, `REF` URL/fence skipping, and `docs-diff` tilde fences.
+
+## [0.53.0] - 2026-12-14
+
+### Added
 
 - **Declarations from C and C++ (spec 118, `docguard.native-declarations`).** Issue 740, items 1 and 2. Works only when the opt-in tree-sitter tier is configured with the `c` or `cpp` grammar (`anchors.treeSitter.artifacts`); without it nothing changes.
   - **REF003** (warn, `escalate`): a canonical document names a call (`applyLimiter()`), a C++ qualified name (`Type::name`) or a `k` constant (`kGain`) that no C or C++ file declares or uses and that no other code file mentions. Parse trees ignore comments, so a name left only in a comment does not count. A qualified name in a namespace the project does not declare (`std::`, `juce::`) is external and not checked. A C or C++ file that does not parse counts as plain words, and the check says how many. Measured on a labeled corpus of 35 findings: precision 0.914 (32 true, 3 false: external names the code never touches), Wilson 95% lower bound 0.776. REF003 is not in the gating benchmark and stays a warning.
@@ -2082,19 +2097,9 @@ Exit codes: unchanged without the tier. With the tier on, REF003 is a warning, s
   - **Objective-C and Objective-C++**: `@implements` and `@req` tags in `.m` and `.mm` files are read (C and C++ lexers). A tag in a code language the anchor scanner cannot read is new **ANC012** (warn), never skipped silently. The symbol-existence search now covers every code extension in the language registry (it missed `.hpp`, `.hh`, `.cc`, `.cxx`, `.m` and `.mm`). The env scan reads `getenv` in C, C++, Objective-C and Objective-C++, and `ProcessInfo.processInfo.environment` in Swift.
   - **Guard names what it did not verify.** `unanalyzed` gains the capability `declarations` for every code language DocGuard reads no declarations from, such as C, C++, Objective-C++ and Swift. The text output says that documented symbols and values in them are not verified.
 
-- **Phase 1 trust, safety, security, CLI, and accuracy fixes (spec 119, `docguard.trust-and-safety-fixes`).**
-  - **Safe mechanical writers & file transactions**: `replace-version` scopes by package name without corrupting unrelated tools or prereleases; `replace-count` refuses null `actualSource` and honors `docguard.collections.*` singular/plural stems; `replace-anchor` stays scoped to the matching file and line without mutating external URLs; `fix-memory` records consistent fingerprints; `sections.mjs` and `api-reference.mjs` ignore markdown/tilde fences; `commitFileTransaction()` rejects normalized duplicates and symlinks and reports rollback failures.
-  - **Distribution & security hardening**: `action.yml` runs the pinned `docguard` binary, uses `$RUNNER_TEMP`, randomized heredocs, JSON.parse, paginated PR comments, exit-4 fail status, and explicit file staging; added `.dockerignore`, `git`, and non-root `USER node` in `Dockerfile`; pinned `docguard_cli/wrapper.py` and bounded `find_local_cli()`; added `ConfigError` / `throwOnError` and prototype-safe `deepMerge` in `cli/config.mjs`; hardened `docguard mcp` stdio/HTTP checks, `docguard_diagnose` verdicts, `docguard_anchors` filtered totals, `readSection` UTF-8 advancement, ReDoS-safe/symlink-safe `shared-ignore`, NUL-delimited `sensor-cache` renames, atomic `sensor` cache writes, root-confined `ratchet`, `{{value}}` evidence bounds, and `.env.*` / `.gitignore` security scanning.
-  - **CLI, scanners & validators**: fixed `--help` subcommand routing, `retire --evidence` value parsing, `ci --threshold` validation, `guard --changed-only` working-tree union + role/kebab severity overrides, NUL-delimited git rename/diff helpers, `task-context` doc/chunk ranking, `import-graph` index/TS-ESM/`typeOnly` handling, multi-line Zod & balanced Go/Java/Kotlin/Rails schema extraction, Python `\U` / f-string / `match` / blueprint prefix fixes, lexer control-flow regex & PHP heredocs, Rust `r#"..."#` & `multilineStrings`, Go/Rust char classification, Express/Next `scanTier`, `spec-ids`/`spec-registry` cycle removal, `docs-sync` App Router `DSY003`, `doc-quality` fences/frontmatter/`DQ010` negations, `freshness` staged/gap handling, `SPR013` unapproved specs, `SPK010` `.git/` ignore, `REF` URL/fence skipping, and `docs-diff` tilde fences.
-
 Exit codes: a project whose only failure was a demo value in a demo place no longer exits 1. No other change.
 
 ### Changed
-
-- **Phase 2 fast core, registry consolidation, modular lexer, and slimmer npm tarball (spec 120, `docguard.fast-core-and-architecture`).**
-  - **Per-run `RunContext` & validator fast paths**: added stack-scoped `cli/run-context.mjs` around `runGuardInternal()` to reuse `gitMetadataStatus`, `isGitRepo`, `isShallowRepository`, tracked-file lists, directory reads (`walkFiles`), `.docguardignore` loads, spec-registry projections, and `@babel/parser` ASTs within one run; added compiled glob/filter FIFO caches in `cli/shared-ignore.mjs`, batched last-commit date resolution (`batchLastGitDates()`) in `cli/validators/freshness.mjs`, and fence-aware diagram-only memory-plan scoping (`onlySections`) in `cli/validators/generated-staleness.mjs` + `cli/scanners/memory-plan.mjs`.
-  - **Single validator registry & lazy CLI dispatch**: consolidated validator defaults, keys, display names, `--changed-only` scope, prerequisites, and volatility into `cli/validator-registry.mjs` (consumed by `cli/config.mjs`, `cli/commands/guard.mjs`, and `cli/validator-coverage.mjs`), and switched `cli/docguard.mjs` from 37 eager command imports to dynamic `loadCommand()` imports.
-  - **Modular pattern lexer & slimmer package**: decomposed `cli/scanners/pattern-lexer.mjs` into `cli/scanners/lexer/{core,literals,floor,outline}.mjs` with full barrel re-exports, excluded `docs/` and `CHANGELOG.md` from `package.json` `files`, added `package.json` `releaseDate` fallback to `cli/release-age.mjs`, and linked `README.md` guide links to GitHub.
 
 - **A possible secret in product code fails by default (spec 116, `docguard.product-secrets-fail`).** Under the default strict enforcement, SEC001 to SEC006 in product code is now an error even when `security` is not turned on (`enforcement.source: strict-product-secret`). Before, it was a warning unless the project turned `security` on. A secret in a test path stays a warning, a project that turned `security` on keeps its intrinsic errors, and `findingSeverity` still sets one code's level exactly. The explicit opt-out is `"enforcement": { "mode": "strict", "productSecrets": "warn" }`; every run then reports the count (`strict.demotedProductSecrets`) and how to make them fail again. Four false-positive shapes found by the A/B are fixed first: SEC005 and SEC006 now carry `context` (a test file no longer counts as product), `name-test.js` and `name_test.mjs` are test files, a provider key whose body is one repeated character is a placeholder, and a password keyword inside a string literal (message text) is a low-confidence warning.
 
@@ -2103,6 +2108,12 @@ Exit codes: changed. A strict project with a possible secret in product code, an
 ### Removed
 
 - **The Jules triage workflow** (`.github/workflows/jules-triage.yml`) and its API glue (`.github/scripts/jules-triage.mjs`). Actions policy blocks `pull_request_target`, so it failed at startup on every pull request, and the Jules routines it served were retired on 2026-10-11. The policy in `.github/scripts/jules-policy.mjs` stays, run by `.jules/preflight.mjs` and `auto-merge.yml`. Repository maintenance only; the published package is unchanged.
+
+### Commits
+
+- feat: C and C++ declarations through the tree-sitter tier (spec 118, #740) (#743)
+- fix: field report fixes for issues 740 and 741 (spec 117) (#742)
+- feat: product secrets fail by default, agents record completion here, Jules triage removed (#739)
 
 ## [0.52.0] - 2026-12-07
 
@@ -2428,18 +2439,7 @@ Budget-Exempt: bytes:llms-full.txt — +42 KB (14.5%) is this release's new docu
 
 ## [0.48.0] - 2026-11-13
 
-### Breaking
-
-- **Strict is now the default enforcement mode.** A project with no
-  `enforcement` key in `.docguard.json` runs under strict: `docguard guard`
-  exits 4 (and `ci` blocks) when a validator that applies to the project
-  examined nothing for a reason the project can resolve, and prints an **Adopt**
-  block with each validator's cause and fix. A partial result, a layout DocGuard
-  does not read and a finding that is not gating stay reported and do not change
-  the exit code. If your build turned red after upgrading, in this order: apply
-  the fix under each item, record existing findings with
-
-<!-- truncated: 6927 more lines — read CHANGELOG.md directly -->
+<!-- truncated: 6938 more lines — read CHANGELOG.md directly -->
 
 ---
 
@@ -2832,4 +2832,4 @@ Run `docguard guard --format json` and gate on `exitCode` (`0`, `1`, `2`, `3`, `
 
 
 ---
-Generated by DocGuard v0.52.0 | [docguard-cli](https://www.npmjs.com/package/docguard-cli)
+Generated by DocGuard v0.53.0 | [docguard-cli](https://www.npmjs.com/package/docguard-cli)
