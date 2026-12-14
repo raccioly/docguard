@@ -567,7 +567,6 @@ runs:
         # literal and execute in the privileged github-script context.
         FIXES_APPLIED: ${{ steps.fix.outputs.fixes-applied }}
         CHANGED_FILES: ${{ steps.fix.outputs.changed-files }}
-        CHANGED_FILES: ${{ steps.fix.outputs.changed-files }}
         COMMITTED: ${{ steps.commit.outputs.committed }}
         INPUT_COMMAND: ${{ inputs.command }}
       with:
