@@ -46,9 +46,3 @@ As a maintainer and package consumer, `cli/scanners/pattern-lexer.mjs` is split 
   - `runGuardInternal` = 7,838 ms (35% faster overall; `generatedStaleness`: 323 ms, 8.3x faster).
   - `node cli/docguard.mjs --version` = 30–35 ms across 5 runs.
   - `npm pack --dry-run` = 1,453,888 bytes tarball / 4,899,328 bytes unpacked / 351 files (`docsFiles: 0`, `CHANGELOG.md` omitted).
-
-<!-- docguard:implementation-outcomes:start -->
-## Implementation Outcomes
-
-- `a2e934520b72c94139486120f19d3b03404477b0` — Verified against tests, parser fuzzing, benchmarks, and guard on PR #746 Evidence: `cli/docguard.mjs`, `cli/run-context.mjs`, `cli/scanners/lexer/core.mjs`, `cli/scanners/lexer/floor.mjs`, `cli/scanners/lexer/literals.mjs`, `cli/scanners/lexer/outline.mjs`, `cli/validator-registry.mjs`, `docs-canonical/ARCHITECTURE.md`, `tests/fast-core-and-architecture.test.mjs`. Accepted deviations: none. Successor: none. Recorded by: agent (, g). Blobs: `cli/docguard.mjs`=`79db326cc57cab6369d6c44f3fd10f17b43169ba`, `cli/run-context.mjs`=`a1d5d419e017817af43bab432f300dca18afb5f4`, `cli/scanners/lexer/core.mjs`=`7e0a420280f52b5ccb685f43e7e90343b6894e5e`, `cli/scanners/lexer/floor.mjs`=`6c4b9f1104db21591d49777fa37c036cfd91c44d`, `cli/scanners/lexer/literals.mjs`=`6c9333b793c10a32229925499f38cbbc8b86410a`, `cli/scanners/lexer/outline.mjs`=`304c81e9dc1d22ec0dff77e7758ecdd395efec25`, `cli/validator-registry.mjs`=`fe78e0d1095752095d016b06b7aa224f494af9b0`, `docs-canonical/ARCHITECTURE.md`=`e4d2b3f07571e7205a62de475745c5eb473ed7f8`, `tests/fast-core-and-architecture.test.mjs`=`5366142e28b7b867161d0c9108781d5f7ec9b49c`.
-<!-- docguard:implementation-outcomes:end -->
