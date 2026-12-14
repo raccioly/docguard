@@ -239,4 +239,49 @@ describe('docguard mcp --transport http', () => {
       allowProc.kill();
     }
   });
+
+  it('binds --host ::1 and --host [::1] without an API key, accepts IPv6 Host headers, and rejects foreign Hosts', async (t) => {
+    for (const bindArg of ['::1', '[::1]']) {
+      const ipv6Proc = spawn('node', [CLI, 'mcp', '--transport', 'http', '--host', bindArg, '--port', '0', '--dir', dir], {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: { ...process.env, DOCGUARD_API_KEY: '' },
+      });
+      t.after(() => { try { ipv6Proc.kill(); } catch {} });
+
+      const port = await new Promise((resolvePort, rejectPort) => {
+        let buf = '';
+        const timer = setTimeout(() => rejectPort(new Error(`IPv6 server (${bindArg}) timeout: ${buf}`)), 15000);
+        ipv6Proc.stderr.on('data', (c) => {
+          buf += c;
+          const m = buf.match(/http:\/\/\[?::1\]?:(\d+)\//);
+          if (m) { clearTimeout(timer); resolvePort(Number(m[1])); }
+        });
+        ipv6Proc.on('exit', (code) => rejectPort(new Error(`IPv6 server (${bindArg}) exited early (${code}): ${buf}`)));
+      });
+
+      const rawV6 = (headers, body) => new Promise((resolveReq, rejectReq) => {
+        const req = httpRequest({ hostname: '::1', port, path: '/mcp', method: 'POST', headers }, (res) => {
+          let data = '';
+          res.on('data', chunk => { data += chunk; });
+          res.on('end', () => resolveReq({ status: res.statusCode, body: data }));
+        });
+        req.on('error', rejectReq);
+        req.end(body);
+      });
+
+      const body = JSON.stringify(rpc('ping', {}, 21));
+      const okBracket = await rawV6({ Host: `[::1]:${port}`, 'Content-Type': 'application/json' }, body);
+      assert.equal(okBracket.status, 200, `[::1]:${port} Host header must be accepted on ${bindArg}`);
+      const okBare = await rawV6({ Host: '::1', 'Content-Type': 'application/json' }, body);
+      assert.equal(okBare.status, 200, `bare ::1 Host header must be accepted on ${bindArg}`);
+      const okMappedClean = await rawV6({ Host: '::ffff:127.0.0.1', 'Content-Type': 'application/json' }, body);
+      assert.equal(okMappedClean.status, 200, '::ffff:127.0.0.1 Host header must be accepted as loopback');
+      const okV4Sub = await rawV6({ Host: `127.0.0.2:${port}`, 'Content-Type': 'application/json' }, body);
+      assert.equal(okV4Sub.status, 200, '127.0.0.2 (127.0.0.0/8) Host header must be accepted as loopback');
+
+      const badForeign = await rawV6({ Host: 'evil.example:8585', 'Content-Type': 'application/json' }, body);
+      assert.equal(badForeign.status, 403, 'foreign Host must still be rejected with 403 on loopback without API key');
+      ipv6Proc.kill();
+    }
+  });
 });

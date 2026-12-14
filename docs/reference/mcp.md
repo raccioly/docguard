@@ -28,10 +28,11 @@ revision `2024-11-05`. It echoes the revision that a client asks for in
 | `--dir <path>` | The working directory | The served directory: tools run against it when a call names no `projectDir` |
 | `--root <dir>` | none | Serve another directory tree as well. Repeatable. A root that does not exist or is not a directory stops the server at startup with exit code 1 |
 | `--transport <name>` | `stdio` | `stdio` or `http`; any other value exits with code 1 |
-| `--host <host>` | `127.0.0.1` | HTTP only. A host other than `127.0.0.1`, `localhost` or `::1` requires an API key |
+| `--host <host>` | `127.0.0.1` | HTTP only. A host outside loopback (`127.0.0.0/8`, `localhost`, `::1`, `[::1]`, `::ffff:127.0.0.1`) requires an API key |
 | `--port <n>` | `8585` | HTTP only |
 | `--path <path>` | `/mcp` | HTTP only: the endpoint path; any other path answers 404 |
 | `--api-key <key>` | The `DOCGUARD_API_KEY` environment variable, else none | HTTP only: every request must carry the key |
+| `--allowed-hosts <list>` | The `DOCGUARD_ALLOWED_HOSTS` environment variable, else none | HTTP only: comma-separated `Host` header hostnames/IPs allowed (useful behind reverse proxies or custom local aliases) |
 
 On startup the server prints one line to stderr. The line names the transport,
 the served directory and every root. On stdio, stdout carries only JSON-RPC
@@ -136,10 +137,18 @@ docguard mcp --transport http --host 0.0.0.0 --api-key "$KEY"
 Security rules:
 
 - The server binds to `127.0.0.1` unless you pass `--host`. If you bind any host
-  other than `127.0.0.1`, `localhost` or `::1` without `--api-key` or
-  `DOCGUARD_API_KEY`, the server refuses to start.
+  outside loopback (`127.0.0.0/8`, `localhost`, `::1`, `[::1]`, or `::ffff:127.0.0.1`)
+  without `--api-key` or `DOCGUARD_API_KEY`, the server refuses to start.
 - With a key set, every request must send `Authorization: Bearer <key>` or
   `X-API-Key: <key>`. Otherwise the answer is `401`.
+- The server checks the `Host` header to prevent DNS rebinding:
+  - When `--allowed-hosts` (or `DOCGUARD_ALLOWED_HOSTS`) is set, only those comma-separated
+    hostnames/IPs are accepted (even when combined with loopback or wildcard binds).
+  - Otherwise, on loopback binds (with or without a key), only loopback `Host` headers are accepted.
+  - On wildcard binds (`0.0.0.0` or `::`), an API key is mandatory and any `Host` header is
+    accepted unless `--allowed-hosts` restricts it.
+  - On any other explicit bind host, the `Host` header must match the bind host unless overridden
+    with `--allowed-hosts`.
 - The server refuses with `403` a request with an `Origin` header whose host is
   not a loopback address. Clients that send no `Origin`, such as MCP SDKs and
   `curl`, are not affected.

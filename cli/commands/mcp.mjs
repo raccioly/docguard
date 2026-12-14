@@ -665,22 +665,40 @@ export function runMcp(projectDir, _config, flags = {}) {
 
 const HTTP_BODY_CAP = 4 * 1024 * 1024; // 4 MiB — guard payloads are large but bounded
 
-function normalizeHostHeader(rawHost) {
+function normalizeBindHost(rawHost) {
+  const value = String(rawHost || '').trim();
+  if (value.startsWith('[') && value.endsWith(']')) {
+    return value.slice(1, -1).toLowerCase();
+  }
+  return value.toLowerCase();
+}
+
+function parseHostHeader(rawHost) {
   const value = String(rawHost || '').trim();
   if (value.startsWith('[')) {
     const end = value.indexOf(']');
     if (end >= 0) return value.slice(1, end).toLowerCase();
   }
-  return value.replace(/:\d+$/, '').replace(/^\[(.*)\]$/, '$1').toLowerCase();
+  const firstColon = value.indexOf(':');
+  if (firstColon >= 0 && firstColon === value.lastIndexOf(':')) {
+    return value.slice(0, firstColon).toLowerCase();
+  }
+  return value.toLowerCase();
 }
 
+const IPV4_LOOPBACK_RE = /^127\.(?:25[0-5]|2[0-4]\d|1?\d?\d)\.(?:25[0-5]|2[0-4]\d|1?\d?\d)\.(?:25[0-5]|2[0-4]\d|1?\d?\d)$/;
+
 function isLoopbackHost(host) {
-  const clean = normalizeHostHeader(host);
-  return clean === '127.0.0.1' || clean === 'localhost' || clean === '::1';
+  const clean = normalizeBindHost(host);
+  if (!clean) return false;
+  if (clean === 'localhost' || clean === '::1' || clean === '0:0:0:0:0:0:0:1') return true;
+  if (IPV4_LOOPBACK_RE.test(clean)) return true;
+  if (clean.startsWith('::ffff:') && IPV4_LOOPBACK_RE.test(clean.slice(7))) return true;
+  return false;
 }
 
 function isWildcardHost(host) {
-  const clean = normalizeHostHeader(host);
+  const clean = normalizeBindHost(host);
   return clean === '0.0.0.0' || clean === '::' || clean === '';
 }
 
@@ -694,14 +712,14 @@ async function runMcpHttp(serving, flags) {
   const { createServer } = await import('node:http');
   const { randomUUID } = await import('node:crypto');
 
-  const host = flags.host || '127.0.0.1';
+  const bindHost = normalizeBindHost(flags.host || '127.0.0.1') || '127.0.0.1';
   const port = Number.isFinite(Number(flags.port)) && Number(flags.port) >= 0 ? Number(flags.port) : 8585;
   const mountPath = flags.path || '/mcp';
   const apiKey = flags.apiKey || process.env.DOCGUARD_API_KEY || '';
 
-  if (!isLoopbackHost(host) && !apiKey) {
+  if (!isLoopbackHost(bindHost) && !apiKey) {
     process.stderr.write(
-      `docguard mcp: refusing to bind ${host} without an API key.\n` +
+      `docguard mcp: refusing to bind ${bindHost} without an API key.\n` +
       `Exposing the server beyond localhost requires --api-key <key> (or DOCGUARD_API_KEY).\n`);
     process.exitCode = 1;
     return;
@@ -718,18 +736,18 @@ async function runMcpHttp(serving, flags) {
   const allowedHosts = new Set(
     String(rawAllowedHosts)
       .split(',')
-      .map(h => normalizeHostHeader(h))
+      .map(h => parseHostHeader(h))
       .filter(Boolean),
   );
 
   const hostAllowed = (req) => {
     const rawHost = req.headers['host'];
     if (!rawHost) return true;
-    const hostname = normalizeHostHeader(rawHost);
+    const hostname = parseHostHeader(rawHost);
     if (allowedHosts.size > 0) return allowedHosts.has(hostname);
-    if (isLoopbackHost(host)) return isLoopbackHost(hostname);
-    if (isWildcardHost(host) && apiKey) return true;
-    return hostname === normalizeHostHeader(host);
+    if (isLoopbackHost(bindHost)) return isLoopbackHost(hostname);
+    if (isWildcardHost(bindHost) && apiKey) return true;
+    return hostname === bindHost;
   };
 
   const originAllowed = (req) => {
@@ -737,7 +755,7 @@ async function runMcpHttp(serving, flags) {
     if (!origin) return true; // non-browser clients (MCP SDKs, curl) send none
     try {
       const o = new URL(origin);
-      return isLoopbackHost(o.hostname);
+      return isLoopbackHost(normalizeBindHost(o.hostname));
     } catch { return false; }
   };
 
@@ -807,10 +825,11 @@ async function runMcpHttp(serving, flags) {
       process.exitCode = 1;
       done();
     });
-    server.listen(port, host, () => {
+    server.listen(port, bindHost, () => {
       const addr = server.address();
+      const displayHost = bindHost.includes(':') ? `[${bindHost}]` : bindHost;
       process.stderr.write(
-        `docguard mcp v${_PKG.version} — Streamable HTTP on http://${host}:${addr.port}${mountPath} ` +
+        `docguard mcp v${_PKG.version} — Streamable HTTP on http://${displayHost}:${addr.port}${mountPath} ` +
         `(project: ${serving.dir}; roots: ${serving.roots.join(', ')}${apiKey ? '; api-key required' : '; loopback only'})\n`);
     });
     server.on('close', () => done());
