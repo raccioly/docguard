@@ -2,13 +2,6 @@
  * Regression suite for Phase 4: Precision Corpus Expansion, Bounded MCP
  * Retrieval Tools, and Agent Context Benchmark v4
  * (`specs/122-benchmarks-and-mcp-retrieval`).
- *
- * @req docguard.benchmarks-and-mcp-retrieval#FR-001
- * @req docguard.benchmarks-and-mcp-retrieval#FR-002
- * @req docguard.benchmarks-and-mcp-retrieval#FR-003
- * @req docguard.benchmarks-and-mcp-retrieval#SC-001
- * @req docguard.benchmarks-and-mcp-retrieval#SC-002
- * @req docguard.benchmarks-and-mcp-retrieval#SC-003
  */
 
 import { describe, it } from 'node:test';
@@ -52,6 +45,7 @@ function mcpCall(cwd, requests) {
   });
 }
 
+// @req docguard.benchmarks-and-mcp-retrieval#FR-001
 describe('FR-001: Precision corpus coverage across ten core doc-drift validators', () => {
   it('measures all ten newly added doc-drift validators and their codes in PRECISION_EVIDENCE', () => {
     const expected = [
@@ -75,6 +69,8 @@ describe('FR-001: Precision corpus coverage across ten core doc-drift validators
   });
 });
 
+// @req docguard.benchmarks-and-mcp-retrieval#FR-002
+// @req docguard.benchmarks-and-mcp-retrieval#SC-002
 describe('FR-002: Bounded MCP retrieval (docguard_search_docs & docguard_requirement)', () => {
   it('ranks relevant sections with read hints and resolves requirements + anchors + tests', async () => {
     const root = makeTempDir('dg-p4-mcp-');
@@ -176,6 +172,7 @@ describe('FR-002: Bounded MCP retrieval (docguard_search_docs & docguard_require
   });
 });
 
+// @req docguard.benchmarks-and-mcp-retrieval#FR-003
 describe('FR-003: Agent Context Benchmark v4 (mcp-retrieval, isolated CODEX_HOME)', () => {
   it('validates manifest-v4.json digest, 54-trial matrix, mcp-retrieval prompt, and fixtures', () => {
     assert.match(V4_MANIFEST_DIGEST, /^sha256:[a-f0-9]{64}$/);

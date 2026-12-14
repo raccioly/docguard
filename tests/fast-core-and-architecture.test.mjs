@@ -1,18 +1,6 @@
 /**
  * Regression suite for Phase 2 fast core, registry consolidation & slimmer package
  * (`specs/120-fast-core-and-architecture`).
- *
- * @req docguard.fast-core-and-architecture#FR-001
- * @req docguard.fast-core-and-architecture#FR-002
- * @req docguard.fast-core-and-architecture#FR-003
- * @req docguard.fast-core-and-architecture#FR-004
- * @req docguard.fast-core-and-architecture#FR-005
- * @req docguard.fast-core-and-architecture#FR-006
- * @req docguard.fast-core-and-architecture#FR-007
- * @req docguard.fast-core-and-architecture#SC-001
- * @req docguard.fast-core-and-architecture#SC-002
- * @req docguard.fast-core-and-architecture#SC-003
- * @req docguard.fast-core-and-architecture#SC-004
  */
 
 import { describe, it } from 'node:test';
@@ -28,6 +16,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
 const CLI = join(ROOT, 'cli/docguard.mjs');
 
+// @req docguard.fast-core-and-architecture#FR-001
+// @req docguard.fast-core-and-architecture#FR-002
 describe('FR-001 & FR-002: RunContext caching and ignore/walk reuse', () => {
   it('stacks RunContext cleanly, resets on close, and never caches throws', async () => {
     const { openRunContext, currentRunContext, cachedInRun, closeRunContext } = await import('../cli/run-context.mjs');
@@ -129,6 +119,7 @@ describe('FR-001 & FR-002: RunContext caching and ignore/walk reuse', () => {
   });
 });
 
+// @req docguard.fast-core-and-architecture#FR-003
 describe('FR-003: Freshness batch dates and Generated-Staleness diagram-only path', () => {
   it('batches git last-commit dates across multiple docs identically to single lookups', async () => {
     const { validateFreshness } = await import('../cli/validators/freshness.mjs');
@@ -174,6 +165,7 @@ describe('FR-003: Freshness batch dates and Generated-Staleness diagram-only pat
   });
 });
 
+// @req docguard.fast-core-and-architecture#FR-004
 describe('FR-004: Single validator registry', () => {
   it('derives defaults, prerequisites, changedOnly, and all keys from VALIDATOR_REGISTRY', async () => {
     const {
@@ -210,6 +202,8 @@ describe('FR-004: Single validator registry', () => {
   });
 });
 
+// @req docguard.fast-core-and-architecture#FR-005
+// @req docguard.fast-core-and-architecture#SC-002
 describe('FR-005: Lazy CLI command loading', () => {
   it('runs --version and --help cleanly without eager command imports', () => {
     const ver = execFileSync(process.execPath, [CLI, '--version'], { encoding: 'utf8' });
@@ -223,6 +217,7 @@ describe('FR-005: Lazy CLI command loading', () => {
   });
 });
 
+// @req docguard.fast-core-and-architecture#FR-006
 describe('FR-006: Modular pattern-lexer barrel parity', () => {
   it('keeps identical lex, outline, floorTokens, floorFingerprint, volatileOnly, and statementSpan outputs', async () => {
     const barrel = await import('../cli/scanners/pattern-lexer.mjs');
@@ -277,6 +272,7 @@ describe('FR-006: Modular pattern-lexer barrel parity', () => {
   });
 });
 
+// @req docguard.fast-core-and-architecture#FR-007
 describe('FR-007: Slim npm tarball & package.json releaseDate fallback', () => {
   it('excludes docs/ and CHANGELOG.md in package.json and falls back to releaseDate in releaseAge', async () => {
     const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));

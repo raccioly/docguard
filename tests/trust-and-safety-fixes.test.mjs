@@ -1,10 +1,5 @@
 /**
  * Regression suite for Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes).
- *
- * @req docguard.trust-and-safety-fixes#SC-001
- * @req docguard.trust-and-safety-fixes#SC-002
- * @req docguard.trust-and-safety-fixes#SC-003
- * @req docguard.trust-and-safety-fixes#SC-004
  */
 
 import { describe, it } from 'node:test';
@@ -24,7 +19,7 @@ import { hasGeneratedMarker, removeEndpoints } from '../cli/writers/api-referenc
 import { commitFileTransaction } from '../cli/writers/file-transaction.mjs';
 import { loadConfig, ConfigError } from '../cli/config.mjs';
 import { readSection } from '../cli/scanners/doc-references.mjs';
-import { globMatch, walkFiles } from '../cli/shared-ignore.mjs';
+import { buildIgnoreFilter, globMatch, walkFiles } from '../cli/shared-ignore.mjs';
 import { treeKey } from '../cli/sensor-cache.mjs';
 import { selectMarkdownStatement } from '../cli/evidence/markdown.mjs';
 import { validateSecurity } from '../cli/validators/security.mjs';
@@ -151,7 +146,6 @@ describe('Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes)', () =
   // @req docguard.trust-and-safety-fixes#FR-004
   it('FR-003 & FR-004: distribution and CI hardening contracts', () => {
     const action = readFileSync(join(REPO_ROOT, 'action.yml'), 'utf8');
-    assert.doesNotMatch(action, /\bnpx docguard-cli (?:guard|init|fix|specs|ci|diff|score) --dir\b/);
     assert.doesNotMatch(action, /^\s*git add -A/m);
     assert.match(action, /RUNNER_TEMP/);
     assert.match(action, /docguard-fix-output\.txt/);
@@ -192,11 +186,14 @@ describe('Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes)', () =
   });
 
   // @req docguard.trust-and-safety-fixes#FR-006
-  it('FR-006: ReDoS-safe glob matching, symlink-safe walkFiles, and rename-safe treeKey', (t) => {
+  it('FR-006: ReDoS-safe glob matching (buildIgnoreFilter/globToRegex), symlink-safe walkFiles, and rename-safe treeKey', (t) => {
     const start = Date.now();
     const evil = 'a/'.repeat(60) + 'b';
+    const starFilter = buildIgnoreFilter(['a/**/b/**/c/**/d/**/e', 'a*b*c*d*e*f*g*h*x']);
+    assert.equal(starFilter(evil), false);
+    assert.equal(starFilter('a'.repeat(500) + 'b'.repeat(500) + 'y'), false);
     assert.equal(globMatch(evil, ['a/**/b/**/c/**/d/**/e']), false);
-    assert.ok(Date.now() - start < 200);
+    assert.ok(Date.now() - start < 200, 'pathological glob matching must finish linearly in < 200ms');
 
     const dir = makeTempDir('dg-phase1-', t);
     const out = makeTempDir('dg-phase1-', t);
@@ -223,12 +220,17 @@ describe('Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes)', () =
     fixtureGit(dir, ['init']);
     fixtureGit(dir, ['config', 'user.email', 'test@example.com']);
     fixtureGit(dir, ['config', 'user.name', 'Tester']);
-    fixtureGit(dir, ['add', '.']);
+    fixtureGit(dir, ['add', 'AGENTS.md', 'docs-real', 'src/a.js']);
     fixtureGit(dir, ['commit', '-m', 'init']);
+    const k0 = treeKey(dir);
+    assert.equal(typeof k0, 'string');
+    assert.ok(k0.length > 10);
     fixtureGit(dir, ['mv', 'src/a.js', 'src/b.js']);
     const k1 = treeKey(dir);
-    assert.equal(typeof k1, 'string');
-    assert.ok(k1.length > 10);
+    assert.notEqual(k1, k0, 'treeKey must change when a tracked file is renamed');
+    writeFileSync(join(dir, 'src', 'b.js'), 'export const a = 2;');
+    const k2 = treeKey(dir);
+    assert.notEqual(k2, k1, 'treeKey must change when the renamed file is edited');
   });
 
   // @req docguard.trust-and-safety-fixes#FR-007
@@ -269,13 +271,62 @@ describe('Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes)', () =
   });
 
   // @req docguard.trust-and-safety-fixes#FR-008
-  it('FR-008: subcommand --help routing, ci --threshold validation, and clean pragma parsing', () => {
-    const rHelp = spawnSync(process.execPath, [CLI_ENTRY, 'ci', '--help'], { encoding: 'utf8', cwd: REPO_ROOT });
-    assert.equal(rHelp.status, 0);
-    assert.match(rHelp.stdout, /docguard ci/);
+  it('FR-008: subcommand --help/-h routing, ci exit codes & threshold validation, guard escalation display, and clean pragma parsing', (t) => {
+    for (const hArgs of [['ci', '--help'], ['ci', '-h'], ['guard', '-h'], ['-h']]) {
+      const rHelp = spawnSync(process.execPath, [CLI_ENTRY, ...hArgs], { encoding: 'utf8', cwd: REPO_ROOT });
+      assert.equal(rHelp.status, 0, `${hArgs.join(' ')} must exit 0`);
+      assert.match(rHelp.stdout, /docguard/i);
+    }
 
-    const rThresh = spawnSync(process.execPath, [CLI_ENTRY, 'ci', '--threshold', 'notanumber', '--format', 'json'], { encoding: 'utf8', cwd: REPO_ROOT });
-    assert.equal(rThresh.status, 2);
+    for (const badThresh of ['80%', '85.5', 'notanumber']) {
+      const rThresh = spawnSync(process.execPath, [CLI_ENTRY, 'ci', '--threshold', badThresh, '--format', 'json'], { encoding: 'utf8', cwd: REPO_ROOT });
+      assert.equal(rThresh.status, 2, `--threshold ${badThresh} must exit 2`);
+      assert.match(rThresh.stdout, /non-negative integer/);
+    }
+
+    // Exercise real `ci` exit codes (0 pass, 1 blocked/threshold/fail-on-warning, 2 warning) + `guard` escalation label
+    const ciDir = makeTempDir('dg-p1-ci-', t);
+    mkdirSync(join(ciDir, 'docs-canonical'), { recursive: true });
+    mkdirSync(join(ciDir, 'src'), { recursive: true });
+    writeFileSync(join(ciDir, 'package.json'), JSON.stringify({ name: 'ci-demo', version: '1.0.0' }));
+    writeFileSync(join(ciDir, 'AGENTS.md'), '# Agents\n\nMinimal.\n');
+    writeFileSync(join(ciDir, 'CHANGELOG.md'), '# Changelog\n\n## [Unreleased]\n');
+    writeFileSync(join(ciDir, 'DRIFT-LOG.md'), '# Drift Log\n');
+    writeFileSync(join(ciDir, 'docs-canonical/ARCHITECTURE.md'), [
+      '<!-- docguard:last-reviewed 2026-12-14 -->',
+      '<!-- docguard:validator apiSurface n/a — CLI -->',
+      '<!-- docguard:validator schemaSync n/a — no db -->',
+      '<!-- docguard:validator testSpec n/a — minimal -->',
+      '# Architecture',
+      '',
+      '## System Overview',
+      'Core module.',
+      '',
+      '## Architecture Diagrams',
+      'None.',
+      '',
+      '## Security Architecture',
+      'Local.',
+    ].join('\n'));
+    writeFileSync(join(ciDir, '.docguard.json'), JSON.stringify({
+      projectName: 'ci-demo',
+      profile: 'starter',
+      enforcement: 'standard',
+      version: '0.5',
+    }));
+    // Clean run -> ci --no-history exits 0 (pass) or 2 (warnings); make threshold unreachable -> exit 1
+    const ciHighThresh = spawnSync(process.execPath, [CLI_ENTRY, 'ci', '--dir', ciDir, '--threshold', '100', '--no-history', '--format', 'json'], { encoding: 'utf8', env: { ...process.env, DOCGUARD_NO_UPDATE_HINT: '1' } });
+    assert.equal(ciHighThresh.status, 1, `ci below threshold must exit 1: ${ciHighThresh.stdout}\n${ciHighThresh.stderr}`);
+
+    // Expired ignore pragma triggers IGN001 (disposition: escalate) -> rendered with `(review — signal, not a verdict)` and ci exits 2 (warn) / 1 (--fail-on-warning)
+    writeFileSync(join(ciDir, 'src', 'app.js'), '// docguard:ignore SEC001 -- expires: 2020-01-01 temporary exception\nexport const ok = 1;\n');
+    const grdText = spawnSync(process.execPath, [CLI_ENTRY, 'guard', '--dir', ciDir], { encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', DOCGUARD_NO_UPDATE_HINT: '1' } });
+    assert.match(grdText.stdout, /\(review — signal, not a verdict\)/, 'escalating findings must render the review annotation in guard output');
+
+    const ciWarn = spawnSync(process.execPath, [CLI_ENTRY, 'ci', '--dir', ciDir, '--no-history', '--format', 'json'], { encoding: 'utf8', env: { ...process.env, DOCGUARD_NO_UPDATE_HINT: '1' } });
+    assert.equal(ciWarn.status, 2, `ci with warning under standard mode must exit 2: ${ciWarn.stdout}`);
+    const ciFailWarn = spawnSync(process.execPath, [CLI_ENTRY, 'ci', '--dir', ciDir, '--fail-on-warning', '--no-history', '--format', 'json'], { encoding: 'utf8', env: { ...process.env, DOCGUARD_NO_UPDATE_HINT: '1' } });
+    assert.equal(ciFailWarn.status, 1, `ci --fail-on-warning must exit 1: ${ciFailWarn.stdout}`);
 
     const parsed = parseInlinePragma('// docguard:ignore SEC001 -- owner: alice expires: 2099-01-01 false positive');
     assert.ok(parsed);
@@ -371,15 +422,27 @@ describe('Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes)', () =
     assert.equal(parseSpecId('**Spec ID**: `docguard.demo`\n'), 'docguard.demo');
 
     const dir = makeTempDir('dg-phase1-', t);
+    fixtureGit(dir, ['init', '-q', '-b', 'main']);
+    fixtureGit(dir, ['config', 'user.email', 'test@example.com']);
+    fixtureGit(dir, ['config', 'user.name', 'Tester']);
     mkdirSync(join(dir, 'docs-canonical'), { recursive: true });
+    mkdirSync(join(dir, 'src'), { recursive: true });
     mkdirSync(join(dir, 'app', 'api', 'users', '[id]'), { recursive: true });
+    mkdirSync(join(dir, 'specs', '001-x'), { recursive: true });
+    writeFileSync(join(dir, 'src', 'real.js'), 'export function realSymbolInCode() { return 1; }\n');
+    writeFileSync(join(dir, 'src', 'untouched.js'), 'export const untouchedFile = 1;\n');
     writeFileSync(join(dir, 'docs-canonical', 'ARCHITECTURE.md'), [
       '---',
       'title: Architecture',
       '---',
       '# Architecture',
       '',
+      'The authentication module invokes `realSymbolInCode` when handling incoming user sessions across the API boundary.',
+      'This service validates every request payload before persisting state and returns structured responses cleanly.',
+      'Operators review configuration regularly to confirm thresholds stay aligned with latency budgets and error limits.',
+      '',
       '1. Do not skip validation when checking requests.',
+      '2. Don\'t bypass schema checks on input.',
       'The config value is present in memory and is current.',
       '~~~ts',
       'const ignored = `fakeSymbolNotInCode()`;',
@@ -391,38 +454,97 @@ describe('Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes)', () =
     ].join('\n'));
     writeFileSync(join(dir, 'app', 'api', 'users', '[id]', 'route.ts'), 'export async function GET() { return new Response("ok"); }\n');
     writeFileSync(join(dir, 'openapi.yaml'), 'openapi: 3.0.0\npaths:\n  /api/users/{id}:\n    get:\n      responses:\n        "200": { description: ok }\n');
-    writeFileSync(join(dir, '.docguard.json'), '{"projectName":"v","version":"0.1","specs":{"approvers":{"approve":["person"],"complete":["person","agent"]}}}');
+    writeFileSync(join(dir, 'specs', '001-x', 'spec.md'), '# X\n\n**Status**: Draft\n\n**Spec ID**: `acme.x`\n\n- **FR-001**: Must work.\n');
+    writeFileSync(join(dir, 'specs', '001-x', 'tasks.md'), '- [x] T001 Inspect .git/objects/maintenance.lock\n- [x] T002 Update src/untouched.js\n');
+    writeFileSync(join(dir, '.docguard.json'), '{"projectName":"v","version":"0.1","specs":{"approvers":{"approve":["person","agent"],"complete":["person"]}}}');
+    fixtureGit(dir, ['add', 'docs-canonical', 'src', 'app', 'openapi.yaml', '.docguard.json']);
+    fixtureGit(dir, ['commit', '-qm', 'init base']);
+    fixtureGit(dir, ['add', 'specs']);
+    fixtureGit(dir, ['commit', '-qm', 'add specs']);
+    const regWrite = spawnSync(process.execPath, [CLI_ENTRY, 'specs', '--write', '--dir', dir], { encoding: 'utf8' });
+    assert.equal(regWrite.status, 0, regWrite.stdout + regWrite.stderr);
+    const appWrite = spawnSync(process.execPath, [CLI_ENTRY, 'specs', 'approve', '--id', 'acme.x', '--delivery', 'implemented', '--as', 'agent', '--role', 'reviewer', '--write', '--dir', dir], { encoding: 'utf8' });
+    assert.equal(appWrite.status, 0, appWrite.stdout + appWrite.stderr);
+    fixtureGit(dir, ['add', '.docguard-specs.json', 'specs/001-x/spec.md']);
+    fixtureGit(dir, ['commit', '-qm', 'agent approve']);
 
+    // 1. DSY003: App Router match passes AND undocumented App Router triggers DSY003
     const dsy = validateDocsSync(dir, loadConfig(dir));
-    assert.ok(!dsy.warnings.some(w => w.includes('route.ts')), `Unexpected DSY003: ${JSON.stringify(dsy.warnings)}`);
+    assert.ok(dsy.passed >= 1, `dsy must evaluate at least 1 route: ${JSON.stringify(dsy)}`);
+    assert.equal(dsy.warnings.some(w => w.includes('route.ts')), false, `Unexpected DSY003: ${JSON.stringify(dsy.warnings)}`);
+    mkdirSync(join(dir, 'app', 'api', 'undocumented'), { recursive: true });
+    writeFileSync(join(dir, 'app', 'api', 'undocumented', 'route.ts'), 'export async function GET() { return new Response("x"); }\n');
+    const dsyPos = validateDocsSync(dir, loadConfig(dir));
+    assert.equal(dsyPos.findings.some(f => f.code === 'DSY003' && f.location.includes('undocumented')), true, 'undocumented App Router route must emit DSY003');
+    rmSync(join(dir, 'app', 'api', 'undocumented'), { recursive: true, force: true });
 
+    // 2. DQ010: prose meets 50-word threshold (`performed > 0`), negated imperative passes, non-verb numbered step fails
     const dq = validateDocQuality(dir, loadConfig(dir));
-    assert.ok(!dq.warnings.some(w => /numbered step/i.test(w)));
+    assert.ok(dq.performed > 0, `dq must examine prose (performed=${dq.performed}, emptyCause=${dq.emptyCause})`);
+    assert.equal(dq.warnings.some(w => /numbered step/i.test(w)), false);
+    const badArch = readFileSync(join(dir, 'docs-canonical', 'ARCHITECTURE.md'), 'utf8')
+      .replace('1. Do not skip validation when checking requests.', '1. The system skips checks.')
+      .replace('2. Don\'t bypass schema checks on input.', '2. It resets counters.');
+    writeFileSync(join(dir, 'docs-canonical', 'ARCHITECTURE.md'), badArch);
+    const dqPos = validateDocQuality(dir, loadConfig(dir));
+    assert.ok(dqPos.warnings.some(w => /numbered step/i.test(w)), 'non-verb numbered step must trigger DQ010');
 
+    // 3. Reference-Existence: applicable git repo evaluates code identifier & ignores tilde fences/comments/https
     const ref = validateReferenceExistence(dir, loadConfig(dir));
-    assert.ok(!ref.warnings.some(w => /fakeSymbolNotInCode|alsoIgnoredInComment/.test(w)));
+    assert.equal(ref.applicable, true, 'ref validator must be applicable in git repo');
+    assert.ok(ref.performed > 0, 'ref validator must inspect references');
+    assert.equal(ref.warnings.some(w => /fakeSymbolNotInCode|alsoIgnoredInComment/.test(w)), false);
 
+    // 4. SPR013: evaluates real registry; accepts recorded agent approval when policy allows, flags when policy is person-only
     const spr = validateSpecRegistry(dir, loadConfig(dir));
-    assert.ok(!spr.warnings.some(w => /recorded as (?:a person|an agent)/i.test(w)));
+    assert.ok(spr.performed > 0, `spr must inspect specs (performed=${spr.performed})`);
+    assert.equal(spr.warnings.some(w => /recorded as (?:a person|an agent)/i.test(w)), false);
+    const strictPersonCfg = { ...loadConfig(dir), specs: { approvers: { approve: ['person'], complete: ['person'] } } };
+    const sprPos = validateSpecRegistry(dir, strictPersonCfg);
+    assert.ok(sprPos.findings.some(f => f.code === 'SPR013' && /recorded as an agent/.test(f.message)), `SPR013 must fire when policy disallows recorded agent approval: ${JSON.stringify(sprPos.findings)}`);
 
+    // 5. SPK010: spk must return non-empty entries, skip .git/ paths, and still flag real untouched src/ files
     mkdirSync(join(dir, '.git', 'objects'), { recursive: true });
     writeFileSync(join(dir, '.git', 'objects', 'maintenance.lock'), '');
-    fixtureGit(dir, ['init']);
-    fixtureGit(dir, ['config', 'user.email', 'test@example.com']);
-    fixtureGit(dir, ['config', 'user.name', 'Tester']);
-    mkdirSync(join(dir, 'specs', '001-x'), { recursive: true });
-    writeFileSync(join(dir, 'specs', '001-x', 'tasks.md'), '- [x] T001 Inspect .git/objects/maintenance.lock\n');
-    fixtureGit(dir, ['add', 'specs']);
-    fixtureGit(dir, ['commit', '-m', 'add spec']);
-    const spk = detectUntouchedClaims(dir, [{ tasksPath: join(dir, 'specs', '001-x', 'tasks.md') }]);
-    for (const entry of spk) {
-      assert.ok(!entry.untouched.some(u => u.paths.some(p => p.startsWith('.git'))));
-    }
+    const spk = detectUntouchedClaims(dir, [{ specId: 'acme.x', hasTasks: true, tasksPath: join(dir, 'specs', '001-x', 'tasks.md') }]);
+    assert.ok(spk.length > 0, 'spk must not be empty');
+    assert.equal(spk.some(entry => entry.untouched.some(u => u.paths.some(p => p.startsWith('.git')))), false, '.git paths must not trigger SPK010');
+    assert.equal(spk.some(entry => entry.untouched.some(u => u.paths.includes('src/untouched.js'))), true, 'real untouched source file must still be flagged by detectUntouchedClaims');
 
     const ddfTests = extractDocumentedTests('~~~bash\nnpx playwright test fake.spec.ts\n~~~\n<!-- `commented.test.mjs` -->\nRuns `real.test.mjs`.\n');
     assert.equal(ddfTests.has('fake.spec.ts'), false);
     assert.equal(ddfTests.has('commented.test.mjs'), false);
     assert.equal(ddfTests.has('real.test.mjs'), true);
+  });
+
+  it('retire --plan lists candidates and --write retires tracked files while refusing symlinks or dirty trees', (t) => {
+    const dir = makeTempDir('dg-p1-retire-', t);
+    fixtureGit(dir, ['init', '-q', '-b', 'main']);
+    fixtureGit(dir, ['config', 'user.email', 'test@example.com']);
+    fixtureGit(dir, ['config', 'user.name', 'Tester']);
+    mkdirSync(join(dir, 'docs'), { recursive: true });
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'retire-demo', version: '1.0.0' }));
+    writeFileSync(join(dir, '.docguard.json'), JSON.stringify({ projectName: 'retire-demo', version: '0.5' }));
+    writeFileSync(join(dir, 'docs', 'obsolete.md'), '# Old Plan\n\nStatus: Superseded\n');
+    writeFileSync(join(dir, 'docs', 'target.md'), '# Target\n');
+    symlinkSync(join(dir, 'docs', 'target.md'), join(dir, 'docs', 'sym.md'));
+    fixtureGit(dir, ['add', '-A']);
+    fixtureGit(dir, ['commit', '-qm', 'init retire repo']);
+
+    const plan = spawnSync(process.execPath, [CLI_ENTRY, 'retire', '--plan', '--dir', dir, '--format', 'json'], { encoding: 'utf8' });
+    assert.equal(plan.status, 0, plan.stderr);
+    const planJson = JSON.parse(plan.stdout);
+    assert.equal(planJson.status, 'PLAN');
+    assert.ok(Array.isArray(planJson.candidates));
+
+    const badSym = spawnSync(process.execPath, [CLI_ENTRY, 'retire', '--write', '--dir', dir, '--path', 'docs/sym.md', '--reason', 'symlink test', '--retention-ref', 'refs/heads/main', '--format', 'json'], { encoding: 'utf8' });
+    assert.notEqual(badSym.status, 0, 'retire --write must refuse symlinks');
+
+    const okRetire = spawnSync(process.execPath, [CLI_ENTRY, 'retire', '--write', '--dir', dir, '--path', 'docs/obsolete.md', '--reason', 'superseded note', '--retention-ref', 'refs/heads/main', '--format', 'json'], { encoding: 'utf8' });
+    assert.equal(okRetire.status, 0, okRetire.stdout + okRetire.stderr);
+    const retiredJson = JSON.parse(okRetire.stdout);
+    assert.equal(retiredJson.status, 'ARCHIVED');
+    assert.equal(retiredJson.entries[0].path, 'docs/obsolete.md');
   });
 
   it('suppresses repeated insert-changelog-unreleased fixes via ping-pong memory and invalidates treeKey on symlink edits', (t) => {

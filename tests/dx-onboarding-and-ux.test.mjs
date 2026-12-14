@@ -1,17 +1,6 @@
 /**
  * Regression suite for Phase 3 Product, Onboarding & DX Overhaul
  * (`specs/121-dx-onboarding-and-ux`).
- *
- * @req docguard.dx-onboarding-and-ux#FR-001
- * @req docguard.dx-onboarding-and-ux#FR-002
- * @req docguard.dx-onboarding-and-ux#FR-003
- * @req docguard.dx-onboarding-and-ux#FR-004
- * @req docguard.dx-onboarding-and-ux#FR-005
- * @req docguard.dx-onboarding-and-ux#FR-006
- * @req docguard.dx-onboarding-and-ux#SC-001
- * @req docguard.dx-onboarding-and-ux#SC-002
- * @req docguard.dx-onboarding-and-ux#SC-003
- * @req docguard.dx-onboarding-and-ux#SC-004
  */
 
 import { describe, it } from 'node:test';
@@ -34,6 +23,8 @@ function cli(dir, args) {
   });
 }
 
+// @req docguard.dx-onboarding-and-ux#FR-001
+// @req docguard.dx-onboarding-and-ux#SC-001
 describe('FR-001: Day-1 Smart Mode onboarding (--write, --yes, --baseline)', () => {
   it('writes generated docs, CHANGELOG.md, DRIFT-LOG.md, and baseline on init --write --baseline', () => {
     const dir = makeTempDir('dg-p3-init-');
@@ -114,6 +105,8 @@ describe('FR-001: Day-1 Smart Mode onboarding (--write, --yes, --baseline)', () 
   });
 });
 
+// @req docguard.dx-onboarding-and-ux#FR-002
+// @req docguard.dx-onboarding-and-ux#SC-002
 describe('FR-002: ALCOA+ gated behind --alcoa in human score output', () => {
   it('hides FDA table by default, shows summary line, and expands under --alcoa and enterprise profile', () => {
     const dir = makeTempDir('dg-p3-score-');
@@ -141,6 +134,8 @@ describe('FR-002: ALCOA+ gated behind --alcoa in human score output', () => {
   });
 });
 
+// @req docguard.dx-onboarding-and-ux#FR-003
+// @req docguard.dx-onboarding-and-ux#SC-003
 describe('FR-003: .docguard/ state path resolution & consolidation', () => {
   it('prefers .docguard/<name> when present, falls back to root legacy files, and migrates cleanly', async () => {
     const { resolveStatePath, planStateConsolidation } = await import('../cli/shared-state-paths.mjs');
@@ -284,6 +279,7 @@ describe('FR-003: .docguard/ state path resolution & consolidation', () => {
   });
 });
 
+// @req docguard.dx-onboarding-and-ux#FR-004
 describe('FR-004: Warning exit ergonomics (--warnings-exit-zero, --fail-on-warning)', () => {
   it('supports --fail-on-warning (exit 1), --warnings-exit-zero (exit 0), and enforcement.warningsExitZero', () => {
     const dir = makeTempDir('dg-p3-exit-');
@@ -325,6 +321,8 @@ describe('FR-004: Warning exit ergonomics (--warnings-exit-zero, --fail-on-warni
   });
 });
 
+// @req docguard.dx-onboarding-and-ux#FR-005
+// @req docguard.dx-onboarding-and-ux#FR-006
 describe('FR-005 & FR-006: Concise AGENTS.md and 3-tier --help', () => {
   it('keeps AGENTS.md concise (<8 KB) and links to docs/contributing-agents.md', () => {
     const bytes = statSync(join(ROOT, 'AGENTS.md')).size;
