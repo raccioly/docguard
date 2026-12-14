@@ -2,7 +2,7 @@
 
 <!-- docguard:last-reviewed 2026-12-14 -->
 
-**Status: `frozen` (awaiting model run; re-frozen 2026-12-14 prior to any live trial execution).** Protocol v4 evaluates on-demand
+**Status: `frozen` (awaiting full matrix run).** Protocol v4 evaluates on-demand
 DocGuard MCP retrieval (`mcp-retrieval`: `docguard_search_docs`,
 `docguard_requirement`, `docguard_docs_for_path`, `docguard_read_section`)
 against the baseline static `context-pack` and bare `task-only` conditions
@@ -10,9 +10,9 @@ across the six frozen fixtures (54 trials = 6 tasks x 3 conditions x 3 repetitio
 
 ## Manifest freeze & verification notes
 
-- Re-frozen on `2026-12-14` before running any trials: pinned `protocol.model.cliVersion` to `0.177.4` (verified locally via `/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex --version` -> `codex-cli 0.177.4`) and wired `mcp_servers.docguard` via `-c` arguments exclusively for the `mcp-retrieval` condition (`task-only` and `context-pack` receive no MCP server).
-- Model ID `gpt-6.1-sol` is carried forward from [protocol v3](manifest-v3.json) and could not be verified offline without live backend authentication.
-- Each trial records `mcpToolCalls`, `mcpToolsUsed`, and `usedMcpRetrieval` from Codex JSONL events so trials that never invoke MCP retrieval remain explicitly visible in results.
+- Commit `a2e9345` last updated [manifest-v4.json](../manifest-v4.json) (pinning `protocol.model.cliVersion` to `0.177.4` and updating `V4_MANIFEST_DIGEST`, verified locally via `/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex --version` -> `codex-cli 0.177.4`). No changes were made to `manifest-v4.json` or its digest on `fix/review-specs-119-122`.
+- Branch `fix/review-specs-119-122` updated [run.mjs](../run.mjs) to wire `mcp_servers.docguard` exclusively for `mcp-retrieval` trials (`task-only` and `context-pack` receive no MCP server), add pre-flight assertion checks, track `mcpToolCalls` / `mcpToolsUsed` / `usedMcpRetrieval`, and add `--smoke-mcp` for live one-shot smoke checks.
+- Model ID `gpt-6.1-sol` is carried forward from [protocol v3](../manifest-v3.json). Use `node benchmarks/agent-context/run.mjs --protocol v4 --smoke-mcp` to verify whether live authentication and `codex exec` invoke `docguard_search_docs` in your environment.
 
 ## Why v4 exists
 

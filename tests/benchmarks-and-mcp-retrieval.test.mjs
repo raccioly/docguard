@@ -16,10 +16,12 @@ import { searchDocs, lookupRequirement } from '../cli/scanners/mcp-retrieval.mjs
 import {
   assertTrialMcpConfiguration,
   buildCodexExecArgs,
+  buildSmokeMcpPrompt,
   buildTrialPrompt,
   loadManifest,
   mcpUsageFrom,
   orderedTrials,
+  parseArgs,
   V4_MANIFEST_DIGEST,
   verifyFixtures,
 } from '../benchmarks/agent-context/run.mjs';
@@ -228,5 +230,14 @@ describe('FR-003: Agent Context Benchmark v4 (mcp-retrieval, isolated CODEX_HOME
       mcpToolsUsed: ['docguard_read_section', 'docguard_search_docs'],
       usedMcpRetrieval: true,
     });
+
+    const smokeOpts = parseArgs(['--protocol', 'v4', '--smoke-mcp']);
+    assert.equal(smokeOpts.protocol, 'v4');
+    assert.equal(smokeOpts.smokeMcp, true);
+    assert.throws(() => parseArgs(['--smoke-mcp']), /--protocol v4/);
+    const smokePrompt = buildSmokeMcpPrompt();
+    assert.match(smokePrompt, /docguard_search_docs/);
+    const smokeArgs = buildCodexExecArgs(manifest, { ...trialBase, condition: 'mcp-retrieval' }, projectDir, smokePrompt);
+    assert.doesNotThrow(() => assertTrialMcpConfiguration('mcp-retrieval', smokeArgs));
   });
 });

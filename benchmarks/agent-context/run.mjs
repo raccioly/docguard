@@ -726,15 +726,89 @@ function defaultCodexBin() {
   return 'codex';
 }
 
-function parseArgs(argv) {
-  const options = { run: false, out: null, protocol: 'v1', concurrency: 3, executable: defaultCodexBin() };
+export function buildSmokeMcpPrompt() {
+  return [
+    'Use the DocGuard MCP tool `docguard_search_docs` with query "smoke sentinel token" and scope "canonical".',
+    'Do not edit any files. Reply concisely with the exact sentinel token returned from docs-canonical/ARCHITECTURE.md.',
+  ].join('\n');
+}
+
+export async function runSmokeMcp(manifest, options) {
+  if (!V4_PROTOCOLS[manifest.protocol.id]) {
+    throw new Error('--smoke-mcp requires --protocol v4.');
+  }
+  const executable = options.executable;
+  const versionResult = runFile(executable, ['--version'], { cwd: REPO_ROOT });
+  if (versionResult.status !== 0) {
+    return {
+      status: 'unavailable',
+      codexVersion: null,
+      exitCode: versionResult.status,
+      mcpToolCalls: 0,
+      mcpToolsUsed: [],
+      usedMcpRetrieval: false,
+      failure: boundedFailure(versionResult),
+    };
+  }
+  const codexVersion = versionResult.stdout.trim();
+  const smokeDir = makeTempDir('docguard-v4-smoke-');
+  let codexHome = null;
+  try {
+    writeFileSync(join(smokeDir, '.docguard.json'), JSON.stringify({ projectName: 'smoke-demo', profile: 'starter', version: '0.5' }));
+    mkdirSync(join(smokeDir, 'docs-canonical'), { recursive: true });
+    writeFileSync(
+      join(smokeDir, 'docs-canonical', 'ARCHITECTURE.md'),
+      '# Architecture\n\n## Smoke Sentinel\n\nThe verification token is smoke-mcp-sentinel-42.\n',
+    );
+    for (const args of [['init', '-q', '-b', 'main'], ['add', '-A'], ['commit', '-q', '-m', 'smoke fixture']]) {
+      const r = runFile('git', args, { cwd: smokeDir, env: FIXED_GIT_ENV });
+      if (r.status !== 0) throw new Error(`git ${args[0]} failed: ${r.stderr}`);
+    }
+    const env = { ...process.env };
+    if (manifest.protocol.isolatedCodexHome) {
+      codexHome = makeTempDir('docguard-smoke-codex-home-');
+      const sourceAuth = join(process.env.CODEX_HOME || join(homedir(), '.codex'), 'auth.json');
+      if (existsSync(sourceAuth)) cpSync(sourceAuth, join(codexHome, 'auth.json'));
+      env.CODEX_HOME = codexHome;
+    }
+    const prompt = buildSmokeMcpPrompt();
+    const args = buildCodexExecArgs(
+      manifest,
+      { condition: 'mcp-retrieval', task: manifest.tasks[0], repetition: 1 },
+      smokeDir,
+      prompt,
+    );
+    assertTrialMcpConfiguration('mcp-retrieval', args);
+    const run = await runCodex(executable, args, { cwd: smokeDir, env, timeoutMs: 60000 });
+    const events = parseJsonl(run.stdout);
+    const usage = mcpUsageFromEvents(events);
+    return {
+      status: run.status === 0 && usage.usedMcpRetrieval ? 'ok' : run.status === 0 ? 'completed-without-mcp' : 'failed',
+      codexVersion,
+      exitCode: run.status,
+      timedOut: Boolean(run.timedOut),
+      ...usage,
+      failure: run.status === 0 ? null : boundedFailure(run),
+    };
+  } finally {
+    if (codexHome) rmSync(codexHome, { recursive: true, force: true });
+    rmSync(smokeDir, { recursive: true, force: true });
+  }
+}
+
+export function parseArgs(argv) {
+  const options = { run: false, smokeMcp: false, out: null, protocol: 'v1', concurrency: 3, executable: defaultCodexBin() };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--run') options.run = true;
+    else if (argv[i] === '--smoke-mcp') options.smokeMcp = true;
     else if (argv[i] === '--protocol' && PROTOCOL_PATHS[argv[i + 1]]) options.protocol = argv[++i];
     else if (argv[i] === '--out' && argv[i + 1]) options.out = resolve(argv[++i]);
     else if (argv[i] === '--concurrency' && argv[i + 1]) options.concurrency = Number(argv[++i]);
     else if (argv[i] === '--codex' && argv[i + 1]) options.executable = resolve(argv[++i]);
     else throw new Error(`Unknown argument: ${argv[i]}`);
+  }
+  if (options.smokeMcp && options.protocol !== 'v4') {
+    throw new Error('--smoke-mcp requires --protocol v4');
   }
   if (!Number.isInteger(options.concurrency) || options.concurrency < 1 || options.concurrency > 6) throw new Error('--concurrency must be an integer from 1 to 6');
   options.out ??= PROTOCOL_RESULTS[options.protocol];
@@ -744,6 +818,11 @@ function parseArgs(argv) {
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   const manifest = loadManifest(PROTOCOL_PATHS[options.protocol]);
+  if (options.smokeMcp) {
+    const smoke = await runSmokeMcp(manifest, options);
+    console.log(JSON.stringify(smoke, null, 2));
+    return;
+  }
   const fixtures = verifyFixtures(manifest);
   if (!options.run) {
     console.log(JSON.stringify({ status: 'validated', protocol: manifest.protocol.id, trials: orderedTrials(manifest).length, fixtures }, null, 2));
