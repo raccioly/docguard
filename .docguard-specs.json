@@ -11380,7 +11380,7 @@
           {
             "requirementId": "FR-009",
             "file": "cli/writers/generate-io.mjs",
-            "line": 213
+            "line": 233
           },
           {
             "requirementId": "FR-010",
@@ -24410,62 +24410,62 @@
           {
             "requirementId": "FR-001",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 48
+            "line": 49
           },
           {
             "requirementId": "FR-002",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 104
+            "line": 105
           },
           {
             "requirementId": "FR-003",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 187
+            "line": 206
           },
           {
             "requirementId": "FR-004",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 188
+            "line": 207
           },
           {
             "requirementId": "FR-005",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 212
+            "line": 231
           },
           {
             "requirementId": "FR-006",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 230
+            "line": 249
           },
           {
             "requirementId": "FR-007",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 303
+            "line": 322
           },
           {
             "requirementId": "FR-008",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 372
+            "line": 391
           },
           {
             "requirementId": "FR-009",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 435
+            "line": 454
           },
           {
             "requirementId": "FR-010",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 460
+            "line": 479
           },
           {
             "requirementId": "FR-011",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 493
+            "line": 512
           },
           {
             "requirementId": "FR-012",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 519
+            "line": 538
           }
         ]
       }
