@@ -2509,7 +2509,19 @@
           "supersededBy": []
         },
         "scope": {
-          "canonicalDocs": []
+          "canonicalDocs": [],
+          "assetPaths": [
+            "benchmarks/fixtures/api-surface-control/",
+            "benchmarks/fixtures/changelog-control/",
+            "benchmarks/fixtures/cross-reference-control/",
+            "benchmarks/fixtures/doc-quality-control/",
+            "benchmarks/fixtures/drift-comment-control/",
+            "benchmarks/fixtures/env-vars-control/",
+            "benchmarks/fixtures/generated-staleness-control/",
+            "benchmarks/fixtures/schema-sync-control/",
+            "benchmarks/fixtures/test-spec-control/",
+            "benchmarks/fixtures/traceability-control/"
+          ]
         },
         "reconciliation": {
           "lastReviewedRevision": null,
@@ -2567,6 +2579,21 @@
             "requirementId": "FR-003",
             "file": "tests/benchmarks-and-mcp-retrieval.test.mjs",
             "line": 8
+          },
+          {
+            "requirementId": "SC-001",
+            "file": "tests/benchmarks-and-mcp-retrieval.test.mjs",
+            "line": 9
+          },
+          {
+            "requirementId": "SC-002",
+            "file": "tests/benchmarks-and-mcp-retrieval.test.mjs",
+            "line": 10
+          },
+          {
+            "requirementId": "SC-003",
+            "file": "tests/benchmarks-and-mcp-retrieval.test.mjs",
+            "line": 11
           }
         ]
       }
@@ -8655,6 +8682,26 @@
             "requirementId": "FR-006",
             "file": "tests/dx-onboarding-and-ux.test.mjs",
             "line": 10
+          },
+          {
+            "requirementId": "SC-001",
+            "file": "tests/dx-onboarding-and-ux.test.mjs",
+            "line": 11
+          },
+          {
+            "requirementId": "SC-002",
+            "file": "tests/dx-onboarding-and-ux.test.mjs",
+            "line": 12
+          },
+          {
+            "requirementId": "SC-003",
+            "file": "tests/dx-onboarding-and-ux.test.mjs",
+            "line": 13
+          },
+          {
+            "requirementId": "SC-004",
+            "file": "tests/dx-onboarding-and-ux.test.mjs",
+            "line": 14
           }
         ]
       }
@@ -9852,6 +9899,26 @@
             "requirementId": "FR-007",
             "file": "tests/fast-core-and-architecture.test.mjs",
             "line": 11
+          },
+          {
+            "requirementId": "SC-001",
+            "file": "tests/fast-core-and-architecture.test.mjs",
+            "line": 12
+          },
+          {
+            "requirementId": "SC-002",
+            "file": "tests/fast-core-and-architecture.test.mjs",
+            "line": 13
+          },
+          {
+            "requirementId": "SC-003",
+            "file": "tests/fast-core-and-architecture.test.mjs",
+            "line": 14
+          },
+          {
+            "requirementId": "SC-004",
+            "file": "tests/fast-core-and-architecture.test.mjs",
+            "line": 15
           }
         ]
       }
@@ -24373,62 +24440,82 @@
           {
             "requirementId": "FR-001",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 47
+            "line": 52
           },
           {
             "requirementId": "FR-002",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 103
+            "line": 108
           },
           {
             "requirementId": "FR-003",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 144
+            "line": 149
           },
           {
             "requirementId": "FR-004",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 145
+            "line": 150
           },
           {
             "requirementId": "FR-005",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 168
+            "line": 173
           },
           {
             "requirementId": "FR-006",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 186
+            "line": 191
           },
           {
             "requirementId": "FR-007",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 215
+            "line": 220
           },
           {
             "requirementId": "FR-008",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 232
+            "line": 237
           },
           {
             "requirementId": "FR-009",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 246
+            "line": 251
           },
           {
             "requirementId": "FR-010",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 271
+            "line": 276
           },
           {
             "requirementId": "FR-011",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 304
+            "line": 309
           },
           {
             "requirementId": "FR-012",
             "file": "tests/trust-and-safety-fixes.test.mjs",
-            "line": 326
+            "line": 331
+          },
+          {
+            "requirementId": "SC-001",
+            "file": "tests/trust-and-safety-fixes.test.mjs",
+            "line": 4
+          },
+          {
+            "requirementId": "SC-002",
+            "file": "tests/trust-and-safety-fixes.test.mjs",
+            "line": 5
+          },
+          {
+            "requirementId": "SC-003",
+            "file": "tests/trust-and-safety-fixes.test.mjs",
+            "line": 6
+          },
+          {
+            "requirementId": "SC-004",
+            "file": "tests/trust-and-safety-fixes.test.mjs",
+            "line": 7
           }
         ]
       }

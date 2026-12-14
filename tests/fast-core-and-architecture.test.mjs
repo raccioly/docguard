@@ -9,6 +9,10 @@
  * @req docguard.fast-core-and-architecture#FR-005
  * @req docguard.fast-core-and-architecture#FR-006
  * @req docguard.fast-core-and-architecture#FR-007
+ * @req docguard.fast-core-and-architecture#SC-001
+ * @req docguard.fast-core-and-architecture#SC-002
+ * @req docguard.fast-core-and-architecture#SC-003
+ * @req docguard.fast-core-and-architecture#SC-004
  */
 
 import { describe, it } from 'node:test';

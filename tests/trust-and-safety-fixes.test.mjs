@@ -1,5 +1,10 @@
 /**
  * Regression suite for Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes).
+ *
+ * @req docguard.trust-and-safety-fixes#SC-001
+ * @req docguard.trust-and-safety-fixes#SC-002
+ * @req docguard.trust-and-safety-fixes#SC-003
+ * @req docguard.trust-and-safety-fixes#SC-004
  */
 
 import { describe, it } from 'node:test';

@@ -8,6 +8,10 @@
  * @req docguard.dx-onboarding-and-ux#FR-004
  * @req docguard.dx-onboarding-and-ux#FR-005
  * @req docguard.dx-onboarding-and-ux#FR-006
+ * @req docguard.dx-onboarding-and-ux#SC-001
+ * @req docguard.dx-onboarding-and-ux#SC-002
+ * @req docguard.dx-onboarding-and-ux#SC-003
+ * @req docguard.dx-onboarding-and-ux#SC-004
  */
 
 import { describe, it } from 'node:test';

@@ -6,6 +6,9 @@
  * @req docguard.benchmarks-and-mcp-retrieval#FR-001
  * @req docguard.benchmarks-and-mcp-retrieval#FR-002
  * @req docguard.benchmarks-and-mcp-retrieval#FR-003
+ * @req docguard.benchmarks-and-mcp-retrieval#SC-001
+ * @req docguard.benchmarks-and-mcp-retrieval#SC-002
+ * @req docguard.benchmarks-and-mcp-retrieval#SC-003
  */
 
 import { describe, it } from 'node:test';
