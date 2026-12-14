@@ -1,7 +1,7 @@
 {
   "name": "docguard-cli",
-  "version": "0.52.0",
-  "releaseDate": "2026-12-07",
+  "version": "0.53.0",
+  "releaseDate": "2026-12-14",
   "description": "The enforcement tool for Canonical-Driven Development (CDD). Audit, generate, and guard your project documentation.",
   "type": "module",
   "bin": {
