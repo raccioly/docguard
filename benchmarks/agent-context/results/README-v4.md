@@ -2,11 +2,17 @@
 
 <!-- docguard:last-reviewed 2026-12-14 -->
 
-**Status: `frozen` (awaiting model run).** Protocol v4 evaluates on-demand
+**Status: `frozen` (awaiting model run; re-frozen 2026-12-14 prior to any live trial execution).** Protocol v4 evaluates on-demand
 DocGuard MCP retrieval (`mcp-retrieval`: `docguard_search_docs`,
 `docguard_requirement`, `docguard_docs_for_path`, `docguard_read_section`)
 against the baseline static `context-pack` and bare `task-only` conditions
 across the six frozen fixtures (54 trials = 6 tasks x 3 conditions x 3 repetitions).
+
+## Manifest freeze & verification notes
+
+- Re-frozen on `2026-12-14` before running any trials: pinned `protocol.model.cliVersion` to `0.177.4` (verified locally via `/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex --version` -> `codex-cli 0.177.4`) and wired `mcp_servers.docguard` via `-c` arguments exclusively for the `mcp-retrieval` condition (`task-only` and `context-pack` receive no MCP server).
+- Model ID `gpt-6.1-sol` is carried forward from [protocol v3](manifest-v3.json) and could not be verified offline without live backend authentication.
+- Each trial records `mcpToolCalls`, `mcpToolsUsed`, and `usedMcpRetrieval` from Codex JSONL events so trials that never invoke MCP retrieval remain explicitly visible in results.
 
 ## Why v4 exists
 

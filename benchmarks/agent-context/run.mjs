@@ -397,6 +397,57 @@ function patchDigest(projectDir) {
   return hashInput.trim() ? sha256(hashInput) : null;
 }
 
+function mcpUsageFromEvents(events) {
+  const calls = events
+    .filter(event => event.type === 'item.completed' && event.item?.type === 'mcp_tool_call')
+    .map(event => event.item?.tool || event.item?.name || 'unknown');
+  return {
+    mcpToolCalls: calls.length,
+    mcpToolsUsed: [...new Set(calls)].sort(),
+    usedMcpRetrieval: calls.length > 0,
+  };
+}
+
+export function mcpUsageFrom(events) {
+  return mcpUsageFromEvents(events);
+}
+
+class McpConfigurationError extends Error {}
+
+export function buildCodexExecArgs(manifest, trial, projectDir, prompt) {
+  const args = [
+    'exec', '--ephemeral', '--json', '--ignore-user-config', '--ignore-rules',
+    // In this CLI version --approve-for-me already selects workspace-write
+    // and is mutually exclusive with --sandbox. The manifest still freezes
+    // the effective sandbox so a future harness cannot silently broaden it.
+    '--approve-for-me',
+    '-m', manifest.protocol.model.id,
+    '-c', `model_reasoning_effort=${manifest.protocol.model.reasoningEffort}`,
+  ];
+  if (trial.condition === 'mcp-retrieval') {
+    args.push(
+      '-c', `mcp_servers.docguard.command=${JSON.stringify(process.execPath)}`,
+      '-c', `mcp_servers.docguard.args=${JSON.stringify([DOCGUARD, 'mcp', '--dir', projectDir])}`,
+    );
+  }
+  args.push('-C', projectDir, prompt);
+  return args;
+}
+
+export function assertTrialMcpConfiguration(condition, args) {
+  const hasCommand = args.some(arg => typeof arg === 'string' && arg.startsWith('mcp_servers.docguard.command='));
+  const hasArgs = args.some(arg => typeof arg === 'string' && arg.startsWith('mcp_servers.docguard.args=') && arg.includes('docguard.mjs'));
+  if (condition === 'mcp-retrieval') {
+    if (!hasCommand || !hasArgs) {
+      throw new McpConfigurationError('Pre-flight check failed: mcp-retrieval trial has no DocGuard MCP server configured.');
+    }
+    return;
+  }
+  if (args.some(arg => typeof arg === 'string' && arg.includes('mcp_servers.docguard'))) {
+    throw new McpConfigurationError(`Pre-flight check failed: ${condition} must not configure DocGuard MCP server.`);
+  }
+}
+
 async function runTrial(manifest, trial, executable) {
   const projectDir = materialize(trial.task, `r${trial.repetition}`);
   let codexHome = null;
@@ -409,16 +460,8 @@ async function runTrial(manifest, trial, executable) {
       env.CODEX_HOME = codexHome;
     }
     const prompt = buildTrialPrompt(trial.task, trial.condition, projectDir);
-    const args = [
-      'exec', '--ephemeral', '--json', '--ignore-user-config', '--ignore-rules',
-      // In this CLI version --approve-for-me already selects workspace-write
-      // and is mutually exclusive with --sandbox. The manifest still freezes
-      // the effective sandbox so a future harness cannot silently broaden it.
-      '--approve-for-me',
-      '-m', manifest.protocol.model.id,
-      '-c', `model_reasoning_effort=${manifest.protocol.model.reasoningEffort}`,
-      '-C', projectDir, prompt,
-    ];
+    const args = buildCodexExecArgs(manifest, trial, projectDir, prompt);
+    assertTrialMcpConfiguration(trial.condition, args);
     const run = await runCodex(executable, args, { cwd: projectDir, env, timeoutMs: manifest.protocol.timeoutMs });
     const events = parseJsonl(run.stdout);
     const hidden = evaluateHidden(trial.task, projectDir);
@@ -432,6 +475,7 @@ async function runTrial(manifest, trial, executable) {
     const success = status === 'completed' && hidden.passed === hidden.total && visible.status === 0 && unnecessary.length === 0;
     const completedItems = events.filter(event => event.type === 'item.completed');
     const steps = completedItems.filter(event => ['command_execution', 'file_change', 'mcp_tool_call', 'tool_call'].includes(event.item?.type)).length;
+    const mcpUsage = V4_PROTOCOLS[manifest.protocol.id] ? mcpUsageFromEvents(events) : {};
     return {
       id: trial.id,
       task: trial.task.id,
@@ -445,6 +489,7 @@ async function runTrial(manifest, trial, executable) {
       unnecessaryEdits: unnecessary.length,
       changedFiles: files,
       steps,
+      ...mcpUsage,
       usage: usageFrom(events),
       latencyMs: run.latencyMs,
       humanIntervention: success ? 0 : 1,
@@ -452,10 +497,12 @@ async function runTrial(manifest, trial, executable) {
       failure: status === 'completed' ? (success ? null : `verification failed: ${hidden.failures.join('; ')}${visible.status === 0 ? '' : '; visible tests failed'}${unnecessary.length ? `; unnecessary edits: ${unnecessary.join(', ')}` : ''}`) : boundedFailure(run),
     };
   } catch (error) {
+    if (error instanceof McpConfigurationError) throw error;
     return {
       id: trial.id, task: trial.task.id, condition: trial.condition, repetition: trial.repetition,
       status: 'infrastructure-failed', success: false, requirementsPassed: 0, requirementsTotal: 1,
       requirementViolations: 1, unnecessaryEdits: 0, changedFiles: [], steps: 0,
+      ...(V4_PROTOCOLS[manifest.protocol.id] ? { mcpToolCalls: 0, mcpToolsUsed: [], usedMcpRetrieval: false } : {}),
       usage: { inputTokens: null, cachedInputTokens: null, uncachedInputTokens: null, outputTokens: null, reasoningTokens: null },
       latencyMs: 0, humanIntervention: 1, patchDigest: null, failure: error.message,
     };
@@ -641,6 +688,10 @@ async function runMatrix(manifest, fixtureSummaries, options) {
   if (versionResult.status !== 0) throw new Error(`Codex CLI unavailable: ${versionResult.stderr}`);
   const version = versionResult.stdout.trim();
   if (!version.includes(manifest.protocol.model.cliVersion)) throw new Error(`Frozen CLI version ${manifest.protocol.model.cliVersion} required; found ${version}`);
+  // Pre-flight check before launching any trial: verify MCP registration matches each condition.
+  for (const condition of manifest.conditions) {
+    assertTrialMcpConfiguration(condition, buildCodexExecArgs(manifest, { condition, task: manifest.tasks[0], repetition: 1 }, REPO_ROOT, 'preflight'));
+  }
   const checkpointPath = `${options.out}.checkpoint`;
   const prior = existsSync(checkpointPath) ? readJson(checkpointPath) : { manifestDigest: sha256(stableJson(manifest)), trials: [] };
   if (prior.manifestDigest !== sha256(stableJson(manifest))) throw new Error('Checkpoint belongs to a different manifest.');
@@ -664,8 +715,19 @@ async function runMatrix(manifest, fixtureSummaries, options) {
   return result;
 }
 
+function defaultCodexBin() {
+  if (process.env.CODEX_BIN) return process.env.CODEX_BIN;
+  for (const candidate of [
+    '/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex',
+    '/Applications/ChatGPT.app/Contents/Resources/codex',
+  ]) {
+    if (existsSync(candidate)) return candidate;
+  }
+  return 'codex';
+}
+
 function parseArgs(argv) {
-  const options = { run: false, out: null, protocol: 'v1', concurrency: 3, executable: process.env.CODEX_BIN || '/Applications/ChatGPT.app/Contents/Resources/codex' };
+  const options = { run: false, out: null, protocol: 'v1', concurrency: 3, executable: defaultCodexBin() };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--run') options.run = true;
     else if (argv[i] === '--protocol' && PROTOCOL_PATHS[argv[i + 1]]) options.protocol = argv[++i];

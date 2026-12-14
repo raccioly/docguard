@@ -21,8 +21,11 @@ import { makeTempDir } from './helpers/temp-dir.mjs';
 import { PRECISION_EVIDENCE } from '../cli/precision-evidence.mjs';
 import { searchDocs, lookupRequirement } from '../cli/scanners/mcp-retrieval.mjs';
 import {
+  assertTrialMcpConfiguration,
+  buildCodexExecArgs,
   buildTrialPrompt,
   loadManifest,
+  mcpUsageFrom,
   orderedTrials,
   V4_MANIFEST_DIGEST,
   verifyFixtures,
@@ -145,5 +148,39 @@ describe('FR-003: Agent Context Benchmark v4 (mcp-retrieval, isolated CODEX_HOME
     });
     assert.equal(cliRes.status, 0, cliRes.stderr);
     assert.equal(JSON.parse(cliRes.stdout).status, 'validated');
+  });
+
+  it('registers the DocGuard MCP server only for mcp-retrieval and tracks mcp_tool_call usage', () => {
+    const manifest = loadManifest(join(ROOT, 'benchmarks/agent-context/manifest-v4.json'));
+    const trialBase = { task: manifest.tasks[0], repetition: 1 };
+    const projectDir = '/tmp/docguard-v4-test-proj';
+
+    const mcpArgs = buildCodexExecArgs(manifest, { ...trialBase, condition: 'mcp-retrieval' }, projectDir, 'prompt');
+    assert.ok(mcpArgs.some(a => a.startsWith('mcp_servers.docguard.command=')), 'mcp-retrieval must set command');
+    assert.ok(mcpArgs.some(a => a.startsWith('mcp_servers.docguard.args=') && a.includes('docguard.mjs') && a.includes(projectDir)), 'mcp-retrieval must set args with --dir');
+    assert.doesNotThrow(() => assertTrialMcpConfiguration('mcp-retrieval', mcpArgs));
+
+    for (const condition of ['task-only', 'context-pack']) {
+      const args = buildCodexExecArgs(manifest, { ...trialBase, condition }, projectDir, 'prompt');
+      assert.equal(args.some(a => a.includes('mcp_servers.docguard')), false, `${condition} must not register docguard MCP server`);
+      assert.doesNotThrow(() => assertTrialMcpConfiguration(condition, args));
+    }
+
+    assert.throws(() => assertTrialMcpConfiguration('mcp-retrieval', ['exec', '--json']), /MCP/i);
+    assert.throws(() => assertTrialMcpConfiguration('context-pack', mcpArgs), /must not/i);
+
+    const noCalls = mcpUsageFrom([{ type: 'item.completed', item: { type: 'command_execution' } }]);
+    assert.deepEqual(noCalls, { mcpToolCalls: 0, mcpToolsUsed: [], usedMcpRetrieval: false });
+
+    const withCalls = mcpUsageFrom([
+      { type: 'item.completed', item: { type: 'mcp_tool_call', tool: 'docguard_search_docs' } },
+      { type: 'item.completed', item: { type: 'mcp_tool_call', tool: 'docguard_read_section' } },
+      { type: 'item.completed', item: { type: 'mcp_tool_call', tool: 'docguard_search_docs' } },
+    ]);
+    assert.deepEqual(withCalls, {
+      mcpToolCalls: 3,
+      mcpToolsUsed: ['docguard_read_section', 'docguard_search_docs'],
+      usedMcpRetrieval: true,
+    });
   });
 });
