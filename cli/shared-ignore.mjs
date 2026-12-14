@@ -160,9 +160,9 @@ export function isNonProductPath(relPath, config = {}) {
   return fileKind(relPath, config, { asDirectory: true, kinds: ['fixture', 'test'], harnessFolders: 'all', featureSpecs: 'test', skipNames: DETECTION_KEEPS }).kind !== 'own';
 }
 
-import { readFileSync, existsSync, lstatSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, lstatSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { resolve as resolvePath, relative as relativePath, join as joinPath, sep } from 'node:path';
+import { isAbsolute, resolve as resolvePath, relative as relativePath, join as joinPath, sep } from 'node:path';
 
 /**
  * Project-relative path with POSIX (`/`) separators — the canonical form that
@@ -771,6 +771,12 @@ export function walkFiles(dir, callback, opts = {}) {
     config = {},
   } = opts;
   const root = opts.root || dir;
+  let rootReal = opts._rootReal;
+  if (!rootReal) {
+    try { rootReal = realpathSync(root); } catch { rootReal = resolvePath(root); }
+  }
+  const visitedDirs = opts._visitedDirs || new Set([rootReal]);
+  try { visitedDirs.add(realpathSync(dir)); } catch { visitedDirs.add(resolvePath(dir)); }
   const ctx = currentRunContext(dir);
   let entries;
   try {
@@ -782,30 +788,67 @@ export function walkFiles(dir, callback, opts = {}) {
     return false;
   }
   const siblingNames = entries.map(e => e.name);
-  // Recursion keeps the start's root and every option; only `root` is filled in.
-  const inner = opts.root ? opts : { ...opts, root };
+  // Recursion keeps the start's root and every option; only `root` / tracking state are carried.
+  const inner = opts._rootReal ? opts : { ...opts, root, _rootReal: rootReal, _visitedDirs: visitedDirs };
   let complete = true;
   for (const dirent of entries) {
     const entry = dirent.name;
     if (isIgnoredDirEntry(entry, siblingNames, ignoreDirs)) continue;
     if (skipDotEntries && entry.startsWith('.') && !(keepDot && keepDot(entry))) continue;
-    // Skip symbolic links to prevent symlink-loop crashes and outside-repository file reads.
-    if (dirent.isSymbolicLink()) continue;
     const full = joinPath(dir, entry);
     let isDir = dirent.isDirectory();
     let isFile = dirent.isFile();
-    if (!isDir && !isFile) {
+    let isSymlink = dirent.isSymbolicLink();
+    if (!isSymlink && !isDir && !isFile) {
       let stat;
       try { stat = lstatSync(full); } catch (err) {
         if (onError) onError(err, full);
         complete = false;
         continue;
       }
-      if (stat.isSymbolicLink()) continue;
+      isSymlink = stat.isSymbolicLink();
       isDir = stat.isDirectory();
       isFile = stat.isFile();
     }
+    if (isSymlink) {
+      let targetReal;
+      let targetStat;
+      try {
+        targetReal = realpathSync(full);
+        targetStat = statSync(full);
+      } catch (err) {
+        if (onError) onError(err, full);
+        complete = false;
+        continue;
+      }
+      const targetRel = relativePath(rootReal, targetReal);
+      if (targetRel.startsWith('..') || isAbsolute(targetRel)) {
+        if (onError) {
+          const escapeErr = new Error(`Symlink target escapes project root: ${full} -> ${targetReal}`);
+          escapeErr.code = 'ESYMLINK_ESCAPE';
+          onError(escapeErr, full);
+        }
+        complete = false;
+        continue;
+      }
+      if (targetStat.isDirectory()) {
+        if (visitedDirs.has(targetReal)) continue;
+        visitedDirs.add(targetReal);
+        isDir = true;
+      } else if (targetStat.isFile()) {
+        isFile = true;
+      } else {
+        continue;
+      }
+    }
     if (isDir) {
+      if (!isSymlink) {
+        try {
+          const realDir = realpathSync(full);
+          if (visitedDirs.has(realDir)) continue;
+          visitedDirs.add(realDir);
+        } catch { /* fallback to regular traversal */ }
+      }
       if (nestedCheckouts && full !== root && existsSync(joinPath(full, '.git'))) continue;
       if (skipKinds && skipsKind(relPosix(root, full), config, skipKinds, true)) continue;
       if (!walkFiles(full, callback, inner)) complete = false;

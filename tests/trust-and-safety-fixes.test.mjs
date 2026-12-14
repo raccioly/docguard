@@ -199,12 +199,23 @@ describe('Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes)', () =
     const out = makeTempDir('dg-phase1-', t);
     writeFileSync(join(out, 'secret.txt'), 'secret');
     mkdirSync(join(dir, 'src'), { recursive: true });
+    mkdirSync(join(dir, 'docs-real'), { recursive: true });
+    writeFileSync(join(dir, 'AGENTS.md'), '# Agents\n');
+    writeFileSync(join(dir, 'docs-real', 'guide.md'), '# Guide\n');
     writeFileSync(join(dir, 'src', 'a.js'), 'export const a = 1;');
+    symlinkSync(join(dir, 'AGENTS.md'), join(dir, 'CLAUDE.md'));
+    symlinkSync(join(dir, 'docs-real'), join(dir, 'docs-link'));
     symlinkSync(out, join(dir, 'src', 'escape'));
+    symlinkSync(dir, join(dir, 'src', 'loop'));
     const seen = [];
-    walkFiles(dir, f => seen.push(f));
+    const errors = [];
+    const complete = walkFiles(dir, f => seen.push(f), { onError: (err, p) => errors.push({ err, p }) });
     assert.ok(seen.some(f => f.endsWith('a.js')));
+    assert.ok(seen.some(f => f.endsWith('CLAUDE.md')), 'inside-repo file symlink must be walked');
+    assert.ok(seen.some(f => f.endsWith('guide.md')), 'inside-repo dir symlink must be walked');
     assert.ok(!seen.some(f => f.endsWith('secret.txt')));
+    assert.equal(complete, false, 'escaping symlink must mark walk incomplete');
+    assert.ok(errors.some(e => e.p.endsWith('escape')), 'escaping symlink must be reported through onError');
 
     fixtureGit(dir, ['init']);
     fixtureGit(dir, ['config', 'user.email', 'test@example.com']);
