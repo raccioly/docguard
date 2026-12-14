@@ -725,6 +725,28 @@ export function globMatch(relPath, patterns) {
   return regexes.some(r => r.test(relPath));
 }
 
+function isReachableRealDir(rootReal, targetReal, { ignoreDirs, skipDotEntries, keepDot, nestedCheckouts, skipKinds, config }) {
+  const rel = relativePath(rootReal, targetReal);
+  if (!rel) return true;
+  const parts = rel.split(sep).filter(Boolean);
+  let cur = rootReal;
+  for (const seg of parts) {
+    let siblings = null;
+    if (DOTNET_OUTPUT_DIRS.has(seg)) {
+      try { siblings = readdirSync(cur); } catch { return false; }
+    }
+    if (isIgnoredDirEntry(seg, siblings, ignoreDirs)) return false;
+    if (skipDotEntries && seg.startsWith('.') && !(keepDot && keepDot(seg))) return false;
+    cur = joinPath(cur, seg);
+    let st;
+    try { st = lstatSync(cur); } catch { return false; }
+    if (st.isSymbolicLink() || !st.isDirectory()) return false;
+    if (nestedCheckouts && existsSync(joinPath(cur, '.git'))) return false;
+    if (skipKinds && skipsKind(relPosix(rootReal, cur), config, skipKinds, true)) return false;
+  }
+  return true;
+}
+
 /**
  * THE canonical recursive file walker (v0.29 consolidation).
  *
@@ -792,6 +814,8 @@ export function walkFiles(dir, callback, opts = {}) {
   // Recursion keeps the start's root and every option; only `root` / tracking state are carried.
   const inner = opts._rootReal ? opts : { ...opts, root, _rootReal: rootReal, _visitedDirs: visitedDirs };
   let complete = true;
+  const realItems = [];
+  const symlinkItems = [];
   for (const dirent of entries) {
     const entry = dirent.name;
     if (isIgnoredDirEntry(entry, siblingNames, ignoreDirs)) continue;
@@ -811,6 +835,14 @@ export function walkFiles(dir, callback, opts = {}) {
       isDir = stat.isDirectory();
       isFile = stat.isFile();
     }
+    const item = { full, isDir, isFile, isSymlink };
+    if (isSymlink) symlinkItems.push(item);
+    else realItems.push(item);
+  }
+
+  for (const item of [...realItems, ...symlinkItems]) {
+    const { full, isSymlink } = item;
+    let { isDir, isFile } = item;
     if (isSymlink) {
       let targetReal;
       let targetStat;
@@ -833,6 +865,9 @@ export function walkFiles(dir, callback, opts = {}) {
         continue;
       }
       if (targetStat.isDirectory()) {
+        if (isReachableRealDir(rootReal, targetReal, { ignoreDirs, skipDotEntries, keepDot, nestedCheckouts, skipKinds, config })) {
+          continue;
+        }
         if (visitedDirs.has(targetReal)) continue;
         visitedDirs.add(targetReal);
         isDir = true;

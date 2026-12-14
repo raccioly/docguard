@@ -200,22 +200,47 @@ describe('Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes)', () =
     writeFileSync(join(out, 'secret.txt'), 'secret');
     mkdirSync(join(dir, 'src'), { recursive: true });
     mkdirSync(join(dir, 'docs-real'), { recursive: true });
+    mkdirSync(join(dir, 'z-dir', 'real'), { recursive: true });
+    mkdirSync(join(dir, 'a-dir'), { recursive: true });
     writeFileSync(join(dir, 'AGENTS.md'), '# Agents\n');
     writeFileSync(join(dir, 'docs-real', 'guide.md'), '# Guide\n');
+    writeFileSync(join(dir, 'z-dir', 'real', 'nested.md'), '# Nested\n');
     writeFileSync(join(dir, 'src', 'a.js'), 'export const a = 1;');
     symlinkSync(join(dir, 'AGENTS.md'), join(dir, 'CLAUDE.md'));
-    symlinkSync(join(dir, 'docs-real'), join(dir, 'docs-link'));
+    symlinkSync(join(dir, 'docs-real'), join(dir, 'docs-link'));   // sorts after docs-real
+    symlinkSync(join(dir, 'docs-real'), join(dir, 'a-docs-link')); // sorts before docs-real
+    symlinkSync(join(dir, 'z-dir', 'real'), join(dir, 'a-dir', 'link'));
     symlinkSync(out, join(dir, 'src', 'escape'));
     symlinkSync(dir, join(dir, 'src', 'loop'));
     const seen = [];
     const errors = [];
     const complete = walkFiles(dir, f => seen.push(f), { onError: (err, p) => errors.push({ err, p }) });
-    assert.ok(seen.some(f => f.endsWith('a.js')));
-    assert.ok(seen.some(f => f.endsWith('CLAUDE.md')), 'inside-repo file symlink must be walked');
-    assert.ok(seen.some(f => f.endsWith('guide.md')), 'inside-repo dir symlink must be walked');
+    const relSeen = seen.map(f => f.slice(dir.length + 1).replace(/\\/g, '/'));
+    assert.ok(relSeen.includes('src/a.js'));
+    assert.ok(relSeen.includes('AGENTS.md'), 'real file AGENTS.md must be walked');
+    assert.ok(relSeen.includes('CLAUDE.md'), 'inside-repo file symlink must be walked');
+    assert.ok(relSeen.includes('docs-real/guide.md'), 'real directory path must always be walked instead of symlink alias');
+    assert.equal(relSeen.filter(p => p === 'docs-real/guide.md').length, 1, 'real file must be visited exactly once');
+    assert.equal(relSeen.includes('docs-link/guide.md'), false, 'redundant dir symlink must not shadow real directory');
+    assert.equal(relSeen.includes('a-docs-link/guide.md'), false, 'earlier-sorting dir symlink must not shadow real directory');
+    assert.ok(relSeen.includes('z-dir/real/nested.md'), 'later real subtree must win over earlier cross-subtree symlink');
+    assert.equal(relSeen.includes('a-dir/link/nested.md'), false);
     assert.ok(!seen.some(f => f.endsWith('secret.txt')));
     assert.equal(complete, false, 'escaping symlink must mark walk incomplete');
-    assert.ok(errors.some(e => e.p.endsWith('escape')), 'escaping symlink must be reported through onError');
+    assert.ok(errors.some(e => e.p.endsWith('escape') && e.err?.code === 'ESYMLINK_ESCAPE'), 'escaping symlink must be reported through onError');
+
+    // Clean repo with redundant dir symlinks must report complete=true; dangling symlink must be a coverage gap
+    const cleanWalkDir = makeTempDir('dg-phase1-walkclean-', t);
+    mkdirSync(join(cleanWalkDir, 'docs-real'), { recursive: true });
+    writeFileSync(join(cleanWalkDir, 'docs-real', 'guide.md'), '# Clean\n');
+    symlinkSync(join(cleanWalkDir, 'docs-real'), join(cleanWalkDir, '00-link'));
+    const cleanSeen = [];
+    assert.equal(walkFiles(cleanWalkDir, f => cleanSeen.push(f)), true);
+    assert.deepEqual(cleanSeen.map(f => f.slice(cleanWalkDir.length + 1).replace(/\\/g, '/')), ['docs-real/guide.md']);
+    symlinkSync(join(cleanWalkDir, 'docs-real', 'missing.md'), join(cleanWalkDir, 'dangling.md'));
+    const dangleErrs = [];
+    assert.equal(walkFiles(cleanWalkDir, () => {}, { onError: (err, p) => dangleErrs.push({ err, p }) }), false, 'dangling symlink must record a coverage gap');
+    assert.ok(dangleErrs.some(e => e.p.endsWith('dangling.md') && e.err?.code === 'ENOENT'));
 
     fixtureGit(dir, ['init']);
     fixtureGit(dir, ['config', 'user.email', 'test@example.com']);
