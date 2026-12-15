@@ -22,8 +22,8 @@ export const PRECISION_EVIDENCE_SCHEMA_VERSION = 1;
  * Matches the floor websec-validator publishes; below it a cell still carries
  * its counts and interval, marked not quotable.
  */
-// Reporting floor for a quotable point estimate — a judgement about how few
-// labelled findings may carry a headline rate, NOT a value fitted to data.
+// Reporting floor for a quotable point estimate — a judgment about how few
+// labeled findings may carry a headline rate, NOT a value fitted to data.
 // Any data-derived replacement MUST be fitted against a strictly proper
 // scoring rule — docguard.calibrated-finding-channels#FR-018.
 export const DEFAULT_MIN_N = 5;
@@ -81,7 +81,7 @@ function finalize(cell, minN) {
     recallInterval: interval(wilsonInterval(cell.truePositives, recallDenominator)),
     quotable,
     // Why a reader must not repeat the point estimate on its own. Null when they may.
-    notQuotableReason: quotable ? null : `Only ${precisionDenominator} labelled finding(s) behind this rate; DocGuard does not quote a point estimate below ${minN}.`,
+    notQuotableReason: quotable ? null : `Only ${precisionDenominator} labeled finding(s) behind this rate; DocGuard does not quote a point estimate below ${minN}.`,
   };
 }
 

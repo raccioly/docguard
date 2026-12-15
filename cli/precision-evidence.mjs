@@ -221,18 +221,18 @@ export function describeEvidenceForCode(code, runningVersion) {
   }
   const lines = [];
   const controls = evidence.cleanControls - evidence.cleanControlsWithFindings;
-  lines.push(`Measured on ${evidence.cases} labelled case(s) across ${evidence.repositoryGroups} repository group(s): `
+  lines.push(`Measured on ${evidence.cases} labeled case(s) across ${evidence.repositoryGroups} repository group(s): `
     + `${evidence.truePositives} true positive(s), ${evidence.falsePositives} false positive(s), ${evidence.falseNegatives} missed.`);
   lines.push(`${controls} of ${evidence.cleanControls} paired clean control(s) stayed quiet.`);
   if (evidence.quotable) {
-    lines.push(`Precision ${percent(evidence.precision)} (95% ${bounds(evidence.precisionInterval)}) over ${evidence.precisionDenominator} labelled finding(s).`);
+    lines.push(`Precision ${percent(evidence.precision)} (95% ${bounds(evidence.precisionInterval)}) over ${evidence.precisionDenominator} labeled finding(s).`);
   } else {
-    lines.push(`Too few labelled findings (${evidence.precisionDenominator}, floor ${PRECISION_EVIDENCE.minN}) to quote a rate for this code on its own; `
+    lines.push(`Too few labeled findings (${evidence.precisionDenominator}, floor ${PRECISION_EVIDENCE.minN}) to quote a rate for this code on its own; `
       + `the 95% interval alone is ${bounds(evidence.precisionInterval)}.`);
     if (evidence.backoff) {
       const tier = evidence.backoff.tier === 'validator' ? `Its validator (${evidence.backoff.key})` : 'The whole measured corpus';
       lines.push(`${tier} reports ${percent(evidence.backoff.precision)} (95% ${bounds(evidence.backoff.precisionInterval)}) `
-        + `over ${evidence.backoff.precisionDenominator} labelled finding(s).`);
+        + `over ${evidence.backoff.precisionDenominator} labeled finding(s).`);
     }
   }
   const adjudications = describeAdjudications(code);

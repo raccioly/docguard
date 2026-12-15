@@ -11,6 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Macros the C and C++ reader ignores (spec 124, `docguard.ignore-macros`, refs issue 740).** The new key `anchors.treeSitter.ignoreMacros` lists macro names, such as an SDK's `AAX_CALLBACK` and `AAX_OVERRIDE`. Before the opt-in tree-sitter tier parses C or C++ source, DocGuard replaces each listed name with spaces, so a file such as `static Gain* AAX_CALLBACK Create();` parses instead of being read as plain words. Only whole identifiers change: comments, strings and preprocessor lines are kept, every line and column stays the same, and other languages are never changed. Anchors, REF003 and the `native-initializer` adapter all read the same text. An invalid value (not a list, a name that is not a C identifier, more than 1,000 names) is a configuration error that stops every command with exit code 1, like every other configuration error. **Exit codes:** nothing changes without the key. With it, C and C++ files that use a listed macro now parse, so REF003 can report names those files lack and stop reporting `partial` for them, and tree-sitter fingerprints of code that uses a listed name can change.
 
+### Fixed
+
+- **Code fixes from the 0.54 audit (spec 125, `docguard.audit-code-fixes`).** **Exit codes and CI:** `ci --threshold` with a value that is not a whole number exits 1 (a usage error), not 2, and its JSON `exitCode` says 1. The GitLab component passes `ci` exit 2 (warnings) like `guard`, unless `fail_on_warning` is true. The pre-commit framework hooks run `guard --warnings-exit-zero`, so warnings no longer block a commit. Nothing else changes an exit code.
+  - After `upgrade --consolidate-state` and a commit, `anchors` no longer reports ANC010 or ignores its cache. The nine state files and `.docguard/.gitignore` are exempt. Any other tracked file under `.docguard/` still makes the cache untrusted.
+  - The configuration schema accepts all six profiles that `init --profile` writes (`cli`, `library` and `enterprise-ai` were rejected).
+  - The Spec Kit extension scripts read guard's JSON: `docguard-check-docs.sh --verbose` accepts every guard exit code 0 to 4, and `docguard-suggest-fix.sh` reads `guard --format json` instead of the text output.
+  - `action.yml` says that `score` and `grade` are set only for `command: score`, and `result` only with `format: json` too. Guard exit 3 prints an error.
+  - The AGENTS.md that `init` writes runs `docguard <command>` or `npx docguard-cli <command>`. `npx docguard` named a package that does not exist.
+  - Shipped command and skill files match the code: grade thresholds (A from 80), `init` profiles and flags, `guard` flags and exit codes, `score --alcoa`, `specs complete`, `fix --doc`. `init --help` and `guard --help` list `enterprise-ai`, `--yes` and `--fail-on-warning`.
+  - Every `$schema` URL DocGuard writes (`https://raccioly.github.io/docguard/schemas/…`) resolves once GitHub Pages builds `main`: the schemas are published under `docs/schemas/`.
+  - American spelling in shipped messages, skills and comments. Finding messages keep their text, so committed baselines still match.
+
 ## [0.54.0] - 2026-12-15
 
 ### Upgrading from 0.53

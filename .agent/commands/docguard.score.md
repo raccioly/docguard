@@ -39,9 +39,9 @@ docguard score --format json
    | Grade | Score | Meaning |
    |-------|:-----:|---------|
    | A+ | 95-100 | Exemplary — production-grade documentation |
-   | A | 85-94 | Strong — minor improvements possible |
-   | B | 70-84 | Good — some gaps to address |
-   | C | 50-69 | Fair — significant documentation debt |
+   | A | 80-94 | Strong — minor improvements possible |
+   | B | 65-79 | Good — some gaps to address |
+   | C | 50-64 | Fair — significant documentation debt |
    | D | 30-49 | Poor — major gaps in documentation |
    | F | 0-29 | Critical — documentation infrastructure missing |
 

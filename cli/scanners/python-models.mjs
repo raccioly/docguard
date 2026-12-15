@@ -129,7 +129,7 @@ export function scanPythonModels(dir) {
     if (tail === 'BaseSettings') return { kind: 'marker', marker: 'settings' };
     if (tail === 'BaseModel' || tail === 'RootModel') return { kind: 'marker', marker: 'pydantic' };
     // Unresolvable `Base` / `Model` (defined outside the scanned tree): the
-    // name convention the scanners have always honoured.
+    // name convention the scanners have always honored.
     if (!b || b.kind === 'external') {
       if (tail === 'Base') return { kind: 'marker', marker: 'sqlalchemy' };
       if (tail === 'Model') return { kind: 'marker', marker: 'orm-model' };

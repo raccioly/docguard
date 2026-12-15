@@ -226,7 +226,7 @@ export function buildAdjudicationRow(manifest, decision = {}) {
     throw new Error('An adjudication row requires adjudicatedAt (YYYY-MM-DD).');
   }
   if (!manifest.oppositeControl) {
-    throw new Error('An adjudication row still requires its opposite control; a disputed finding without a neighbouring clean case proves nothing either way.');
+    throw new Error('An adjudication row still requires its opposite control; a disputed finding without a neighboring clean case proves nothing either way.');
   }
   if (!manifest.provenance?.synthetic || !manifest.provenance?.redacted) {
     throw new Error('An adjudication row carries the same synthetic and redaction attestations as a measured case.');

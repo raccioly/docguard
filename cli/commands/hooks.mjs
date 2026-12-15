@@ -148,7 +148,7 @@ const ENFORCEMENT_RUNTIME = `
 # everywhere while the config exists on one branch only. A project that has not
 # adopted DocGuard must not be blocked by a hook installed from another branch.
 if [ ! -f ".docguard.json" ]; then
-  echo "DocGuard: not initialised here (no .docguard.json) — skipping."
+  echo "DocGuard: not initialized here (no .docguard.json) — skipping."
   echo "          Adopt it with: docguard init"
   exit 0
 fi
@@ -187,7 +187,7 @@ EXIT_CODE=$?
 
 if [ "$EXIT_CODE" -eq 3 ]; then
   echo ""
-  echo "DocGuard: project not initialised — commit allowed"
+  echo "DocGuard: project not initialized — commit allowed"
 elif [ "$EXIT_CODE" -ne 0 ] && [ "$EXIT_CODE" -ne 2 ]; then
   echo ""
   echo "❌ DocGuard guard FAILED — commit blocked"
@@ -319,7 +319,7 @@ EXIT_CODE=$?
 
 if [ "$EXIT_CODE" -eq 3 ]; then
   echo ""
-  echo "DocGuard: project not initialised — commit allowed"
+  echo "DocGuard: project not initialized — commit allowed"
 elif [ "$EXIT_CODE" -ne 0 ] && [ "$EXIT_CODE" -ne 2 ]; then
   echo ""
   echo "❌ DocGuard guard FAILED — commit blocked."

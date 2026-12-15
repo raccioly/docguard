@@ -57,10 +57,11 @@ export function runCI(projectDir, config, flags) {
   if (flags.threshold !== undefined && flags.threshold !== true) {
     const rawThreshold = String(flags.threshold).trim();
     if (!/^\d+$/.test(rawThreshold)) {
+      // docguard.audit-code-fixes#FR-003: a usage error exits 1. Exit 2 means "warnings only" for ci.
       const message = `--threshold must be a non-negative integer; got "${flags.threshold}"`;
-      if (flags.format === 'json') process.stdout.write(`${JSON.stringify({ status: 'ERROR', error: message, exitCode: 2 }, null, 2)}\n`);
+      if (flags.format === 'json') process.stdout.write(`${JSON.stringify({ status: 'ERROR', error: message, exitCode: 1 }, null, 2)}\n`);
       else console.error(`Error: ${message}`);
-      process.exitCode = 2;
+      process.exitCode = 1;
       return;
     }
   }
@@ -189,7 +190,7 @@ export function runCI(projectDir, config, flags) {
       const parts = [];
       if (dispositionCounts.act > 0) parts.push(`${c.cyan}${dispositionCounts.act} to fix${c.reset}${c.dim}`);
       if (dispositionCounts.escalate > 0) parts.push(`${c.yellow}${dispositionCounts.escalate} to review${c.reset}${c.dim}`);
-      console.log(`  ${c.dim}        ${parts.join(' · ')}${c.reset}${c.dim} (fix = DocGuard names the correction; review = the judgement is yours)${c.reset}`);
+      console.log(`  ${c.dim}        ${parts.join(' · ')}${c.reset}${c.dim} (fix = DocGuard names the correction; review = the judgment is yours)${c.reset}`);
     }
     if (guardData.baselineSuppressed > 0) {
       console.log(`  ${c.dim}📋 ${guardData.baselineSuppressed} pre-existing finding(s) suppressed by the committed baseline${c.reset}`);

@@ -375,10 +375,10 @@ export function compareVersions(a, b) {
 
 // ── Colors (ANSI escape codes, zero deps) ──────────────────────────────────
 /**
- * Whether to print ANSI colour (docguard.output-ux#FR-002). `FORCE_COLOR`
- * wins, as in Node itself: any value but `0` forces colour on, `0` turns it
+ * Whether to print ANSI color (docguard.output-ux#FR-002). `FORCE_COLOR`
+ * wins, as in Node itself: any value but `0` forces color on, `0` turns it
  * off. Otherwise a non-empty `NO_COLOR` (no-color.org) turns it off, and so
- * does a stdout that is not a terminal: the artifacts colour corrupts (piped
+ * does a stdout that is not a terminal: the artifacts color corrupts (piped
  * output, redirected files) are on stdout.
  * @implements docguard.output-ux#FR-002
  */
@@ -403,7 +403,7 @@ const ANSI_CODES = {
   bgYellow: '\x1b[43m',
 };
 
-/** The palette every command prints through: empty strings when colour is off. */
+/** The palette every command prints through: empty strings when color is off. */
 export const c = colorEnabled()
   ? { ...ANSI_CODES }
   : Object.fromEntries(Object.keys(ANSI_CODES).map(key => [key, '']));
@@ -579,7 +579,7 @@ export function resolveDocDirs(projectDir, config = {}) {
 export function loadIgnorePatterns(projectDir) {
   // One parser for .docguardignore (docguard.ignore-and-todo-parsing#FR-001).
   // This used to be a private copy of shared-ignore's glob compiler that never
-  // received its gitignore-style `dir/` fix, so `fixtures/` was honoured by
+  // received its gitignore-style `dir/` fix, so `fixtures/` was honored by
   // some checks and silently ignored by others.
   return buildIgnoreFilter(loadDocguardIgnore(projectDir));
 }

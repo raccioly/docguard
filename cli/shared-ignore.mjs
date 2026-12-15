@@ -134,8 +134,8 @@ export function isDocguardOwnedDir(projectDir, relDir) {
 /**
  * True if `dirName` is a non-product dir detection should skip by default.
  * Pass `parentRel` (the POSIX project-relative path of the directory that
- * contains it) so a package segment is recognised the way `isNonProductPath`
- * recognises it; without it, only the name is judged.
+ * contains it) so a package segment is recognized the way `isNonProductPath`
+ * recognizes it; without it, only the name is judged.
  */
 export function isNonProductDir(dirName, config = {}, parentRel = null) {
   if (config?.detection?.includeNonProduct) return false;
@@ -293,7 +293,7 @@ export function loadDocguardIgnoreEntries(projectDir, opts = {}) {
 /**
  * Read `.docguardignore` from a project directory and return the patterns that
  * APPLY today: expired and invalid entries are left out, so every caller
- * (config merge, watch, scanners) honours expiry the same way.
+ * (config merge, watch, scanners) honors expiry the same way.
  *
  * Returned patterns are normalized but not transformed (callers decide whether
  * to expand directory globs). Returns [] if the file is missing or unreadable —

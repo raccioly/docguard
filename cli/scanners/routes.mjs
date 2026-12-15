@@ -138,7 +138,7 @@ export function scanRoutesDeep(dir, stack, docTools, opts = {}) {
     patternScan('Cloudflare Pages', ['cloudflare-pages', 'hono', 'itty-router'], scanPagesRoutes);
   }
   // Koa routers compose prefixes across files like Hono's, so the router
-  // reader reads them (docguard.js-route-shapes#FR-001; labelled Koa since
+  // reader reads them (docguard.js-route-shapes#FR-001; labeled Koa since
   // docguard.docs-verification-findings#FR-001).
   if (framework.includes('Koa')) {
     patternScan('Koa', ['koa'], scanKoaRouterRoutes);
@@ -183,7 +183,7 @@ export function scanRoutesDeep(dir, stack, docTools, opts = {}) {
     limitations = py.limitations || null;
     // A route the Python reader could not read (a path that does not
     // evaluate, an include it cannot follow) is a coverage gap like any
-    // other reader's: it joins `unresolved`, labelled with its framework, so
+    // other reader's: it joins `unresolved`, labeled with its framework, so
     // the API-surface check counts and locates it
     // (docguard.coverage-followups#FR-004).
     const asgiName = named('FastAPI', 'Flask', 'Starlette') || 'Python';
@@ -1092,7 +1092,7 @@ function scanRustWebRoutes(dir, ctx) {
     if (content) sources.push({ file: relPosix(dir, filePath), content });
   }
   // Actix, Axum and Rocket builders (docguard.real-project-route-gaps#FR-001,
-  // FR-002): what the reader recognised but could not place joins
+  // FR-002): what the reader recognized but could not place joins
   // `scan.unresolved` (FR-005).
   const builder = extractRustBuilderRoutes(sources);
   for (const r of builder) routes.push({ ...r, description: '', ...tierFor(resolve(dir, r.file), null) });

@@ -119,14 +119,14 @@ esac`);
       it(`enforces guard exit ${code}, auto-fix=${autoFix}`, () => {
         fixture();
         const result = run('pre-commit', { GUARD_EXIT: String(code) }, autoFix);
-        // 0 = clean, 2 = warnings only, 3 = project not initialised. Everything
+        // 0 = clean, 2 = warnings only, 3 = project not initialized. Everything
         // else is a real failure and must block. 3 is NOT a lenient catch-all:
         // it is set only when .docguard.json is absent, so a tool that was never
         // adopted cannot stop a commit, while an adopted project still fails on 1.
         const passes = code === 0 || code === 2 || code === 3;
         expect(result, passes ? 0 : 1);
         if (code === 2) assert.match(result.stdout, /warnings — commit allowed/);
-        if (code === 3) assert.match(result.stdout, /not initialised/);
+        if (code === 3) assert.match(result.stdout, /not initialized/);
       });
     }
   }

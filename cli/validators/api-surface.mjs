@@ -110,7 +110,7 @@ export function detectSpecDivergence(projectDir, config) {
  * themselves worked; nothing reached them.
  *
  * `detectEcosystems` already reads pyproject/requirements/Cargo/go.mod/pom and
- * classifies the framework, honours `.docguardignore`, and skips fixture and
+ * classifies the framework, honors `.docguardignore`, and skips fixture and
  * test directories, so the whole polyglot surface comes from one place. The
  * package.json read stays as the fallback for a JS project whose manifest sits
  * outside the ecosystem walk (a workspace member reached through config).

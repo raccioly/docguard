@@ -10,6 +10,8 @@
 
 **Input**: "Full code review Phase 1 fixes: eliminate destructive mechanical writes, broken CI/distribution workflows, security/confinement/MCP/evidence bugs, CLI parser and core command defects, scanner/parser false positives, and self-repo circular dependency."
 
+**Amended**: 2026-12-15 by `docguard.audit-code-fixes` (specs/125-audit-code-fixes, FR-003). An invalid `ci --threshold` that FR-009 rejects exits 1, a usage error, in the exit code and in the JSON `exitCode` field. It exited 2 before, which for `ci` means "warnings only". The message is unchanged.
+
 ## Problem
 
 A full-codebase audit of DocGuard v0.52.0 identified high-impact defects across six areas:

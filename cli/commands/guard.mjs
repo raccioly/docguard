@@ -1012,7 +1012,7 @@ export function incompleteCoverage(checkCoverage) {
 }
 
 /**
- * Badge colour for a run.
+ * Badge color for a run.
  *
  * `passed/total` counts CHECKS, and its denominator excludes every validator
  * that could not run — so a run can print 100% while part of the project went
@@ -1177,7 +1177,7 @@ export function runGuard(projectDir, config, flags) {
   // A project with no .docguard.json has not adopted DocGuard. Its "failures"
   // are missing canonical docs, which is not the same fact as "this project
   // failed its checks" — and consumers need to tell them apart. Exit 3 says
-  // "not initialised": still non-zero, so a CI gate that fails on any non-zero
+  // "not initialized": still non-zero, so a CI gate that fails on any non-zero
   // status is unchanged, but the generated Git hook can let the commit through
   // instead of blocking a project that never adopted the tool.
   const uninitialised = !existsSync(resolvePath(projectDir, '.docguard.json'));
@@ -1321,7 +1321,7 @@ export function runGuard(projectDir, config, flags) {
       const codeTag = item.code ? `${c.dim}[${item.code}]${c.reset} ` : '';
       // Two distinct annotations, because they answer different questions.
       // `low confidence` = the detector may have misread its input.
-      // `review` = the detector read its input correctly and the judgement is
+      // `review` = the detector read its input correctly and the judgment is
       // yours. A finding can be neither, either, or both.
       const conf = item.confidence === 'low'
         ? ` ${c.dim}(low confidence — possible false positive)${c.reset}` : '';
@@ -1468,7 +1468,7 @@ export function runGuard(projectDir, config, flags) {
     const parts = [];
     if (act > 0) parts.push(`${c.cyan}${act} to fix${c.reset}${c.dim}`);
     if (escalate > 0) parts.push(`${c.yellow}${escalate} to review${c.reset}${c.dim}`);
-    console.log(`  ${c.dim}${parts.join(' · ')} ${c.reset}${c.dim}(fix = DocGuard names the correction; review = the judgement is yours)${c.reset}`);
+    console.log(`  ${c.dim}${parts.join(' · ')} ${c.reset}${c.dim}(fix = DocGuard names the correction; review = the judgment is yours)${c.reset}`);
   }
   if (decision.exitCode === 2) {
     console.log(`  ${c.dim}Exit 2 = advisory warnings only (use --warnings-exit-zero for exit 0, or --fail-on-warning to fail with exit 1).${c.reset}`);
@@ -1602,7 +1602,7 @@ export function runGuard(projectDir, config, flags) {
   // here a few lines under "N documented claim(s) are unverified". A green
   // "628/628 passed" standing alone next to that count is the last misleading
   // surface, so the claims badge travels WITH it. The pass badge keeps its own
-  // colour: it reports gates that passed, which is true, and folding factual
+  // color: it reports gates that passed, which is true, and folding factual
   // verification into it would overload one number with two meanings.
   // An unknown count (--changed-only skips extraction; extraction can fail)
   // renders as `unknown`, never as nothing: an absent claims badge leaves the

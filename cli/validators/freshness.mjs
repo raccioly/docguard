@@ -523,7 +523,7 @@ export function validateFreshness(dir, config) {
   // ── 4. Recorded reviews and per-reference staleness (spec 095) ──
   results.push(...recordedReviewSignals(dir, config, { ignored, docFiles, results }));
 
-  // Every warning here is an ESCALATION: a history signal whose judgement
+  // Every warning here is an ESCALATION: a history signal whose judgment
   // belongs to the reader. That is a separate question from how sure the
   // detector is of what it counted.
   //
@@ -531,7 +531,7 @@ export function validateFreshness(dir, config) {
   // from Git. Those quantities are facts, so the detector is certain of its
   // observation and reports confidence 'high'; only the inference to
   // staleness is uncertain, and `disposition: 'escalate'` is what carries
-  // that. Labelling the whole finding low-confidence — as this adapter did
+  // that. Labeling the whole finding low-confidence — as this adapter did
   // for every warning uniformly — told the reader DocGuard might have
   // miscounted, which was never the claim, and made the finding reportable
   // as a suspected false positive rather than as an unmeasured one.

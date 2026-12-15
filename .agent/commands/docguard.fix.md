@@ -67,7 +67,7 @@ For each document that needs content:
 docguard fix --doc <name>
 ```
 
-Where `<name>` is: `architecture`, `data-model`, `security`, `test-spec`, `environment`
+Where `<name>` is: `architecture`, `data-model`, `security`, `test-spec`, `environment`, `api-reference` or `glossary`
 
 Read the output carefully — it contains:
 - **RESEARCH STEPS**: Exactly what files to read and commands to run

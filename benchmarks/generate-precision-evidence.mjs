@@ -24,7 +24,7 @@ export function renderEvidenceModule(evidence) {
  * Regenerate with: npm run generate:precision-evidence
  * Source: benchmarks/baseline.json (reviewed precision benchmark).
  *
- * Every ratio here is benchmark precision on labelled, deliberately balanced
+ * Every ratio here is benchmark precision on labeled, deliberately balanced
  * cases. It is not the probability that a finding in a user's repository is
  * real, and a code absent from \`byCode\` has no benchmark evidence at all.
  *

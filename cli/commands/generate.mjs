@@ -139,7 +139,7 @@ export function runGeneratePlan(projectDir, config, flags) {
           // docguard.generated-docs-consistency#FR-009: a human section is
           // insert-only — re-running the plan used to replace an agent's prose
           // with the task placeholder. A pinned code section is hand-kept, as
-          // `sync` already honours.
+          // `sync` already honors.
           if (sec.source !== 'code' || existing.attrs?.pinned !== undefined) continue;
           content = replaceSection(content, sec.id, sec.body).content;
           continue;

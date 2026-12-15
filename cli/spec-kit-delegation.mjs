@@ -18,7 +18,7 @@
  * @implements docguard.spec-kit-integration-honesty#FR-008
  *
  * Spec Kit 0.10.0 removed `--ai`, `--ai-skills`, `--ai-commands-dir` and
- * `--no-git` in favour of `--integration <key>`. DocGuard kept passing the old
+ * `--no-git` in favor of `--integration <key>`. DocGuard kept passing the old
  * options and discarded the resulting error, so every adopter on a current
  * Spec Kit was told nothing (or told it worked). Everything here returns a
  * structured result; callers render it and never print success for a failed

@@ -470,7 +470,7 @@ function outputText(projectDir, guardData, scoreData, issues, flags, agentMode =
     const parts = [];
     if (actCount > 0) parts.push(`${c.cyan}${actCount} to fix${c.reset}${c.dim}`);
     if (escalateCount > 0) parts.push(`${c.yellow}${escalateCount} to review${c.reset}${c.dim}`);
-    console.log(`  ${c.dim}${parts.join(' · ')}${c.reset}${c.dim} (fix = DocGuard names the correction; review = the judgement is yours)${c.reset}\n`);
+    console.log(`  ${c.dim}${parts.join(' · ')}${c.reset}${c.dim} (fix = DocGuard names the correction; review = the judgment is yours)${c.reset}\n`);
   }
 
   // Group by severity
@@ -479,14 +479,14 @@ function outputText(projectDir, guardData, scoreData, issues, flags, agentMode =
 
   // Per-issue annotations, same vocabulary as `guard`: `low confidence` means
   // the detector may have misread its input; `review` means it read the input
-  // correctly and the judgement is the reader's.
+  // correctly and the judgment is the reader's.
   const annotate = (i) => {
     const conf = i.confidence === 'low' ? ` ${c.dim}(low confidence — possible false positive)${c.reset}` : '';
     const disp = isEscalation(i) && i.confidence !== 'low' ? ` ${c.dim}(review — signal, not a verdict)${c.reset}` : '';
     return `${conf}${disp}`;
   };
   // An escalation has no fix. Printing "Fix: <cmd>" beside one invites exactly
-  // the edit-until-it-disappears behaviour the disposition channel rules out.
+  // the edit-until-it-disappears behavior the disposition channel rules out.
   const fixLine = (i) => {
     if (isEscalation(i)) return `    ${c.dim}Decide: ${i.suggestionText || 'read the code and the document, then state which side is wrong.'}${c.reset}`;
     const cmd = agentMode === 'llm' && i.llmCommand ? i.llmCommand : i.command;
@@ -586,7 +586,7 @@ function outputPrompt(projectDir, guardData, scoreData, issues, flags, agentMode
 
   if (toReview.length > 0) {
     lines.push('');
-    lines.push('SIGNALS TO REVIEW — DocGuard observed these; the judgement is YOURS:');
+    lines.push('SIGNALS TO REVIEW — DocGuard observed these; the judgment is YOURS:');
     lines.push('Do NOT edit a document to make one of these disappear. Read the code and the');
     lines.push('document, decide which side is wrong, and say so. If neither is wrong, say that.');
     for (let i = 0; i < toReview.length; i++) {
@@ -676,9 +676,9 @@ function outputDebatePrompt(projectDir, guardData, scoreData, issues, agentMode 
 
   // Issue context. `[fix]` / `[review]` is the disposition channel: `fix`
   // means DocGuard asserts a defect and names the correction; `review` means
-  // it observed a signal and the judgement belongs to the reader. Orthogonal
+  // it observed a signal and the judgment belongs to the reader. Orthogonal
   // to severity — a blocking error can still be a `review`.
-  lines.push('CONTEXT — Current Issues ([fix] = DocGuard names the correction; [review] = the judgement is yours):');
+  lines.push('CONTEXT — Current Issues ([fix] = DocGuard names the correction; [review] = the judgment is yours):');
   for (let i = 0; i < issues.length; i++) {
     const tag = isEscalation(issues[i]) ? 'review' : 'fix';
     lines.push(`  ${i + 1}. [${issues[i].severity.toUpperCase()}] [${tag}] [${issues[i].validator}] ${issues[i].message}${promptCaveat(issues[i])}`);

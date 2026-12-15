@@ -684,17 +684,17 @@
           {
             "requirementId": "SC-001",
             "file": "tests/program-verification.test.mjs",
-            "line": 343
+            "line": 347
           },
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 344
+            "line": 348
           },
           {
             "requirementId": "SC-003",
             "file": "tests/program-verification.test.mjs",
-            "line": 345
+            "line": 349
           }
         ]
       }
@@ -1669,12 +1669,12 @@
           {
             "requirementId": "SC-001",
             "file": "tests/program-verification.test.mjs",
-            "line": 340
+            "line": 344
           },
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 341
+            "line": 345
           }
         ]
       }
@@ -2193,6 +2193,181 @@
             "requirementId": "SC-003",
             "file": "tests/asset-path-attribution.test.mjs",
             "line": 14
+          }
+        ]
+      }
+    },
+    {
+      "specId": "docguard.audit-code-fixes",
+      "path": "specs/125-audit-code-fixes/spec.md",
+      "reviewed": {
+        "lifecycle": {
+          "approval": "draft",
+          "delivery": "planned",
+          "context": "current",
+          "retirementReason": null,
+          "storage": "working_tree",
+          "persistenceModel": null
+        },
+        "relations": {
+          "extends": [],
+          "duplicates": [],
+          "conflictsWith": [],
+          "supersedes": [],
+          "supersededBy": []
+        },
+        "scope": {
+          "canonicalDocs": []
+        },
+        "reconciliation": {
+          "lastReviewedRevision": null,
+          "outcomes": []
+        }
+      },
+      "intent": {
+        "requirements": [
+          "docguard.audit-code-fixes#FR-001",
+          "docguard.audit-code-fixes#FR-002",
+          "docguard.audit-code-fixes#FR-003",
+          "docguard.audit-code-fixes#FR-004",
+          "docguard.audit-code-fixes#FR-005",
+          "docguard.audit-code-fixes#FR-006",
+          "docguard.audit-code-fixes#FR-007",
+          "docguard.audit-code-fixes#FR-008",
+          "docguard.audit-code-fixes#FR-009",
+          "docguard.audit-code-fixes#FR-010",
+          "docguard.audit-code-fixes#FR-011",
+          "docguard.audit-code-fixes#SC-001",
+          "docguard.audit-code-fixes#SC-002",
+          "docguard.audit-code-fixes#SC-003"
+        ]
+      },
+      "observed": {
+        "artifacts": [
+          {
+            "path": "specs/125-audit-code-fixes/spec.md",
+            "digest": "sha256:8c2b54fb114a3ffe988364f69c0c33f55fd7300e481c913ae630117ed100d333"
+          },
+          {
+            "path": "specs/125-audit-code-fixes/plan.md",
+            "digest": "sha256:c1ddcf5ff93ad5e5332d287e169fce5b6c80c2235fb543e77a5c3d80bbccb9f1"
+          },
+          {
+            "path": "specs/125-audit-code-fixes/tasks.md",
+            "digest": "sha256:4038227f82f3c9527014812e895a84fd40bab076332ff2ee964cea9c094f7250"
+          }
+        ],
+        "taskCompletion": {
+          "checked": 8,
+          "total": 8
+        },
+        "implementationEvidence": [
+          {
+            "requirementId": "FR-001",
+            "file": "cli/scanners/anchor-cache.mjs",
+            "line": 28
+          },
+          {
+            "requirementId": "FR-004",
+            "file": "extensions/spec-kit-docguard/scripts/bash/docguard-check-docs.sh",
+            "line": 3
+          },
+          {
+            "requirementId": "FR-004",
+            "file": "extensions/spec-kit-docguard/scripts/bash/docguard-suggest-fix.sh",
+            "line": 3
+          },
+          {
+            "requirementId": "FR-009",
+            "file": "cli/commands/report.mjs",
+            "line": 4
+          },
+          {
+            "requirementId": "FR-011",
+            "file": "tools/publish-schemas.mjs",
+            "line": 12
+          }
+        ],
+        "testEvidence": [
+          {
+            "requirementId": "FR-001",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 6
+          },
+          {
+            "requirementId": "FR-002",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 7
+          },
+          {
+            "requirementId": "FR-003",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 8
+          },
+          {
+            "requirementId": "FR-004",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 9
+          },
+          {
+            "requirementId": "FR-004",
+            "file": "tests/spec-kit-helper-json.test.mjs",
+            "line": 94
+          },
+          {
+            "requirementId": "FR-005",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 10
+          },
+          {
+            "requirementId": "FR-006",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 11
+          },
+          {
+            "requirementId": "FR-007",
+            "file": "tests/action-yml.test.mjs",
+            "line": 91
+          },
+          {
+            "requirementId": "FR-007",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 12
+          },
+          {
+            "requirementId": "FR-008",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 13
+          },
+          {
+            "requirementId": "FR-009",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 14
+          },
+          {
+            "requirementId": "FR-010",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 15
+          },
+          {
+            "requirementId": "FR-011",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 16
+          },
+          {
+            "requirementId": "SC-001",
+            "file": "tests/program-verification.test.mjs",
+            "line": 340
+          },
+          {
+            "requirementId": "SC-002",
+            "file": "tests/program-verification.test.mjs",
+            "line": 341
+          },
+          {
+            "requirementId": "SC-003",
+            "file": "tests/program-verification.test.mjs",
+            "line": 342
           }
         ]
       }
@@ -4653,7 +4828,7 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "661be3c93918978efe7d826e354c31c99107f0bb",
+          "lastReviewedRevision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
           "outcomes": [
             {
               "revision": "d531756de886c5f89d64125a22a8fb07bb9aafe9",
@@ -4737,6 +4912,24 @@
                 "role": "implementation-agent",
                 "model": "gemini"
               }
+            },
+            {
+              "revision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
+              "reason": "spec 125 respelled comments and console text in this spec's evidence files (American English); the behavior its requirements cover is unchanged and its tests pass",
+              "evidence": [
+                "cli/commands/score.mjs",
+                "cli/shared-doc-roles.mjs",
+                "docs-canonical/DATA-MODEL.md",
+                "tests/configured-canonical-paths.test.mjs",
+                "tests/program-verification.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "maintainer-agent",
+                "model": "claude-opus-5-5"
+              }
             }
           ]
         }
@@ -4759,7 +4952,7 @@
         "artifacts": [
           {
             "path": "specs/093-configured-canonical-paths/spec.md",
-            "digest": "sha256:f2434231fff0e1ba0d513326e8e27b24e2895e25fe7f3ae6c8ab2f651bfaeb6f"
+            "digest": "sha256:1697ccb4128ab7e51bc783a12a9115bed5e18229fc3ad3aa5e55d2310de8f698"
           },
           {
             "path": "specs/093-configured-canonical-paths/plan.md",
@@ -8022,7 +8215,7 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "05dcd3a8235708253aa1612b65a33111194317ca",
+          "lastReviewedRevision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
           "outcomes": [
             {
               "revision": "f240a8e1d14c9bfa41a6068e690d655625906a46",
@@ -8085,6 +8278,24 @@
                 "role": "maintainer-agent",
                 "model": "claude-opus-5-5"
               }
+            },
+            {
+              "revision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
+              "reason": "spec 125 respelled comments and console text in this spec's evidence files (American English); the behavior its requirements cover is unchanged and its tests pass",
+              "evidence": [
+                "cli/scanners/semantic-claims.mjs",
+                "cli/validators/metrics-consistency.mjs",
+                "docs-canonical/DATA-MODEL.md",
+                "tests/documented-quantities.test.mjs",
+                "tests/program-verification.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "maintainer-agent",
+                "model": "claude-opus-5-5"
+              }
             }
           ]
         }
@@ -8104,7 +8315,7 @@
         "artifacts": [
           {
             "path": "specs/109-documented-quantities/spec.md",
-            "digest": "sha256:481c6f2f5d36520ea1117a4264a538d29bb32924a7ac8ebb838240e70063588d"
+            "digest": "sha256:b94593612b011ddf74baa2043d4f0fe6e1fbef4958e605aba00291108de4dbf3"
           },
           {
             "path": "specs/109-documented-quantities/plan.md",
@@ -10190,17 +10401,17 @@
           {
             "requirementId": "SC-001",
             "file": "tests/program-verification.test.mjs",
-            "line": 355
+            "line": 359
           },
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 356
+            "line": 360
           },
           {
             "requirementId": "SC-003",
             "file": "tests/program-verification.test.mjs",
-            "line": 357
+            "line": 361
           }
         ]
       }
@@ -10230,7 +10441,7 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "661be3c93918978efe7d826e354c31c99107f0bb",
+          "lastReviewedRevision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
           "outcomes": [
             {
               "revision": "02e9f2cb25b3aa9fd30bc5cb0c2fea1934852c0b",
@@ -10344,6 +10555,28 @@
                 "role": "implementation-agent",
                 "model": "gemini"
               }
+            },
+            {
+              "revision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
+              "reason": "spec 125 respelled comments and console text in this spec's evidence files (American English); the behavior its requirements cover is unchanged and its tests pass",
+              "evidence": [
+                "cli/enforcement.mjs",
+                "cli/scanners/requirement-evidence.mjs",
+                "cli/shared-languages.mjs",
+                "cli/validators/security.mjs",
+                "cli/validators/test-spec.mjs",
+                "docs-canonical/ARCHITECTURE.md",
+                "tests/field-report-fixes.test.mjs",
+                "tests/program-verification.test.mjs",
+                "tests/security-test-or-placeholder.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "maintainer-agent",
+                "model": "claude-opus-5-5"
+              }
             }
           ]
         }
@@ -10375,7 +10608,7 @@
         "artifacts": [
           {
             "path": "specs/106-field-report-fixes/spec.md",
-            "digest": "sha256:e618a6885f80ca227d13ad2a0bff80947c94dace261abd84ac5aad9d37acd275"
+            "digest": "sha256:e5f2d5516475d0c2f0ce91933bae0780247c9a9af7bcf36f0d691a93542c38af"
           },
           {
             "path": "specs/106-field-report-fixes/plan.md",
@@ -12885,17 +13118,17 @@
           {
             "requirementId": "SC-001",
             "file": "tests/program-verification.test.mjs",
-            "line": 347
+            "line": 351
           },
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 348
+            "line": 352
           },
           {
             "requirementId": "SC-003",
             "file": "tests/program-verification.test.mjs",
-            "line": 349
+            "line": 353
           }
         ]
       }
@@ -15428,17 +15661,17 @@
           {
             "requirementId": "SC-001",
             "file": "tests/program-verification.test.mjs",
-            "line": 374
+            "line": 378
           },
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 375
+            "line": 379
           },
           {
             "requirementId": "SC-003",
             "file": "tests/program-verification.test.mjs",
-            "line": 376
+            "line": 380
           }
         ]
       }
@@ -15769,7 +16002,7 @@
           {
             "requirementId": "FR-005",
             "file": "cli/docguard.mjs",
-            "line": 817
+            "line": 819
           },
           {
             "requirementId": "FR-006",
@@ -16305,17 +16538,17 @@
           {
             "requirementId": "SC-001",
             "file": "tests/program-verification.test.mjs",
-            "line": 351
+            "line": 355
           },
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 352
+            "line": 356
           },
           {
             "requirementId": "SC-003",
             "file": "tests/program-verification.test.mjs",
-            "line": 353
+            "line": 357
           }
         ]
       }
@@ -18003,12 +18236,12 @@
           {
             "requirementId": "SC-001",
             "file": "tests/program-verification.test.mjs",
-            "line": 359
+            "line": 363
           },
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 360
+            "line": 364
           }
         ]
       }
@@ -18643,12 +18876,12 @@
           {
             "requirementId": "SC-001",
             "file": "tests/program-verification.test.mjs",
-            "line": 362
+            "line": 366
           },
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 363
+            "line": 367
           }
         ]
       }
@@ -18745,7 +18978,7 @@
           {
             "requirementId": "FR-001",
             "file": "cli/docguard.mjs",
-            "line": 1037
+            "line": 1039
           },
           {
             "requirementId": "FR-001",
@@ -18755,17 +18988,17 @@
           {
             "requirementId": "FR-002",
             "file": "cli/docguard.mjs",
-            "line": 1038
+            "line": 1040
           },
           {
             "requirementId": "FR-003",
             "file": "cli/docguard.mjs",
-            "line": 1039
+            "line": 1041
           },
           {
             "requirementId": "FR-004",
             "file": "cli/docguard.mjs",
-            "line": 1040
+            "line": 1042
           },
           {
             "requirementId": "FR-005",
@@ -20552,12 +20785,12 @@
           {
             "requirementId": "SC-001",
             "file": "tests/program-verification.test.mjs",
-            "line": 365
+            "line": 369
           },
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 366
+            "line": 370
           }
         ]
       }
@@ -21040,7 +21273,7 @@
           {
             "requirementId": "FR-041",
             "file": "cli/scanners/anchor-cache.mjs",
-            "line": 24
+            "line": 27
           },
           {
             "requirementId": "FR-041",
@@ -21513,7 +21746,7 @@
           {
             "requirementId": "FR-010",
             "file": "action.yml",
-            "line": 211
+            "line": 218
           }
         ],
         "testEvidence": [
@@ -21732,12 +21965,12 @@
           {
             "requirementId": "SC-001",
             "file": "tests/program-verification.test.mjs",
-            "line": 368
+            "line": 372
           },
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 369
+            "line": 373
           }
         ]
       }
@@ -22327,12 +22560,12 @@
           {
             "requirementId": "SC-001",
             "file": "tests/program-verification.test.mjs",
-            "line": 371
+            "line": 375
           },
           {
             "requirementId": "SC-002",
             "file": "tests/program-verification.test.mjs",
-            "line": 372
+            "line": 376
           },
           {
             "requirementId": "SC-003",
@@ -23801,7 +24034,7 @@
           {
             "requirementId": "FR-010",
             "file": "cli/docguard.mjs",
-            "line": 1128
+            "line": 1130
           },
           {
             "requirementId": "FR-011",
@@ -24708,7 +24941,7 @@
         "artifacts": [
           {
             "path": "specs/119-trust-and-safety-fixes/spec.md",
-            "digest": "sha256:563cc9bf4ff1d79027ae146c13c74eef1a70572561ef3960827ad84caa7ff60c"
+            "digest": "sha256:4d30d7c4441d6133dd6543bf842243ecf8b62cab21edd49b86d77846e47857fc"
           },
           {
             "path": "specs/119-trust-and-safety-fixes/plan.md",
@@ -25289,22 +25522,22 @@
           {
             "requirementId": "FR-001",
             "file": "cli/release-age.mjs",
-            "line": 16
+            "line": 18
           },
           {
             "requirementId": "FR-002",
             "file": "cli/release-age.mjs",
-            "line": 17
+            "line": 19
           },
           {
             "requirementId": "FR-003",
             "file": "cli/release-age.mjs",
-            "line": 18
+            "line": 20
           },
           {
             "requirementId": "FR-005",
             "file": "cli/release-age.mjs",
-            "line": 19
+            "line": 21
           }
         ],
         "testEvidence": [

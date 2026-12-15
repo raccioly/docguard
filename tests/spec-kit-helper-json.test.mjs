@@ -10,7 +10,9 @@ import { safeWrite } from '../cli/writers/generate-io.mjs';
 
 const helper = fileURLToPath(new URL('../extensions/spec-kit-docguard/scripts/bash/docguard-check-docs.sh', import.meta.url));
 const scoreJSON = JSON.stringify({ score: 73 }, null, 2);
-const guardJSON = (status = 'PASS', passed = 4, total = 5) => JSON.stringify({ status, passed, total }, null, 2);
+// Guard reports its exit code in the JSON (0-4); the helper accepts every one (specs/125-audit-code-fixes FR-004).
+const EXIT_OF = { PASS: 0, WARN: 2, FAIL: 1 };
+const guardJSON = (status = 'PASS', passed = 4, total = 5, exitCode = EXIT_OF[status] ?? 0) => JSON.stringify({ status, passed, total, exitCode }, null, 2);
 // This integration fixture launches Bash and multiple Node processes. Preserve
 // a finite deadline without treating full-suite scheduler contention as failure.
 const PROCESS_TIMEOUT_MS = 20000;
@@ -69,12 +71,12 @@ function withProject(options, check) {
   }
 }
 
-function expectReport(result, root, calls, status) {
+function expectReport(result, root, calls, status, exitCode = EXIT_OF[status]) {
   assert.equal(result.status, 0, result.stdout + result.stderr);
   const report = JSON.parse(result.stdout);
   assert.equal(report.projectRoot, root);
-  assert.deepEqual({ score: report.score, guardPass: report.guardPass, guardTotal: report.guardTotal, guardStatus: report.guardStatus },
-    { score: 73, guardPass: 4, guardTotal: 5, guardStatus: status });
+  assert.deepEqual({ score: report.score, guardPass: report.guardPass, guardTotal: report.guardTotal, guardStatus: report.guardStatus, guardExitCode: report.guardExitCode },
+    { score: 73, guardPass: 4, guardTotal: 5, guardStatus: status, guardExitCode: exitCode });
   assert.deepEqual(calls, ['score', 'guard'].map(command => ({ args: [command, '--format', 'json'], cwd: root })));
 }
 
@@ -89,11 +91,12 @@ function expectFailure(result) {
   }
 }
 
+// @req docguard.audit-code-fixes#FR-004
 describe('Spec Kit helper JSON contract', () => {
-  for (const [status, exit] of [['PASS', 0], ['WARN', 2], ['FAIL', 1]]) {
-    it('reports pretty JSON ' + status + ' with helper exit zero', () => {
-      withProject({ env: { GUARD_JSON: guardJSON(status), GUARD_EXIT: String(exit) } },
-        (result, root, calls) => expectReport(result, root, calls, status));
+  for (const [status, exit] of [['PASS', 0], ['WARN', 2], ['FAIL', 1], ['FAIL', 3], ['WARN', 4]]) {
+    it('reports pretty JSON ' + status + ' (guard exit ' + exit + ') with helper exit zero', () => {
+      withProject({ env: { GUARD_JSON: guardJSON(status, 4, 5, exit), GUARD_EXIT: String(exit) } },
+        (result, root, calls) => expectReport(result, root, calls, status, exit));
     });
   }
 
@@ -134,12 +137,17 @@ describe('Spec Kit helper JSON contract', () => {
   }
 
   for (const [status, validExit] of [['PASS', 0], ['WARN', 2], ['FAIL', 1]]) {
-    for (const exit of [0, 1, 2, 3, 127]) {
+    for (const exit of [0, 1, 2, 3, 4, 127]) {
       if (exit === validExit) continue;
-      it('rejects guard status ' + status + ' with exit ' + exit, () => {
+      it('rejects guard JSON exitCode ' + validExit + ' when guard exits ' + exit, () => {
         withProject({ env: { GUARD_JSON: guardJSON(status), GUARD_EXIT: String(exit) } }, expectFailure);
       });
     }
+  }
+  for (const exitCode of [5, -1, '0', null]) {
+    it('rejects guard JSON exitCode ' + JSON.stringify(exitCode), () => {
+      withProject({ env: { GUARD_JSON: guardJSON('PASS', 4, 5, exitCode), GUARD_EXIT: '0' } }, expectFailure);
+    });
   }
 
   for (const exit of [1, 2, 127]) {

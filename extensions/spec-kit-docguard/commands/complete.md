@@ -18,7 +18,7 @@ does not mark the feature verified without a reviewed rationale.
 5. Run:
 
 ```bash
-docguard specs complete --id <spec-id> --since <ref> --check --format json
+docguard specs complete --id <spec-id> --since <ref> --format json
 ```
 
    If SPC002 reports that the spec is not approved or its delivery is
@@ -47,9 +47,10 @@ docguard specs complete --id <spec-id> --since <ref> --canonical-doc <doc> --wri
 ```
 
    `--canonical-doc <path>` (repeatable) and `--persistence living|flow_forward|flow_back`
-   record the reviewed scope; never edit `.docguard-specs.json` by hand. Tick the
-   last task and run `docguard specs --write` first, then commit the tick, the
-   registry and the outcome together.
+   record the reviewed scope; never edit `.docguard/specs.json` (or the legacy
+   `.docguard-specs.json`) by hand. Tick the last task and run
+   `docguard specs --write` first, then commit the tick, the registry and the
+   outcome together.
 
 The write records the outcome, advances delivery through `implemented` to
 `verified`, and regenerates `.docguard/current-context.json` as one staged,

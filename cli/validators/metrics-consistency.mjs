@@ -92,7 +92,7 @@ export function validateMetricsConsistency(projectDir, config, guardResults) {
 
   // Test count — declared test CASES, a lower bound of what the runner reports
   // (see shared-test-cases.mjs). A project with test files but zero declared
-  // cases (unrecognised framework) asserts nothing rather than "0".
+  // cases (unrecognized framework) asserts nothing rather than "0".
   const testFiles = findTestFiles(projectDir);
   let testCases = null;
   if (testFiles.length > 0) {

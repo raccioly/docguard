@@ -72,13 +72,13 @@ inputs:
 
 outputs:
   score:
-    description: 'CDD maturity score (0-100)'
+    description: 'CDD maturity score (0-100). Set only for `command: score`.'
     value: ${{ steps.run.outputs.score }}
   grade:
-    description: 'CDD grade (A+, A, B, C, D, F)'
+    description: 'CDD grade (A+, A, B, C, D, F). Set only for `command: score`.'
     value: ${{ steps.run.outputs.grade }}
   result:
-    description: 'Full JSON result from DocGuard'
+    description: 'Full JSON result of the score command. Set only for `command: score` with `format: json`.'
     value: ${{ steps.run.outputs.result }}
   fixes-applied:
     description: 'For command=fix: number of mechanical fixes applied (0 = none, no commit was made)'
@@ -191,6 +191,13 @@ runs:
             echo ""
             echo "::error::DocGuard guard exited 4: a check that applies to this project examined nothing (strict enforcement), or a check could not decide. The Adopt block above says what to fix; to stay on the earlier behavior set \"enforcement\": \"standard\" in .docguard.json."
             exit 1
+          fi
+
+          # Exit 3 = not initialized: there is no .docguard.json, so there is nothing to check against.
+          if [ "$EXIT_CODE" = "3" ]; then
+            echo ""
+            echo "::error::DocGuard guard exited 3: this project is not initialized (no .docguard.json). Run npx docguard-cli init and commit .docguard.json, or set the working-directory input to the project root."
+            exit 3
           fi
 
           # Handle fail-on-warning

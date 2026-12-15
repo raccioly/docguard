@@ -29,7 +29,7 @@ import { requiredSectionMap } from '../authoring-contract.mjs';
  * testing score). Extracted as an exported seam so it's unit-testable without
  * the full score pipeline.
  *
- * Recognises, in order: standalone config files; pytest config inside
+ * Recognizes, in order: standalone config files; pytest config inside
  * pyproject.toml / tox.ini; node:test via projectTypeConfig or scripts.test;
  * a `scripts.test` that invokes a known runner; Vitest configured INSIDE
  * vite.config.* (field report #3 — `vitest/config` import or a `test:` block);

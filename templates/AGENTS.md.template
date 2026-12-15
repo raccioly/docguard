@@ -28,32 +28,34 @@ This project uses Canonical-Driven Development. Key locations:
 
 ## DocGuard — Documentation Enforcement
 
-This project uses **DocGuard** for CDD compliance. Run these commands to validate:
+This project uses **DocGuard** for CDD compliance. Run `docguard <command>` when
+DocGuard is installed; otherwise run `npx docguard-cli <command>`. Run these
+commands to validate:
 
 ```bash
 # Check documentation status
-npx docguard audit
+docguard audit
 
 # Validate compliance (errors + warnings)
-npx docguard guard
+docguard guard
 
 # See CDD maturity score
-npx docguard score
+docguard score
 
 # Find and fix CDD issues
-npx docguard fix
+docguard fix
 
 # Get AI-ready fix prompt
-npx docguard fix --format prompt
+docguard fix --format prompt
 ```
 
 ### AI Agent Workflow (IMPORTANT)
 
 When working on this project, follow this workflow:
 
-1. **Before any work**: Run `npx docguard guard` to understand current compliance state
-2. **Check declared facts**: If `.docguard-evidence.json` exists, run `npx docguard verify --evidence --format json`; a pass covers only its selected statement
-3. **After making changes**: Run `npx docguard fix --format prompt` to find remaining issues
+1. **Before any work**: Run `docguard guard` to understand current compliance state
+2. **Check declared facts**: If `.docguard-evidence.json` exists, run `docguard verify --evidence --format json`; a pass covers only its selected statement
+3. **After making changes**: Run `docguard fix --format prompt` to find remaining issues
 4. **Fix what DocGuard reports**: Each issue includes an `ai_instruction` telling you exactly what to do
 5. **Run guard again**: Verify all issues are resolved before committing
 6. **Update CHANGELOG.md**: All changes need a changelog entry
@@ -66,7 +68,7 @@ unverified.
 
 If DocGuard detects missing files, run:
 ```bash
-npx docguard fix --auto
+docguard fix --auto
 ```
 
 This auto-creates required documentation from templates. Then review and fill in project-specific content.
@@ -78,7 +80,7 @@ This auto-creates required documentation from templates. Then review and fill in
 3. **Match existing patterns** — Search codebase for similar implementations
 4. **Document drift** — If deviating from canonical docs, add `// DRIFT: reason`
 5. **Update changelog** — All changes need a `CHANGELOG.md` entry
-6. **Run DocGuard** — After any documentation changes, run `npx docguard guard`
+6. **Run DocGuard** — After any documentation changes, run `docguard guard`
 
 ## Code Conventions
 

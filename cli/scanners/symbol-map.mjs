@@ -125,9 +125,9 @@ export function buildSymbolMap(projectDir, config = {}, { maxBytes = symbolMapBu
   const fileSet = new Set(files);
   // Source the graph cannot read is named, never mistaken for a project with
   // no imports (docguard.fallback-language-coverage#FR-010).
-  const unanalysed = countLanguages((graph.unanalysedFiles || []).map(posix)
+  const unanalyzed = countLanguages((graph.unanalysedFiles || []).map(posix)
     .filter(f => !isGenerated(f, config) && !isNonProductPath(f, config)));
-  const unanalysedText = describeLanguageCounts(unanalysed);
+  const unanalysedText = describeLanguageCounts(unanalyzed);
   const edges = graph.edges
     .filter(e => !e.dynamic)
     .map(e => [posix(e.from), posix(e.to)])
@@ -137,10 +137,10 @@ export function buildSymbolMap(projectDir, config = {}, { maxBytes = symbolMapBu
   let ranked;
   let ranking = 'pagerank';
   let symbols = new Map();
-  if (files.length === 0 && unanalysed.length > 0) {
+  if (files.length === 0 && unanalyzed.length > 0) {
     ranking = 'none';
     ranked = [];
-    header.push(`No symbol map: the import graph reads JS/TS and Python only, and this project's source (${unanalysedText}) is not analysed, so there is nothing to rank.`);
+    header.push(`No symbol map: the import graph reads JS/TS and Python only, and this project's source (${unanalysedText}) is not analyzed, so there is nothing to rank.`);
   } else if (edges.length > 0) {
     ranked = pageRank(files, edges).map(r => r.path);
     header.push('Source files ranked by how central they are in the static import graph (PageRank), each with the names it exports. Names only: this says nothing about what they do.');
@@ -178,8 +178,8 @@ export function buildSymbolMap(projectDir, config = {}, { maxBytes = symbolMapBu
   const render = () => {
     const omitted = ranked.length - body.length;
     const footer = [];
-    if (files.length === 0 && unanalysed.length === 0) footer.push('_No ranked source files._');
-    if (files.length > 0 && unanalysed.length > 0) footer.push(`_Not analysed: ${unanalysedText} (the import graph reads JS/TS and Python only)._`);
+    if (files.length === 0 && unanalyzed.length === 0) footer.push('_No ranked source files._');
+    if (files.length > 0 && unanalyzed.length > 0) footer.push(`_Not analyzed: ${unanalysedText} (the import graph reads JS/TS and Python only)._`);
     if (omitted > 0) footer.push(`_${omitted} more ranked file${omitted === 1 ? '' : 's'} not shown (budget ${maxBytes} bytes)._`);
     const tiers = Object.entries(degraded).sort(([a], [b]) => (a < b ? -1 : 1));
     if (tiers.length) footer.push(`_Listed without symbols: ${tiers.map(([t, n]) => `${n} (${t})`).join(', ')}._`);

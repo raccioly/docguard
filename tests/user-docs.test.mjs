@@ -202,7 +202,8 @@ describe('statements proved wrong stay corrected (FR-009)', () => {
 
   it('CLI help describes ci as the gate and does not offer guard a flag it ignores', () => {
     assert.doesNotMatch(help(['ci', '--help']), /Generate CI/);
-    assert.doesNotMatch(help(['guard', '--help']), /--fail-on-warning/);
+    // guard honors --fail-on-warning since spec 121, so its help lists it (specs/125-audit-code-fixes).
+    assert.match(help(['guard', '--help']), /--fail-on-warning/);
     assert.match(help(['--help']), /ci +GitHub Actions workflow/);
   });
 });

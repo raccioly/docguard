@@ -136,7 +136,7 @@ describe('FR-008 — the summary says what the work is', () => {
     const out = guard(dir);
     if (act > 0) assert.match(out, new RegExp(`${act} to fix`));
     if (escalate > 0) assert.match(out, new RegExp(`${escalate} to review`));
-    assert.match(out, /judgement is yours/, 'the line must explain what the split means');
+    assert.match(out, /judgment is yours/, 'the line must explain what the split means');
   });
 
   test('the uncertainty nudge counts CODES, not findings', () => {
@@ -285,7 +285,7 @@ describe('FR-007 — every surface that reads a guard run reports the same split
     assert.match(md, /Findings by disposition/);
     assert.match(md, /\| Code \| Severity \| Disposition \|/);
     // An auditor reading a column must be told what it can and cannot support.
-    assert.match(md, /the judgement belongs to the reader/);
+    assert.match(md, /the judgment belongs to the reader/);
   });
 });
 

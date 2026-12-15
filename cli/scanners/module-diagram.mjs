@@ -85,10 +85,10 @@ export function renderModuleGraph(graph, config = {}) {
   // Files in a language the graph does not read are named, as a caption: the
   // gap is the same on every machine, so it is not `partial`
   // (docguard.fallback-language-coverage#FR-010).
-  const unanalysed = countLanguages((graph.unanalysedFiles || []).map(posix).filter(inScope));
-  const unanalysedTotal = unanalysed.reduce((sum, item) => sum + item.files, 0);
-  const unanalysedText = unanalysed.length
-    ? `${describeLanguageCounts(unanalysed)} ${unanalysedTotal === 1 ? 'is' : 'are'} not analysed`
+  const unanalyzed = countLanguages((graph.unanalysedFiles || []).map(posix).filter(inScope));
+  const unanalysedTotal = unanalyzed.reduce((sum, item) => sum + item.files, 0);
+  const unanalysedText = unanalyzed.length
+    ? `${describeLanguageCounts(unanalyzed)} ${unanalysedTotal === 1 ? 'is' : 'are'} not analyzed`
     : null;
   const imports = (graph.edges || [])
     .map(e => ({ from: posix(e.from), to: posix(e.to), dynamic: !!e.dynamic }))

@@ -27,7 +27,7 @@
  * so `return\nfoo()` and `return foo()` differ while re-indentation does not.
  *
  * Known limits: C and C++ are low confidence (a brace duplicated across
- * `#if`/`#else` makes the file fall back); JSX text is not modelled, so an
+ * `#if`/`#else` makes the file fall back); JSX text is not modeled, so an
  * apostrophe in it reports an error; declarations produced by macros (Rust
  * `macro_rules!`, Ruby `define_method`) are invisible; Kotlin, Swift and Ruby
  * statement ends are heuristics; a Python or Kotlin span ends at its last

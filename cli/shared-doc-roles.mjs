@@ -176,12 +176,12 @@ export function assertDefaultDocWrites(config) {
 const DOC_EXTENSIONS = new Set(['.md', '.markdown', '.mdx']);
 
 /**
- * Names a role is known by in the wild, normalised.
+ * Names a role is known by in the wild, normalized.
  *
  * Matching the exact default filename only (`DATA-MODEL.md`) missed every real
  * project: the same document ships as `data_model.md`, `datamodel.md`,
  * `Data Model.md`, or `API.md` instead of `API-REFERENCE.md`. Separators, case
- * and extension are all noise, so names are normalised to letters and digits
+ * and extension are all noise, so names are normalized to letters and digits
  * before comparison and every plausible spelling collapses to one key.
  *
  * Kept deliberately tight. A directory has to hold at least two roles before it
@@ -206,7 +206,7 @@ for (const [role, names] of Object.entries(ROLE_SYNONYMS)) {
   }
 }
 
-/** Normalise a filename to comparable letters and digits, or null if not a doc. */
+/** Normalize a filename to comparable letters and digits, or null if not a doc. */
 export function normaliseDocName(filename) {
   const dot = filename.lastIndexOf('.');
   if (dot <= 0) return null;
@@ -230,12 +230,12 @@ export function roleForFilename(filename) {
  * on macOS the probe matches `roadmap.md`, on Linux it does not, so the same
  * repository is judged differently by platform.
  *
- * Reading each directory and normalising what is there fixes both: matching is
+ * Reading each directory and normalizing what is there fixes both: matching is
  * explicitly case- and separator-insensitive everywhere, and one alias table
  * covers the spellings people use.
  *
  * @param {string} projectDir
- * @param {string[]} aliases  normalised names to accept (see normaliseDocName)
+ * @param {string[]} aliases  normalized names to accept (see normaliseDocName)
  * @param {string[]} dirs     project-relative directories to search ('' = root)
  * @returns {string[]} project-relative POSIX paths, de-duplicated, existing
  */

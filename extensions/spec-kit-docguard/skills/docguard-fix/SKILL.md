@@ -1,7 +1,7 @@
 ---
 name: docguard-fix
 description: AI-driven documentation repair with structured research workflow, template-aware
-  generation, and quality validation loops. Generates or fixes canonical documentation
+  generation, and quality validation loops. Generates or fixes canonical docs
   by researching the actual codebase, not using placeholders. Iterates until guard passes.
 compatibility: Requires DocGuard CLI installed (npm i -g docguard-cli, or npx --yes docguard-cli@0.54.0)
 metadata:
@@ -31,7 +31,7 @@ If no arguments, fix ALL issues found by `docguard diagnose`.
 
 ## Goal
 
-Research the actual codebase to generate or repair canonical documentation that passes DocGuard's configurable guard suite. This skill replaces generic templates with real, project-specific content and iterates until quality checks pass.
+Research the actual codebase to generate or repair canonical docs that passes DocGuard's configurable guard suite. This skill replaces generic templates with real, project-specific content and iterates until quality checks pass.
 
 ## Operating Constraints
 
@@ -45,7 +45,7 @@ Research the actual codebase to generate or repair canonical documentation that 
 Read `disposition` from `docguard guard --format json` before repairing anything.
 
 - **`act`** — DocGuard asserts a defect and names the correction. In scope.
-- **`escalate`** — DocGuard observed a signal and the judgement belongs to a human (freshness history, diff-overlap suspicion, documented-endpoint absence). **Out of scope for this skill.** Report them for review; never edit a document to silence one. A history heuristic saying a review is DUE is not evidence that the document is wrong, and stamping a new review date to clear it destroys the signal without doing the review.
+- **`escalate`** — DocGuard observed a signal and the judgment belongs to a human (freshness history, diff-overlap suspicion, documented-endpoint absence). **Out of scope for this skill.** Report them for review; never edit a document to silence one. A history heuristic saying a review is DUE is not evidence that the document is wrong, and stamping a new review date to clear it destroys the signal without doing the review.
 
 Also read `parserTier`: a finding produced by `regex-fallback` or `fallback-language` came from a pattern match rather than a syntax tree, so verify the underlying source before rewriting a document around it.
 

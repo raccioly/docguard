@@ -40,7 +40,7 @@ export const JS_EXTENSIONS = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.mj
  * @implements docguard.language-repository-coverage#FR-005
  * `unanalysedFiles` lists product source files in languages this graph does
  * not read (Go, Java, Ruby, …), so its consumers can say a language is not
- * analysed instead of reporting "no imports"
+ * analyzed instead of reporting "no imports"
  * (docguard.fallback-language-coverage#FR-010). They are not `limitations`:
  * the gap depends on the code, not on the machine, so the Architecture
  * validator's coverage is unchanged.
