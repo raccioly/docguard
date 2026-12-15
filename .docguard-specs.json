@@ -16118,7 +16118,7 @@
           },
           {
             "path": "specs/123-native-trial-fixes/plan.md",
-            "digest": "sha256:b36c59c2d64a9b22a3919ed2a69573a68672b2f28319a4509cca654f747c59a9"
+            "digest": "sha256:5f0f228899f30feffa03c97d89f50ddfdc01d2ee5b19a1fc491f2ef7df16cfef"
           },
           {
             "path": "specs/123-native-trial-fixes/tasks.md",
@@ -16142,6 +16142,16 @@
           }
         ],
         "testEvidence": [
+          {
+            "requirementId": "FR-001",
+            "file": "tests/native-declarations.test.mjs",
+            "line": 14
+          },
+          {
+            "requirementId": "FR-001",
+            "file": "tests/native-declarations.test.mjs",
+            "line": 125
+          },
           {
             "requirementId": "FR-001",
             "file": "tests/native-trial-fixes.test.mjs",

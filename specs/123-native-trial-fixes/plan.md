@@ -12,7 +12,7 @@ Node.js ESM CLI, no new dependency, no configuration change. The REF003 tests th
 
 ## Project Structure
 
-New: `tests/native-trial-fixes.test.mjs`. Changed: `cli/validators/reference-existence.mjs`, `cli/shared-source.mjs`, `cli/validators/environment.mjs`, `cli/commands/diff.mjs`, `cli/findings.mjs`, `docs/reference/findings.md`, CHANGELOG.
+New: `tests/native-trial-fixes.test.mjs`. Changed: `cli/validators/reference-existence.mjs`, `cli/shared-source.mjs`, `cli/validators/environment.mjs`, `cli/commands/diff.mjs`, `cli/findings.mjs`, `docs/reference/findings.md`, `tests/native-declarations.test.mjs` (the REF003 cases that parse, so the anchor-oracle CI job runs them), CHANGELOG.
 
 ## Changes
 

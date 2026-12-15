@@ -11,6 +11,7 @@
  * @req docguard.native-declarations#FR-004
  * @req docguard.native-declarations#FR-006
  * @req docguard.native-declarations#FR-007
+ * @req docguard.native-trial-fixes#FR-001
  */
 import { makeTempDir } from './helpers/temp-dir.mjs';
 import { describe, it, after } from 'node:test';
@@ -115,6 +116,27 @@ describe('REF003 with the tier on (FR-001 to FR-003)', { skip: SKIP }, () => {
     assert.deepEqual(ref003(result), ['missingThing']);
     assert.equal(result.applicability?.status, 'partial');
     assert.match(result.applicability.reason, /1 C or C\+\+ file/);
+  });
+});
+
+// specs/123-native-trial-fixes: the reporter's trial (invented code). A one-word member of a declared type is checked.
+const PREPARED_CPP = 'struct Prepared {\n  void RewindAll();\n};\nvoid Prepared::RewindAll() {}\n';
+
+describe('REF003 one-word members of declared types (docguard.native-trial-fixes#FR-001)', { skip: SKIP }, () => {
+  it('REF003 reports Prepared::Rewind() and passes the controls', () => {
+    const dir = project({
+      'src/Prepared.cpp': `${PREPARED_CPP}#include <utility>\nvoid go() { Prepared p; p.RewindAll(); }\n`,
+      'docs-canonical/ARCHITECTURE.md': '# A\n\n`Prepared::Rewind()` is gone. `Prepared::RewindAll()` stays. `std::move()` is external. `free()` is a bare call.\n',
+    });
+    assert.deepEqual(ref003(validateReferenceExistence(dir, TIER)), ['Rewind']);
+  });
+
+  it('a one-word member the type declares is not reported', () => {
+    const dir = project({
+      'src/Prepared.cpp': 'struct Prepared {\n  void Rewind();\n};\nvoid Prepared::Rewind() {}\n',
+      'docs-canonical/ARCHITECTURE.md': '# A\n\n`Prepared::Rewind()` rewinds.\n',
+    });
+    assert.deepEqual(ref003(validateReferenceExistence(dir, TIER)), []);
   });
 });
 
