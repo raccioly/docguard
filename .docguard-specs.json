@@ -6181,7 +6181,7 @@
         "artifacts": [
           {
             "path": "specs/126-docs-audit-0-54/spec.md",
-            "digest": "sha256:5c4584cb4166ebccab3af8556b61bd763158d7a3fd215eb0c52401ac7723a2e9"
+            "digest": "sha256:b9dbe6047d0ec0f0877c63e6693e84675de2e824c79b8ba4710547c38677dc14"
           },
           {
             "path": "specs/126-docs-audit-0-54/plan.md",
@@ -6189,7 +6189,7 @@
           },
           {
             "path": "specs/126-docs-audit-0-54/tasks.md",
-            "digest": "sha256:9e8bd8d3893035e9028c0f006326f45b5fe9d6829f2b304de4baaecef2397636"
+            "digest": "sha256:8abf875b00c00a884c9bc3638cba817e6a7cf95edb8436ee51f679c7942b575d"
           }
         ],
         "taskCompletion": {
@@ -6221,47 +6221,47 @@
           {
             "requirementId": "FR-005",
             "file": "tests/docs-audit-0-54.test.mjs",
-            "line": 105
+            "line": 106
           },
           {
             "requirementId": "FR-006",
             "file": "tests/docs-audit-0-54.test.mjs",
-            "line": 117
+            "line": 118
           },
           {
             "requirementId": "FR-007",
             "file": "tests/docs-audit-0-54.test.mjs",
-            "line": 126
+            "line": 129
           },
           {
             "requirementId": "FR-008",
             "file": "tests/docs-audit-0-54.test.mjs",
-            "line": 133
+            "line": 136
           },
           {
             "requirementId": "FR-009",
             "file": "tests/docs-audit-0-54.test.mjs",
-            "line": 145
+            "line": 148
           },
           {
             "requirementId": "FR-010",
             "file": "tests/docs-audit-0-54.test.mjs",
-            "line": 152
+            "line": 155
           },
           {
             "requirementId": "SC-001",
             "file": "tests/docs-audit-0-54.test.mjs",
-            "line": 161
+            "line": 164
           },
           {
             "requirementId": "SC-002",
             "file": "tests/docs-audit-0-54.test.mjs",
-            "line": 171
+            "line": 174
           },
           {
             "requirementId": "SC-003",
             "file": "tests/docs-audit-0-54.test.mjs",
-            "line": 153
+            "line": 156
           }
         ]
       }
