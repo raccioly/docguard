@@ -17,7 +17,7 @@
 Each item below was reproduced on `main` at v0.54.0 before any change:
 
 1. After `docguard upgrade --consolidate-state --write` and a commit, `anchors` reports ANC010 and ignores its cache. The check treats every tracked file under `.docguard/` as a planted cache, but consolidation makes the nine state files and `.docguard/.gitignore` trackable on purpose.
-2. `init --profile cli` and `init --profile library` write a `profile` that `schemas/docguard-config.schema.json` rejects. The enum lists three profiles; `PROFILES` has five. DocGuard itself accepts all five.
+2. `init --profile cli` and `init --profile library` write a `profile` that `schemas/docguard-config.schema.json` rejects. The enum lists three profiles; `PROFILES` has six (`starter`, `standard`, `enterprise`, `enterprise-ai`, `cli`, `library`). DocGuard itself accepts all five.
 3. `ci --threshold 80%` exits 2. For `ci`, 2 means "warnings only", so a script cannot tell a usage error from a run with warnings.
 4. `docguard-check-docs.sh --json --verbose` throws on a project where guard exits 4, because it accepts only exits 0, 1 and 2. `docguard-suggest-fix.sh` reads guard's text output with `grep`, which breaks when the text changes.
 5. The GitLab component treats exit 2 as a pass only for `guard`, so `command: ci` fails on warnings. The GitHub Actions template says `ci` can exit 4; it cannot.
@@ -30,7 +30,7 @@ Each item below was reproduced on `main` at v0.54.0 before any change:
 ## Decisions (2026-12-15)
 
 1. **The anchor cache exemption is an exact list.** It is the canonical path of each entry in `STATE_FILES` plus `.docguard/.gitignore`, the same source as the consolidation allowlist. Any other tracked file under `.docguard/` still makes the cache untrusted and is still reported, the cache file above all.
-2. **The schema follows `PROFILES`.** The enum lists all five profiles, and a test keeps the two equal. No new rejection of an unknown profile is added: that would change an exit code that is not on the list.
+2. **The schema follows `PROFILES`.** The enum lists all six profiles, and a test keeps the two equal. No new rejection of an unknown profile is added: that would change an exit code that is not on the list.
 3. **An invalid `ci --threshold` exits 1**, in the exit code and in the JSON `exitCode` field. The message is unchanged. The `--ratchet` conflict refusal also exits 2, but it is documented as 2 and is not changed here.
 4. **Finding messages keep their spelling.** A baseline fingerprint includes the message text, so a respelled message would drop out of every committed baseline and fail `ci --fail-on-warning`. Help text, console prose, scaffolds, skills, templates and comments are respelled. Exported names, option keys, JSON field names and patterns that match user text (the `Licence` heading alias, the `{{behaviour}}` template slot) keep their spelling.
 5. **Schemas are published where their URLs already point.** Every schema `$id`, and every `$schema` that DocGuard has written since v0.15.0, names `https://raccioly.github.io/docguard/schemas/…`. GitHub Pages builds `main:/docs`, so the files are copied to `docs/schemas/`, and a test keeps each copy byte-identical to `schemas/`. A changed URL would fix only new files and would change the identity of every schema.
