@@ -1497,7 +1497,7 @@ export function runGuard(projectDir, config, flags) {
   const skill = (name) => commandHint(projectDir, surface, name);
 
   if (blockedBy4) {
-    console.log(`  ${c.dim}Next: resolve each item listed above, then run ${c.cyan}docguard guard${c.dim} again; the run stays blocked until then.${c.reset}`);
+    console.log(`  ${c.dim}Next: run ${c.cyan}${skill('diagnose')}${c.dim} for fix prompts, resolve each item listed above, then run ${c.cyan}docguard guard${c.dim} again; the run stays blocked until then.${c.reset}`);
   } else if (data.status !== 'PASS') {
     console.log(`  ${c.dim}Next: run ${c.cyan}${skill('diagnose')}${c.dim} to get AI fix prompts that resolve the issues above.${c.reset}`);
   } else {

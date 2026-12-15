@@ -590,9 +590,15 @@ export async function runInit(projectDir, configArg, flags) {
   const agentsMaintenance = withTargets.length === 1 && withTargets[0] === 'agents' && (flags.sync || flags.check);
   if (withTargets.length > 0 && (agentsMaintenance || existsSync(resolve(projectDir, '.docguard.json')))) {
     await runScaffolders(projectDir, config, flags, withTargets, { quietHeader: agentsMaintenance });
+    // Every alias that runs init keeps the project's DocGuard skills and commands current
+    // (docguard.read-only-commands#FR-001). A hook install and agent-file maintenance
+    // write only what they name.
+    if (!agentsMaintenance && withTargets.some(t => t !== 'hooks')) {
+      ensureSkills(projectDir, { ...flags, noSpecKit: true, specKitHandled: true }, readAgentSurface(projectDir));
+    }
     return;
   }
-    // Ask where the documents live before creating any. The adopted mapping has
+  // Ask where the documents live before creating any. The adopted mapping has
   // to reach the in-memory config as well: the skeleton path below reads it,
   // and would otherwise create a second canonical directory it was just told
   // not to use.

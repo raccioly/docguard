@@ -2,6 +2,7 @@
  * Code findings from the pre-0.55.0 review (spec 125, User Story 4).
  * Each test failed on main at 7cf0700.
  */
+import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
@@ -10,7 +11,7 @@ import { join, resolve } from 'node:path';
 import { makeTempDir } from './helpers/temp-dir.mjs';
 import { fixtureGit } from './helpers/git.mjs';
 
-const ROOT = resolve(import.meta.dirname, '..');
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLI = join(ROOT, 'cli', 'docguard.mjs');
 const { CI: _ci, ...AMBIENT } = process.env;
 const ENV = { ...AMBIENT, NO_COLOR: '1', DOCGUARD_NO_UPDATE_HINT: '1' };
