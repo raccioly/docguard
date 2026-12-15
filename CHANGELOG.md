@@ -43,6 +43,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Distribution & security hardening**: `action.yml` runs the pinned `docguard` binary, uses `$RUNNER_TEMP`, randomized heredocs, JSON.parse, paginated PR comments, exit-4 fail status, and explicit file staging; added `.dockerignore`, `git`, and non-root `USER node` in `Dockerfile`; pinned `docguard_cli/wrapper.py` and bounded `find_local_cli()`; added `ConfigError` / `throwOnError` and prototype-safe `deepMerge` in `cli/config.mjs`; hardened `docguard mcp` stdio/HTTP checks, `docguard_diagnose` verdicts, `docguard_anchors` filtered totals, `readSection` UTF-8 advancement, ReDoS-safe/symlink-safe `shared-ignore`, NUL-delimited `sensor-cache` renames, atomic `sensor` cache writes, root-confined `ratchet`, `{{value}}` evidence bounds, and `.env.*` / `.gitignore` security scanning.
   - **CLI, scanners & validators**: fixed `--help` subcommand routing, `retire --evidence` value parsing, `ci --threshold` validation, `guard --changed-only` working-tree union + role/kebab severity overrides, NUL-delimited git rename/diff helpers, `task-context` doc/chunk ranking, `import-graph` index/TS-ESM/`typeOnly` handling, multi-line Zod & balanced Go/Java/Kotlin/Rails schema extraction, Python `\U` / f-string / `match` / blueprint prefix fixes, lexer control-flow regex & PHP heredocs, Rust `r#"..."#` & `multilineStrings`, Go/Rust char classification, Express/Next `scanTier`, `spec-ids`/`spec-registry` cycle removal, `docs-sync` App Router `DSY003`, `doc-quality` fences/frontmatter/`DQ010` negations, `freshness` staged/gap handling, `SPR013` unapproved specs, `SPK010` `.git/` ignore, `REF` URL/fence skipping, and `docs-diff` tilde fences.
 
+### Budgets
+
+Budget-Exempt: bytes:mcp:tools/list — +1.8 KB (+18.5%) is two new MCP tools, `docguard_search_docs` and `docguard_requirement` (spec 122); their names, descriptions and input schemas are part of the list.
+Budget-Exempt: bytes:agent-task:as-built — +2.8 KB (+13%) measured on this repository: the task payload gains a `pointers` section (8 implementation files tagged for the task's requirements; empty at v0.53.0) and 1.3 KB more `excerpts` (spec 122).
+Budget-Exempt: bytes:agent-task:spec-lifecycle — +4.7 KB (+21.6%) measured on this repository: `pointers` grows from empty to 8 implementation files (2.5 KB) and `excerpts` by 1.4 KB (spec 122).
+Budget-Exempt: bytes:mcp:docguard_task_context — +5.2 KB (+22%), the same task payload as the spec-lifecycle agent task (same task text), so it grows by the same `pointers` and `excerpts` sections (spec 122).
+
 ### Commits
 
 - docs(spec-119): describe the write-through symlink behavior of safeWrite (#749)
