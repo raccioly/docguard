@@ -1028,8 +1028,15 @@ describe('docguard watch', () => {
       assert.match(output, /Changed: .*index\.js/);
 
     } finally {
-      if (child) child.kill('SIGINT');
-      rmSync(tmpDir, { recursive: true, force: true });
+      // Wait for the watcher to exit before removing its folder: a guard run it
+      // started can still be writing there, and rmSync then fails with ENOTEMPTY.
+      if (child && child.exitCode === null && child.signalCode === null) {
+        const exited = new Promise(r => child.once('exit', r));
+        child.kill('SIGINT');
+        await Promise.race([exited, new Promise(r => setTimeout(r, 5000))]);
+        if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+      }
+      rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
   });
 
