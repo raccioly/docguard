@@ -52,8 +52,8 @@ need full command or governance details.
 `testguard.claims.json` declares behavioral claims and mechanical faults. Because `node --test` has no built-in JSON reporter, `tools/node-test-json-reporter.mjs` translates output per `testguard.config.json`:
 
 ```bash
-npx testguard-cli@0.26.0 probe --changed origin/main
-npx testguard-cli@0.26.0 gate --changed origin/main
+npx testguard-cli@0.27.0 probe --changed origin/main
+npx testguard-cli@0.27.0 gate --changed origin/main
 ```
 
 If `~/.npmrc` sets `min-release-age`, use Homebrew `testguard probe` until the npm release satisfies the age window. Files only observable as subprocesses live in `testguard.ignore.json` with a documented alternative safeguard.
