@@ -69,13 +69,13 @@ docguard:
       npx "docguard-cli@$[[ inputs.version ]]" "$CMD" $FLAGS
       RC=$?
 
-      # guard exit code 2 = warnings only. Not a failure unless asked for.
-      if [ "$CMD" = "guard" ] && [ "$RC" = "2" ]; then
+      # Exit code 2 = warnings only, for guard and for ci. Not a failure unless asked for.
+      if { [ "$CMD" = "guard" ] || [ "$CMD" = "ci" ]; } && [ "$RC" = "2" ]; then
         if [ "$FAIL_ON_WARNING" = "true" ]; then
-          echo "DocGuard guard found warnings (fail_on_warning is enabled)."
+          echo "DocGuard $CMD found warnings (fail_on_warning is enabled)."
           RC=1
         else
-          echo "DocGuard guard found warnings — passing (set fail_on_warning: true to fail)."
+          echo "DocGuard $CMD found warnings — passing (set fail_on_warning: true to fail)."
           RC=0
         fi
       fi
