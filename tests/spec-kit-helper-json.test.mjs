@@ -91,6 +91,7 @@ function expectFailure(result) {
   }
 }
 
+// @req docguard.audit-code-fixes#FR-004
 describe('Spec Kit helper JSON contract', () => {
   for (const [status, exit] of [['PASS', 0], ['WARN', 2], ['FAIL', 1], ['FAIL', 3], ['WARN', 4]]) {
     it('reports pretty JSON ' + status + ' (guard exit ' + exit + ') with helper exit zero', () => {

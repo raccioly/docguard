@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # DocGuard — Check project documentation status
+# @implements docguard.audit-code-fixes#FR-004
 # Returns JSON with document inventory and health status
 #
 # Usage:

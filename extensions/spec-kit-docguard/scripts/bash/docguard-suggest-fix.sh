@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # DocGuard — Suggest fixes based on guard/diagnose results
+# @implements docguard.audit-code-fixes#FR-004
 # Runs guard, parses results, outputs prioritized fix suggestions as JSON
 #
 # Usage:

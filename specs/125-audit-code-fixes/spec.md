@@ -106,8 +106,15 @@ A user or agent who reads a shipped template, command file or skill gets command
 - **SC-002**: The full suite passes, and guard on DocGuard has the same exit code and finding codes as `main`.
 - **SC-003**: A hermetic A/B over the local project set shows no change in finding code, severity, location or exit code, except the expected ANC010 removals in consolidated projects.
 
+## Verification Notes
+
+- **SC-001**: `tests/audit-code-fixes.test.mjs` has 40 tests, one group per FR. 34 failed on main a54cc00, and the 6 that passed are controls (behavior that must not change). All 40 pass on this branch. `tests/trust-and-safety-fixes.test.mjs` asserts exit 1 for a bad `--threshold`.
+- **SC-002**: The full suite (6,224 tests) passes; the only failure before this note was the check that asks for this section. Tests that pinned the old spelling, the old `guard --help` and the old helper contract were updated in the same change. DocGuard's own guard exits 2, as on main. It adds two warnings for this spec only: SPR012 and DLC002 say every task is checked while the registry still records draft and planned. They clear when a person approves the spec (`specs approve`), which agents may not record. SPR011 warns for three more closed specs (093, 106, 109) because this change respelled comments and messages in their evidence files. Main already warns for four specs, and re-closing them with `specs complete --stale` is a follow-up. `node tools/budget.mjs ab` against main passes every metric.
+- **SC-003**: A hermetic A/B against main a54cc00 over 62 local projects, with a fresh `git archive` copy per CLI and a fresh clone per project and side, run one after the other: 0 projects changed in finding code, severity, location or exit code, and 0 changed in message text. No project in the set had consolidated state, so no ANC010 removal appears; `tests/audit-code-fixes.test.mjs` covers that case.
+
 ## Follow-ups
 
 - Finding messages with British spelling (for example "recognises" in anchor notes), with a baseline migration that accepts both fingerprints.
 - Whether the GitHub Actions template should pass `ci` warnings (decision 7).
 - Docs that quote changed text are listed in the pull request under "Docs follow-ups".
+- Re-close the seven specs SPR011 flags with `specs complete --stale`, after their evidence files are annotated or listed under `reviewed.scope.assetPaths` (SPC006).

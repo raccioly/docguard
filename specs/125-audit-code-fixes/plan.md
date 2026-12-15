@@ -2,6 +2,18 @@
 
 **Spec**: `specs/125-audit-code-fixes/spec.md` (`docguard.audit-code-fixes`)
 
+## Summary
+
+Fix the code, script and shipped-template findings of the 0.54 audit. Each fix starts with a test that fails on `main`. Three fixes change an exit code or CI behavior: `ci --threshold` usage errors, `ci` warnings in the GitLab component, and the pre-commit framework hooks.
+
+## Technical Context
+
+Node.js ESM CLI, Bash helper scripts and YAML templates. No new dependency and no new configuration key. Finding messages keep their text, because the baseline fingerprint includes the message.
+
+## Project Structure
+
+`cli/` (anchor cache, `ci`, hooks, help text), `schemas/` and its published copy `docs/schemas/`, `templates/`, `extensions/spec-kit-docguard/`, `.agent/`, `commands/`, `action.yml`, `.pre-commit-hooks.yaml`, `mcpb/`, `smithery.yaml`, and the tests in `tests/`.
+
 ## Approach
 
 Each requirement gets a test that fails on `main` first, then the smallest change that makes it pass. No new dependency, no new configuration key and no change to finding messages (spec decision 4).
@@ -9,7 +21,7 @@ Each requirement gets a test that fails on `main` first, then the smallest chang
 | FR | Change | Test |
 |----|--------|------|
 | FR-001 | `cli/scanners/anchor-cache.mjs`: `trackedStateFiles` drops the exempt paths, built from `STATE_FILES` canonical paths and `${STATE_DIR}/.gitignore` | `tests/audit-code-fixes.test.mjs`: consolidate, commit, run `anchors` with `CI` removed from the environment; then force the cache file into git |
-| FR-002 | `schemas/docguard-config.schema.json` `profile.enum` and description | enum equals `Object.keys(PROFILES)`; `init --profile <p>` for all five validates against the schema and loads with `loadConfig({ throwOnError: true })` |
+| FR-002 | `schemas/docguard-config.schema.json` `profile.enum` and description | enum equals `Object.keys(PROFILES)`; `init --profile <p>` for all six validates against the schema and loads with `loadConfig({ throwOnError: true })` |
 | FR-003 | `cli/commands/ci.mjs` threshold branch: `exitCode` 1 | `tests/trust-and-safety-fixes.test.mjs` asserts 1; the JSON field too |
 | FR-004 | `extensions/spec-kit-docguard/scripts/bash/docguard-check-docs.sh`, `docguard-suggest-fix.sh` | run both on an exit-4 project and an exit-1 project; JSON parses; `build-extension` zip lists both |
 | FR-005 | `templates/ci/gitlab-component.yml`, `templates/ci/github-actions.yml` comment | text assertions on the template |
