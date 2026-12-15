@@ -499,7 +499,7 @@ ENVIRONMENT.md has no Environment Variables heading (matched as STR003 matches h
 
 ### ENV003: Env vars used in code but undocumented
 
-Variables read in code (process.env / import.meta.env, os.environ, os.Getenv, ENV[...], System.getenv, Spring ${X} placeholders, and the C#, PHP and Rust forms) were not found in ENVIRONMENT.md or .env.example. Document each listed variable in the doc, or add it to .env.example — either counts as documentation.
+Variables read in code (process.env / import.meta.env, os.environ, os.Getenv, ENV[...], System.getenv, Spring ${X} placeholders, and the C#, PHP and Rust forms) were not found in ENVIRONMENT.md or .env.example. Document each listed variable in the doc, or add it to .env.example — either counts as documentation. Operating-system variables (PATH, HOME, TMPDIR, USER, LANG and the like) are skipped in code as in the doc: they are not application configuration.
 
 ### ENV004: ENVIRONMENT.md references a missing .env.example
 
@@ -707,7 +707,7 @@ Marker:
 
 ### REF003: Doc names a C or C++ symbol that does not exist
 
-A canonical document names a symbol, as a call (`applyLimiter()`), a C++ qualified name (`Type::name`) or a `k` constant, that no C or C++ file declares or uses, and that no other code file mentions. It runs only when the opt-in tree-sitter tier (anchors.treeSitter.artifacts) reads C or C++; parse trees ignore comments, so a name left only in a comment does not count. An external name the code never touches (an SDK function, a build-system function) can be reported: correct the name, write the code, or suppress. specs/118-native-declarations.
+A canonical document names a symbol, as a call (`applyLimiter()`), a C++ qualified name (`Type::name`, whose member is checked whatever its shape when the project declares the type; a bare call must be a compound name) or a `k` constant, that no C or C++ file declares or uses, and that no other code file mentions. It runs only when the opt-in tree-sitter tier (anchors.treeSitter.artifacts) reads C or C++; parse trees ignore comments, so a name left only in a comment does not count. An external name the code never touches (an SDK function, a build-system function) can be reported: correct the name, write the code, or suppress. specs/118-native-declarations, specs/123-native-trial-fixes.
 
 Marker:
 

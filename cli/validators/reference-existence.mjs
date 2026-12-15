@@ -226,8 +226,10 @@ const NATIVE_QUALIFIED = /^((?:[A-Za-z_]\w*)?(?:::[A-Za-z_]\w*)*)::([A-Za-z_]\w*
 const NATIVE_CONSTANT = /^k[A-Z][A-Za-z0-9]*$/;
 
 /**
- * The documented symbols REF003 checks, with their line: compound names only (REF001's rule), outside fenced code.
+ * The documented symbols REF003 checks, with their line, outside fenced code: a member of a named scope
+ * (`Type::name`) whatever its shape, and otherwise compound names only (REF001's rule).
  * @implements docguard.native-declarations#FR-002
+ * @implements docguard.native-trial-fixes#FR-001
  */
 export function nativeRefs(content) {
   const out = [];
@@ -243,7 +245,10 @@ export function nativeRefs(content) {
       if (q) { name = q[2]; scope = q[1].replace(/^::/, '').split('::')[0] || null; }
       else if (NATIVE_CALL.test(span)) name = NATIVE_CALL.exec(span)[1];
       else if (NATIVE_CONSTANT.test(span)) name = span;
-      if (!name || !isCodeIdentifier(name)) continue;
+      if (!name) continue;
+      // docguard.native-trial-fixes#FR-001: `Type::name` already shows it is code, and the validator checks the
+      // scope is declared, so its member is checked whatever its shape. Bare calls keep REF001's compound rule.
+      if (!scope && !isCodeIdentifier(name)) continue;
       const key = `${scope || ''}::${name}`;
       if (seen.has(key)) continue;
       seen.add(key);
