@@ -6,7 +6,7 @@ nav_order: 8
 
 # Compliance Profiles
 
-DocGuard has three compliance profiles. Choose the one that fits your project.
+DocGuard has five profiles: `starter`, `standard`, `cli`, `library` and `enterprise`. Choose the one that fits your project. A profile says what kind of project this is and which documents it needs. It does not choose how strictly `guard` judges: that is the [enforcement mode](configuration.md#enforcement-mode), and the default is `strict` for every profile.
 
 ## The Problem: Document Tax
 
@@ -39,9 +39,33 @@ npx docguard-cli init --profile standard # explicit
 
 **Validators enabled:** structure, docsSync, drift, changelog, testSpec, environment, freshness
 
-**Validators disabled:** architecture (deep import analysis), security (secrets scanning)
+**Validators disabled:** architecture (deep import analysis), security (secrets scanning). Under the default `strict` enforcement every registered validator runs anyway, and the errors of these two become warnings.
 
 **Use when:** Active team projects, repos with 3 or more contributors, and any project that will last longer than a sprint.
+
+### `cli` — For command line tools
+
+```bash
+npx docguard-cli init --profile cli
+```
+
+**Creates:** ARCHITECTURE.md, TEST-SPEC.md, SECURITY.md, ENVIRONMENT.md, plus AGENTS.md, CHANGELOG.md and DRIFT-LOG.md. It asks for no API reference and no data model, because a command line tool has no HTTP API or database.
+
+**Validators enabled:** the same set as `standard`.
+
+**Use when:** The project is a command line tool or script collection with no HTTP server and no database.
+
+### `library` — For packages and libraries
+
+```bash
+npx docguard-cli init --profile library
+```
+
+**Creates:** ARCHITECTURE.md, API-REFERENCE.md, TEST-SPEC.md, plus AGENTS.md, CHANGELOG.md and DRIFT-LOG.md. API-REFERENCE.md is the reference for the public module API.
+
+**Validators enabled:** the same set as `standard`.
+
+**Use when:** The project is a package other code imports, and its public API matters more than a server or a database.
 
 ### `enterprise` — For regulated and critical projects
 
@@ -54,6 +78,8 @@ npx docguard-cli init --profile enterprise
 **Validators enabled:** ALL, including architecture (import graph), security (secrets) and freshness
 
 **Use when:** Regulated industries, SOC2/HIPAA compliance, critical production systems and enterprise monorepos.
+
+A sixth profile, `enterprise-ai`, is for projects under the EU AI Act. Set it in `.docguard.json`. `init --help` does not list it.
 
 ## Setting a Profile
 
@@ -73,7 +99,7 @@ npx docguard-cli init --profile starter
 
 ### Overriding specific validators
 
-A profile sets defaults. You can override any of them:
+A profile sets defaults. You can override any of them. This works under `"enforcement": "standard"`. Under the default `strict`, a `"validators": { "<key>": false }` entry does not switch a validator off. Use a reasoned waiver instead, or `"enforcement": "standard"`. See [Configuration](configuration.md#enforcement-mode).
 
 ```json
 {
@@ -84,7 +110,7 @@ A profile sets defaults. You can override any of them:
 }
 ```
 
-This uses the starter baseline and turns on the freshness checks.
+This uses the starter baseline and turns on the freshness checks. (Under `strict` every validator runs, so the override changes nothing there.)
 
 ## Graduating Between Profiles
 

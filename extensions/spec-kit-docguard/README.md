@@ -11,7 +11,7 @@ Enterprise-grade Canonical-Driven Development (CDD) enforcement and **AI-readabl
 - **Mechanical `fix --write`** — deterministic, no-LLM: remove stale documented endpoints, refresh stale "N validators" counts, replace stale version refs, insert missing `## [Unreleased]`.
 - **5 AI Skills** — docguard-fix, docguard-guard, docguard-review, docguard-score, docguard-sync (enterprise-grade behavior protocols, not just step-lists)
 - **Workflow Chaining** — YAML handoffs enable guard → sync → fix → review → score flows
-- **Spec Kit Hooks** — Quality gate integrations at implement, tasks, and review phases
+- **Spec Kit Hooks** — Hooks on 5 Spec Kit events: `before_specify`, `after_implement`, `after_converge`, `before_tasks` and `after_tasks`
 - **Minimal Dependencies** — one pinned, optional-load parser (`@babel/parser`); Node.js built-ins otherwise
 
 ## Installation
@@ -66,6 +66,7 @@ DocGuard cannot place.
 | `speckit.docguard.generate` | — | Reverse-engineer canonical docs from codebase |
 | `speckit.docguard.sync` | — | Refresh code-truth sections and flag prose for review |
 | `speckit.docguard.trace` | — | Generate requirements traceability matrix |
+| `speckit.docguard.anchors` | — | List what each requirement tag anchors to (read-only) |
 | `speckit.docguard.brief` | — | Load current spec intent before specification |
 | `speckit.docguard.preflight` | — | Gate the generated spec before task generation |
 | `speckit.docguard.complete` | — | Plan reviewed completion and regenerate active context after verification |
@@ -74,13 +75,13 @@ DocGuard cannot place.
 
 DocGuard provides 5 enterprise-grade AI behavior protocols modeled after Spec Kit's skill architecture:
 
-| Skill | Lines | What It Does |
-|-------|:-----:|-------------|
-| `docguard-guard` | 155 | 6-step execution with severity triage, structured reporting, remediation recommendations |
-| `docguard-fix` | 195 | 7-step research workflow with per-document codebase research, 3-iteration validation loops |
-| `docguard-review` | 170 | Semantic cross-document analysis with 6 analysis passes and quality scoring matrix |
-| `docguard-score` | 165 | CDD maturity assessment with ROI-based improvement roadmap and grade progression |
-| `docguard-sync` | — | Refresh code-truth sections while preserving human prose and routing it for review |
+| Skill | What It Does |
+|-------|-------------|
+| `docguard-guard` | 6-step execution with severity triage, structured reporting, remediation recommendations |
+| `docguard-fix` | 7-step research workflow with per-document codebase research, 3-iteration validation loops |
+| `docguard-review` | Semantic cross-document analysis with 6 analysis passes and quality scoring matrix |
+| `docguard-score` | CDD maturity assessment with ROI-based improvement roadmap and grade progression |
+| `docguard-sync` | Refresh code-truth sections while preserving human prose and routing it for review |
 
 Skills differ from commands in a critical way: **commands tell agents what to run** (step-lists), while **skills tell agents how to think, validate, and iterate** (behavior protocols).
 
@@ -88,7 +89,7 @@ Skills differ from commands in a critical way: **commands tell agents what to ru
 
 ### Workflow Hooks
 
-DocGuard integrates into the spec-kit workflow through hooks:
+DocGuard integrates into the spec-kit workflow through hooks on 5 events. `after_implement` runs two commands, so the extension makes 6 hook registrations:
 
 ```yaml
 hooks:

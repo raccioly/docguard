@@ -8,19 +8,21 @@ nav_order: 1
 
 DocGuard CLI — one pinned runtime dependency (`@babel/parser`, optional-load); Node.js 18+. See `package.json` for the current version.
 
+`docguard --help` lists all 29 commands in four sections: the Daily 5 (`init`, `guard`, `diff`, `sync`, `score`), Everyday Fix & AI Tools, AI Navigation & Diagnostics, and Enterprise Governance & Lifecycle. `docguard <command> --help` prints the page for that command. The legacy forms `agents`, `hooks`, `badge`, `llms`, `publish`, `setup` and `impact` still run with a deprecation warning (see [Deprecated forms](#deprecated-forms)). Exit codes are in [Exit codes](#exit-codes).
+
 ## The AI Loop
 
 ```
 diagnose (identify + fix)  →  AI executes  →  guard (verify)
 ```
 
-`diagnose` is the primary command. `guard` is the CI gate.
+`diagnose` is the primary command. `guard` is the CI gate. Repeat the loop until `guard` exits 0. (The `dx` alias was removed in v0.20.)
 
 ---
 
 ## Primary Commands
 
-### `docguard diagnose` (alias: `dx`)
+### `docguard diagnose`
 
 **The AI orchestrator.** Runs all validators, maps every failure to an AI fix prompt, outputs a remediation plan.
 
@@ -49,12 +51,14 @@ npx docguard-cli guard --format junit    # JUnit XML for GitLab/Jenkins/Azure De
 npx docguard-cli guard --update-baseline # Freeze current findings (brownfield adoption)
 npx docguard-cli guard --no-baseline     # Ignore the committed baseline this run
 npx docguard-cli guard --fail-on-inconclusive  # Exit 4 when a check could not decide
+npx docguard-cli guard --fail-on-warning       # Exit 1 when there is any warning
+npx docguard-cli guard --warnings-exit-zero    # Exit 0 instead of 2 on advisory warnings
 ```
 
-**Enforcement mode (spec 097).** The default is `strict`. The first line of the summary states the mode (`strict` or `standard`) and whether it came from `"enforcement"` in `.docguard.json` or from the default. Under `strict`, a validator that applies to the project and examined nothing, for a reason the project can resolve, exits 4. This is the default for a project that has not chosen a mode. `"enforcement": "standard"` restores the earlier exit codes. The **Adopt** block (printed with `--quiet` too) lists each one with its cause and fix. It also gives the baseline command, the waiver form and the key for the lower mode. DocGuard lists a partial result and a layout it does not read after it, under "DocGuard could not read". They leave the exit code alone. See [Configuration](configuration.md#enforcement-mode) and [Upgrading to Strict](upgrading-to-strict.md).
+**Enforcement mode (spec 097).** The default is `strict`. The first line of the summary states the mode (`strict` or `standard`) and whether it came from `"enforcement"` in `.docguard.json` or from the default. Under `strict`, a validator that applies to the project and examined nothing, for a reason the project can resolve, exits 4. This is the default for a project that has not chosen a mode. `"enforcement": "standard"` restores the earlier exit codes. The **Adopt** block (printed with `--quiet` too) lists each one with its cause and fix. It also gives the baseline command, the waiver form and the key for the lower mode. DocGuard lists a partial result and a layout it does not read after it, under "DocGuard could not read". They leave the exit code alone. Under `strict`, a possible secret in product code (SEC001 to SEC006) fails by default. Set `"enforcement": { "mode": "strict", "productSecrets": "warn" }` to make those warnings. Under `strict`, a `"validators": { "<key>": false }` entry does not switch a validator off: use a reasoned waiver or `"enforcement": "standard"`. See [Configuration](configuration.md#enforcement-mode) and [Upgrading to Strict](upgrading-to-strict.md).
 
 **Adoption baseline:** on a legacy repo, `--update-baseline` writes
-`.docguard.baseline.json` (commit it). From then on guard/ci suppress those
+`.docguard.baseline.json` (commit it; after `upgrade --consolidate-state` it is `.docguard/baseline.json`, see [State files](configuration.md#state-files)). From then on guard/ci suppress those
 frozen findings — visibly — and gate only new drift. Fingerprints are stable
 across line-number churn and volatile counts, so the baseline doesn't rot.
 
@@ -63,7 +67,17 @@ npx docguard-cli guard --verbose         # Show all check details
 npx docguard-cli guard --changed-only    # Pre-commit lite mode (fast subset)
 ```
 
-**Exit codes:** `0` (pass). `1` (errors, or an invalid flag combination such as `--update-baseline --changed-only`). `2` (warnings only). `3` (errors in a project with no `.docguard.json`). `4` (with `--fail-on-inconclusive`: no error, but a check could not decide). Code `3` means DocGuard has not been adopted there, so a Git hook can tell "not initialised" from "failed". Code `4` outranks warnings, so a pipeline that tolerates `2` still stops. Run `docguard init` to adopt. Smart-mode `init` on an existing codebase writes the `.docguard.json` it inferred.
+**Exit codes:**
+
+| Code | Meaning |
+|------|---------|
+| `0` | Pass. Also warnings only, when `--warnings-exit-zero` (or `enforcement.warningsExitZero`) is set. |
+| `1` | Errors. Also any warning with `--fail-on-warning`, and an invalid flag combination such as `--update-baseline --changed-only`. |
+| `2` | Warnings only. |
+| `3` | Errors in a project with no `.docguard.json`: DocGuard is not adopted there, so a Git hook can tell "not initialized" from "failed". Run `docguard init`. |
+| `4` | Under `strict`, a check that applies examined nothing. Also a check that could not decide, with `--fail-on-inconclusive` or `requiredChecks`. It outranks warnings, so a pipeline that tolerates `2` still stops. |
+
+Errors win over every other code. Smart-mode `init` on an existing codebase writes the `.docguard.json` it inferred. `docguard ci` exits only `0`, `1` or `2` (see [`docguard ci`](#docguard-ci)). The same table is under [Exit codes](#exit-codes).
 
 With `--format json|sarif|junit`, stdout is only the artifact. The
 `--changed-only` note ("N file(s) changed since HEAD~1") goes to stderr in those
@@ -77,6 +91,10 @@ When issues are found, guard outputs: `Run docguard diagnose to get AI fix promp
   "project": "my-app",
   "profile": "standard",
   "status": "WARN",
+  "exitCode": 2,
+  "outcome": "warnings",
+  "blockedBy": [],
+  "enforcement": { "mode": "strict", "asOf": null, "source": "default" },
   "passed": 37,
   "total": 40,
   "findings": [
@@ -84,6 +102,7 @@ When issues are found, guard outputs: `Run docguard diagnose to get AI fix promp
   ],
   "nextStep": "docguard diagnose",
   "coverage": { "canonical": 5, "tracked": 40, "ignored": 10, "unclassified": [] },
+  "checkCoverage": { "counts": { "checked": 30, "not-applicable": 8 }, "limitations": [] },
   "semanticClaims": { "count": 12 },
   "validators": [
     { "name": "Structure", "status": "pass", "passed": 8, "total": 8, "errors": [], "warnings": [] }
@@ -102,7 +121,7 @@ When issues are found, guard outputs: `Run docguard diagnose to get AI fix promp
 }
 ```
 
-Most codes report `not-measured`. DocGuard defines far more finding codes than its corpus measures. A code never inherits another code's precision just because they share a validator. `docguard explain <CODE>` prints the same evidence in prose.
+Gate on `exitCode` and `outcome` (`pass`, `warnings`, `errors`, `not-initialized`, `unexamined`, `undecided`), not on `status` or raw counts. `blockedBy` lists every cause that blocks the run. `enforcement` names the mode and where it came from. `checkCoverage` counts how many checks ran, did not apply or could not run. Most codes report `not-measured`. DocGuard defines far more finding codes than its corpus measures. A code never inherits another code's precision just because they share a validator. `docguard explain <CODE>` prints the same evidence in prose.
 
 Every finding carries a stable code — `docguard explain <CODE>` for its
 contract, `// docguard:ignore <CODE>` to suppress a false positive at the site.
@@ -116,7 +135,10 @@ npx docguard-cli score                   # Visual bar chart
 npx docguard-cli score --format json     # Structured JSON
 npx docguard-cli score --tax             # Documentation tax estimate
 npx docguard-cli score --dora            # DORA documentation-quality and AI-capability evidence
+npx docguard-cli score --alcoa           # Full ALCOA+ data integrity table
 ```
+
+By default `score` prints a one-line ALCOA+ summary. `--alcoa` (or `"profile": "enterprise"`) prints the full table. The `alcoa` fields stay in the `--format json` output, in `report` and in the MCP score tool.
 
 **`--dora`** maps facts DocGuard already computes onto [DORA's documentation
 quality capability](https://dora.dev/capabilities/documentation-quality/) and
@@ -175,7 +197,17 @@ npx docguard-cli init --profile enterprise      # Everything + strict validators
 npx docguard-cli init --dir /path/to/project    # Specify directory
 npx docguard-cli init --skip-prompts            # No AI prompt output
 npx docguard-cli init --enforcement standard    # Write the lower mode into .docguard.json
+npx docguard-cli init --write                   # Smart scan: write the canonical docs it found
+npx docguard-cli init --write --baseline        # ...and freeze today's findings into a baseline
+npx docguard-cli init --yes                     # No prompts (alias: -y, --skip-prompts)
+npx docguard-cli init --with ci                 # Add one scaffolder
 ```
+
+- `--yes` (`-y`) is an alias of `--skip-prompts`. It creates the profile defaults and asks nothing.
+- With the smart scan, `--write` writes the scanned canonical docs plus a starter `CHANGELOG.md` and `DRIFT-LOG.md` on day one.
+- `--baseline` freezes the findings that already exist, so only new drift fails. It writes nothing when a check could not read part of the project (a coverage gap), because findings would be missing from the baseline. Run `docguard guard --update-baseline` once the run is healthy. An existing baseline is kept unless you pass `--force`.
+- `--with <name>` adds one optional scaffolder: `agents`, `hooks`, `ci`, `badge`, `llms`, `publish` or `glossary`. `--with glossary` writes a starter `docs/GLOSSARY.md`, and `init` writes one anyway when the project has none. It never overwrites an existing glossary.
+- New projects write the root state file names (`.docguard-specs.json` and the others). `docguard upgrade --consolidate-state` moves them into `.docguard/`. See [State files](configuration.md#state-files).
 
 `init` writes no `enforcement` key by default, which means the strict default.
 `--enforcement strict|standard` writes the key; the interactive setup asks once
@@ -190,7 +222,11 @@ Init never writes configuration that switches a validator off.
 |---------|-------------|------------|
 | `starter` | ARCHITECTURE, CHANGELOG, AGENTS, DRIFT-LOG | structure, docsSync, changelog |
 | `standard` | All 5 canonical + tracking | Most validators (default) |
+| `cli` | ARCHITECTURE, TEST-SPEC, SECURITY, ENVIRONMENT (no HTTP API or database docs) | The standard set |
+| `library` | ARCHITECTURE, API-REFERENCE, TEST-SPEC (no HTTP or database docs) | The standard set |
 | `enterprise` | All docs | All validators + freshness |
+
+Under the default `strict` enforcement every registered validator runs, whatever the profile says. See [Profiles](profiles.md).
 
 **Spec Kit** (`specify` ≥ 0.11.2 on PATH):
 
@@ -211,19 +247,35 @@ npx docguard-cli init --profile starter --spec-kit   # Starter skips Spec Kit un
 - The summary counts DocGuard's files, the agent files it installed, and the
   files `specify` wrote, each one by one.
 
-### `docguard upgrade`
+### `docguard demo`
 
-**Check the CLI, the `.docguard.json` schema and the installed agent files.**
+**A 30 second tour with no setup.** It copies a small sample project (a payments API with planned documentation drift) to a temporary directory, runs `guard` and `score` on it, explains each finding, and deletes the copy. It does not touch your project.
 
 ```bash
-npx docguard-cli upgrade              # Report only; writes nothing
-npx docguard-cli upgrade --check-only # Exit 1 when anything is behind
-npx docguard-cli upgrade --apply      # Install the CLI, migrate the schema, refresh agent files
+npx docguard-cli demo
 ```
+
+### `docguard upgrade`
+
+**Check the CLI, the `.docguard.json` schema and the installed agent files.** It does three jobs: it checks npm for a newer DocGuard release, it checks whether the `.docguard.json` schema is behind the CLI, and it moves legacy state files into `.docguard/`.
+
+```bash
+npx docguard-cli upgrade                          # Report only; writes nothing; contacts npm
+npx docguard-cli upgrade --check-only             # Same, exit 1 when the CLI or the schema is behind (CI)
+npx docguard-cli upgrade --apply --schema-only    # Migrate .docguard.json only: offline, installs nothing
+npx docguard-cli upgrade --apply                  # npm install -g docguard-cli@latest if newer, migrate, refresh agent files
+npx docguard-cli upgrade --apply --pr             # Open a team-wide PR with the schema migration
+npx docguard-cli upgrade --consolidate-state          # Dry run: list the state files it would move
+npx docguard-cli upgrade --consolidate-state --write  # Move them into .docguard/
+```
+
+`--apply` alone installs the newer release globally. Guard's "schema is behind" note suggests `--apply --schema-only`, which never contacts npm.
 
 The report also states what the `strict` default changes for this project. It lists the validators that now fail because they apply and examined nothing (cause and fix). It lists the findings that fail the build by code. It also lists the items DocGuard could not read (reported, not failing). Last, it gives the three ways forward in order: fix or declare, waive with a reason, an owner and an expiry, or set `"enforcement": "standard"`. That part is read-only and runs offline. See [Upgrading to Strict](upgrading-to-strict.md).
 
 `upgrade --apply` refreshes agent files the way `init` installs them. It replaces DocGuard's skills and commands that differ from this CLI's copies, and a Spec Kit extension registered at another version. Suppose the same run installs a newer CLI globally. The running process still holds the old files, so it skips the refresh and asks you to run `docguard upgrade --apply` (or `docguard init`) again.
+
+**`--consolidate-state`** moves the legacy root files (`.docguard-specs.json`, `.docguard.baseline.json` and the others in the [State files table](configuration.md#state-files)) into `.docguard/`. Without `--write` it is a dry run. It skips a file that is a symlink and a file whose `.docguard/` target already exists, and it says why. With `--write` it also un-ignores the moved files in `.docguard/.gitignore` and changes the `merge=union` rule of the anchor lock in `.gitattributes`. Readers prefer the `.docguard/` name and fall back to the root name, so a project works before and after the move. Commit the moved files.
 
 ### `docguard generate`
 
@@ -367,7 +419,7 @@ npx docguard-cli generate --spec src/billing --id acme.billing --write --format 
 
 The JSON result carries `parserTier` and `confidence`. The confidence is `low` when routes or entities in a language with a parser were read by the pattern fallback, `regex-fallback`. Facts in a pattern-only language such as Go make the tier `fallback-language` or `mixed`, and they do not lower it. SPR007 findings carry the tier of the facts they concern. Its note, like `generate --plan`'s, names what the affected files lack: `python3` on `PATH`, a Python or JavaScript/TypeScript syntax fix, or a reinstall so `@babel/parser` loads.
 
-`--write` creates the spec in the next free feature directory (honouring Spec
+`--write` creates the spec in the next free feature directory (honoring Spec
 Kit's `feature_numbering`) and registers it with `origin: as_built` and its
 `sourcePaths`, in one transaction. From then on **SPR007** reports facts under
 those paths that the spec neither marks nor lists under `## Out of Scope`, and
@@ -375,7 +427,7 @@ cited facts that no longer exist. An as-built spec needs no `tasks.md`.
 
 ### `docguard audit`
 
-**Scan and report** which CDD documents exist, are missing, or need attention.
+**A permanent alias of `docguard guard`.** It runs the same checks, takes the same flags and sets the same exit code. It prints no deprecation warning, and no removal is planned, because older CI scripts use it. Write `docguard guard` in new work.
 
 ```bash
 npx docguard-cli audit
@@ -414,19 +466,19 @@ the same local ID commonly appears in several specs.
 
 The generated-spec preflight blocks missing or duplicate identity, stale registry state, unsafe paths, and broken lifecycle lineage. Text similarity is low-confidence review context and never blocks by itself. It checks the registry against every spec except the draft. So the draft's own entry may be missing (not yet written) or stale (the draft is still changing). A project's first spec therefore passes with no registry at all, and again after `specs --write` has registered it.
 
-`specs approve --all --plan` and `specs complete --all --plan` are read-only and refuse `--write`. The first lists every current spec still `draft` or `planned` with the delivery its evidence supports (`implemented` when its status line says done or every task is checked, `in_progress` when some tasks are) and the command that records it. The second runs the completion plan for every approved spec that is not yet verified, with one guard run, and lists its SPC blockers. `specs --check` ends with a lifecycle summary ("43 specs: 0 approved, 0 delivered"), and guard reports SPR012 for a spec whose text says done while the registry says draft or planned (`specs/110-lifecycle-visibility`). `specs approve`, `specs complete` and an attested `specs reanchor` take `--as person|agent`, `--role`, `--model` and `--evidence <path>`. They record who did it as `approvedBy`; a run without them is a person and records nothing new. `specs.approvers` in `.docguard.json` decides which kinds each step accepts. The default is a person only, and anything else blocks with SPC009 (`specs/111-agent-approvals`). Both `--all --plan` forms list the kinds their step accepts. `specs approve` records the approval in the registry's reviewed lifecycle, and with `--delivery` the state `planned`, `in_progress` or `implemented`. Without `--write` it prints the transition and writes nothing. It needs a current registry and a current spec. It refuses `verified` and `released`, which only `specs complete` records after checking evidence. It never moves a verified spec back. DocGuard never reads approval from the spec's prose (a `**Status**: Approved` line). Prose is generated and observed. Whoever runs the command attests the reviewed fields, and the pull request that commits the registry reviews them. `docguard explain SPC001` … `SPC009` explains each blocker that `specs approve`, `specs complete` and `specs reanchor` print. `specs approve` and `specs complete` take `--persistence living|flow_forward|flow_back` and a repeatable `--canonical-doc <path>`. Each path must exist. DocGuard stores the paths sorted and deduplicated, and they replace the recorded list. So nobody edits either field by hand in `.docguard-specs.json`. `specs complete` treats the completing spec's own `tasks.md` as a lifecycle file. Ticking boxes in it does not block, so the tick, the registry record and the outcome land in one commit. Any other change to it, and any change to another spec's, still blocks with SPC001. `specs complete` verifies exact-revision implementation evidence, canonical outcomes, and context regeneration before it marks a spec verified. `--write` requires a reviewed reason. It performs the registry, spec outcome, and current-context writes as one rollback-safe transaction. Several completions can run back to back against the same revision before one commit, because the files completion writes do not count as changes. Repeat `--deviation <text>` to record accepted deviations, in any order. The registry and the spec's outcome line list them deduplicated and sorted.
+`specs approve --all --plan` and `specs complete --all --plan` are read-only and refuse `--write`. The first lists every current spec still `draft` or `planned` with the delivery its evidence supports (`implemented` when its status line says done or every task is checked, `in_progress` when some tasks are) and the command that records it. The second runs the completion plan for every approved spec that is not yet verified, with one guard run, and lists its SPC blockers. `specs --check` ends with a lifecycle summary ("43 specs: 0 approved, 0 delivered"), and guard reports SPR012 for a spec whose text says done while the registry says draft or planned (`specs/110-lifecycle-visibility`). `specs approve`, `specs complete` and an attested `specs reanchor` take `--as person|agent`, `--role`, `--model` and `--evidence <path>`. They record who did it as `approvedBy`; a run without them is a person and records nothing new. `specs.approvers` in `.docguard.json` decides which kinds each step accepts. The default is a person only, and anything else blocks with SPC009 (`specs/111-agent-approvals`). Both `--all --plan` forms list the kinds their step accepts. `specs approve` records the approval in the registry's reviewed lifecycle, and with `--delivery` the state `planned`, `in_progress` or `implemented`. Without `--write` it prints the transition and writes nothing. It needs a current registry and a current spec. It refuses `verified` and `released`, which only `specs complete` records after checking evidence. It never moves a verified spec back. DocGuard never reads approval from the spec's prose (a `**Status**: Approved` line). Prose is generated and observed. Whoever runs the command attests the reviewed fields, and the pull request that commits the registry reviews them. `docguard explain SPC001` … `SPC009` explains each blocker that `specs approve`, `specs complete` and `specs reanchor` print. `specs approve` and `specs complete` take `--persistence living|flow_forward|flow_back` and a repeatable `--canonical-doc <path>`. Each path must exist. DocGuard stores the paths sorted and deduplicated, and they replace the recorded list. So nobody edits either field by hand in the spec registry (`.docguard/specs.json`, or the legacy `.docguard-specs.json`). `specs complete` treats the completing spec's own `tasks.md` as a lifecycle file. Ticking boxes in it does not block, so the tick, the registry record and the outcome land in one commit. Any other change to it, and any change to another spec's, still blocks with SPC001. `specs complete` verifies exact-revision implementation evidence, canonical outcomes, and context regeneration before it marks a spec verified. `--write` requires a reviewed reason. It performs the registry, spec outcome, and current-context writes as one rollback-safe transaction. Several completions can run back to back against the same revision before one commit, because the files completion writes do not count as changes. Repeat `--deviation <text>` to record accepted deviations, in any order. The registry and the spec's outcome line list them deduplicated and sorted.
 
 Completion traces every changed source or test file to a spec: through that
 spec's recorded evidence, or through a requirement identity in the changed
 text. A file that can name neither, such as a digest-pinned fixture or a
 recorded output, is listed by hand under its owner's
-`reviewed.scope.assetPaths` in `.docguard-specs.json`. An entry ending in `/`
+`reviewed.scope.assetPaths` in the spec registry (`.docguard/specs.json`, or the legacy `.docguard-specs.json`). An entry ending in `/`
 covers a directory, and any other entry covers exactly one file; wildcards are
 rejected. Guard reports **SPR009** for an entry that covers no tracked file.
 
 Each outcome `specs complete --write` records also carries the git blob of every evidence file (the `Blobs:` segment of its line in the spec's outcome block). So a squash merge or a rebase does not strand it. A recorded revision that is not an ancestor of `HEAD` is anchored when the commit that landed the record has those blobs. The next `complete` then takes that commit as its diff base. Guard reports **SPR010** for a current spec that is `verified` or `released` with no recorded outcome, and `specs --check` lists such specs.
 
-Guard reports **SPR011** (a warning, which a strict gate fails on) for some `verified` or `released` specs. The spec's latest outcome must record blobs. Its implementation or test files must be different at `HEAD`, or gone (`specs/103-completion-upkeep`). SPR008 cannot see this on a pull request's merge ref. The commit that landed the record is the main branch's squash commit, whose files match. SPR011 does not compare the spec's canonical documents (Freshness and requirement anchors cover them). It does not compare a hub file that four or more closed specs list as evidence either. Guard JSON lists them under `files.completionHubs`, and the anchor lock keeps watching their linked code. It does not judge a record written before blobs existed. `docguard specs complete --stale --reason "<text>" --write` closes every flagged spec again in one transaction. Each is a maintenance completion that keeps its canonical documents and persistence. It plans all of them against one guard run and one reconciliation per distinct base. It writes the registry, the active context and every spec together. When one spec is blocked, it writes nothing and lists each blocker with its spec. It takes no `--id`, `--since`, `--canonical-doc`, `--persistence` or `--successor`, and reports CURRENT when nothing drifted. `complete` (with `--id` or `--stale`) takes uncommitted edits of the spec's evidence files and records their working-tree blobs. So the code change and its completion are one commit, and a gate on every commit passes at each one. A tick of the last task of a spec in the batch does not block it. A branch that merged the base branch needs no `--since` for `complete` or `--stale`. DocGuard finds the commit that carries the reviewed files through the merge's second parent.
+Guard reports **SPR011** (a warning, which a strict gate fails on) for some `verified` or `released` specs. The spec's latest outcome must record blobs. Its implementation or test files must be different at `HEAD`, or gone (`specs/103-completion-upkeep`). SPR008 cannot see this on a pull request's merge ref. The commit that landed the record is the main branch's squash commit, whose files match. SPR011 does not compare the spec's canonical docs (Freshness and requirement anchors cover them). It does not compare a hub file that four or more closed specs list as evidence either. Guard JSON lists them under `files.completionHubs`, and the anchor lock keeps watching their linked code. It does not judge a record written before blobs existed. `docguard specs complete --stale --reason "<text>" --write` closes every flagged spec again in one transaction. Each is a maintenance completion that keeps its canonical docs and persistence. It plans all of them against one guard run and one reconciliation per distinct base. It writes the registry, the active context and every spec together. When one spec is blocked, it writes nothing and lists each blocker with its spec. It takes no `--id`, `--since`, `--canonical-doc`, `--persistence` or `--successor`, and reports CURRENT when nothing drifted. `complete` (with `--id` or `--stale`) takes uncommitted edits of the spec's evidence files and records their working-tree blobs. So the code change and its completion are one commit, and a gate on every commit passes at each one. A tick of the last task of a spec in the batch does not block it. A branch that merged the base branch needs no `--since` for `complete` or `--stale`. DocGuard finds the commit that carries the reviewed files through the merge's second parent.
 
 `specs complete --write` prints what it wrote (the registry fields, the outcome line, how many evidence blobs it recorded). It moves the spec's `**Status**:` header from a draft value to `Active`. Completion writes both lines, so neither blocks the next run. Uncommitted edits that only add `@implements` or `@req` tags for the completing spec's own requirements do not block either. The blobs recorded for those files are their working-tree content, so tagging and closing land in one commit. A requirement with no code target (a documentation requirement, a one-time measurement) takes its evidence from a test that checks the result. Use the form of `describes()` and `recorded()` in `tests/program-verification.test.mjs`. An unknown `--id` lists the closest recorded IDs. When SPC006 lists unresolved changed files, it also names the newest commit that touched any of them.
 
@@ -455,7 +507,7 @@ npx docguard-cli review --suggest docs-canonical/ARCHITECTURE.md   # propose cov
 
 `review --suggest` needs a document. Without one it exits 1. A glob in `covers=` fingerprints tracked files only (the working tree outside git). So an untracked scratch file inside the glob does not change the fingerprint until it is added.
 
-Guard then reports **DLK001** when a covered symbol's code changes semantically. Reformatting, comments and moving the function do not count. A same-size edit such as `0.9` → `0.8` does. The finding carries the `git diff` command for the change. **DLK002** reports a dependency that no longer resolves. **DLK003** reports a section never accepted or whose `covers=` changed. **DLK004** reports a lock entry without a section, and **DLK005** an unreadable lock. Only `review --accept` and `--prune` write `.docguard-doc-lock.json`. `sync`, `fix` and agents never do.
+Guard then reports **DLK001** when a covered symbol's code changes semantically. Reformatting, comments and moving the function do not count. A same-size edit such as `0.9` → `0.8` does. The finding carries the `git diff` command for the change. **DLK002** reports a dependency that no longer resolves. **DLK003** reports a section never accepted or whose `covers=` changed. **DLK004** reports a lock entry without a section, and **DLK005** an unreadable lock. Only `review --accept` and `--prune` write the doc lock (`.docguard/doc-lock.json`, or the legacy `.docguard-doc-lock.json`). `sync`, `fix` and agents never do.
 
 ### `docguard anchors`
 
@@ -486,7 +538,7 @@ Each tag anchors as follows:
 | The file's leading comment block, followed by imports | the whole file |
 | Directly above a function, class, method or top-level variable (decorators may sit between, no blank line) | that symbol, by qualified path (`Cart.total`) |
 | Inside a function body, or above another top-level statement | that statement |
-| Above a route registration DocGuard recognises (JS/TS) | the route (`route:POST /login`) |
+| Above a route registration DocGuard recognizes (JS/TS) | the route (`route:POST /login`) |
 | Inside a Python docstring | the docstring's owner |
 
 Add `{scope=file|symbol|statement|route}` after the requirement to say which
@@ -522,7 +574,7 @@ new file's tags appear once it is added. Outside git, the working tree is
 scanned.
 
 The listing works in any project. Guard reports on anchors only after you opt
-in, with a committed `.docguard-anchor-lock.jsonl` or `anchors.enabled: true`.
+in, with a committed anchor lock (`.docguard/anchor-lock.jsonl`, or the legacy `.docguard-anchor-lock.jsonl`) or `anchors.enabled: true`.
 It then reports **ANC007** for a tag that cites a requirement nobody declares
 and **ANC010** for files read below their exact tier.
 
@@ -805,7 +857,7 @@ Rows:
 (or `--output`) writes the file through DocGuard's safe write, which backs up
 an existing file first; otherwise the export is the whole of stdout.
 
-`--owners` reads the `ownership` block in `.docguard.json` ([configuration](configuration.md#doc-ownership--ownership)). `--suggest` builds a draft from the top-level source modules and the source files directly beside them (`src/pricing.mjs` next to `src/api/`). It also uses their `@doc` annotations and the built-in doc patterns. It assigns paths only to documents that exist (falling back to `ARCHITECTURE.md`), and leaves every `purpose` as a placeholder for a person. Without declared `roots`, the validator checks those root-level files too. With a map, `trace --reverse` prints the owner first, labelled `declared`. When two entries are equally specific, it prints `Owner: none` and names them (`ownerReason` and `tie` in JSON).
+`--owners` reads the `ownership` block in `.docguard.json` ([configuration](configuration.md#doc-ownership--ownership)). `--suggest` builds a draft from the top-level source modules and the source files directly beside them (`src/pricing.mjs` next to `src/api/`). It also uses their `@doc` annotations and the built-in doc patterns. It assigns paths only to documents that exist (falling back to `ARCHITECTURE.md`), and leaves every `purpose` as a placeholder for a person. Without declared `roots`, the validator checks those root-level files too. With a map, `trace --reverse` prints the owner first, labeled `declared`. When two entries are equally specific, it prints `Owner: none` and names them (`ownerReason` and `tie` in JSON).
 
 The text mentions after the owner are each canonical doc line that names the file. The line can name it by its path, its basename or its backticked module name (`` `users` ``). A path or basename counts only as a whole file name: `src/b.mjs` is not named
 by `hub.mjs` or `b.mjs.bak`, and `config.js` is not named by `config.json`. `diff --since` and the `docguard_docs_for_path` MCP tool use the same matcher.
@@ -818,6 +870,19 @@ Guard's **Doc-Ownership** validator reports:
 - **OWN005 / OWN006**: a committed `.devin/wiki.json` over Devin's limits, or
   naming a path that is gone;
 - **OWN007**: an unreadable map or wiki file.
+
+### `docguard reconcile`
+
+**Classify what changed since a Git ref before you change intent.** `reconcile` compares the implementation facts, the approved specs and the recorded decisions between a base ref and now. It labels each changed file with a disposition and a confidence. It reads the project and writes nothing unless you pass `--write`.
+
+```bash
+npx docguard-cli reconcile --since main                 # Text plan
+npx docguard-cli reconcile --since main --format json   # Nodes, edges, classifications, write plan
+npx docguard-cli reconcile --since HEAD~1 --check       # Exit 2 while reviewed reconciliation remains
+npx docguard-cli reconcile --since HEAD~1 --write       # Apply only deterministic generated-section refreshes
+```
+
+`--since <ref>` is required. The status is `READY` (nothing to review), `REVIEW` (a person reviews the listed changes), `BLOCKED` (the spec registry is not valid) or `UNSUPPORTED` (the ref or HEAD cannot be resolved, or the evidence is incomplete). `--check` and `--write` cannot be combined. `--write` refuses to run on an `UNSUPPORTED` or `BLOCKED` plan. Exit codes: `0` normally, `2` with `--check` when the status is not `READY`, `1` on an error such as `--check` with `--write`.
 
 ### `docguard retire`
 
@@ -874,7 +939,7 @@ npx docguard-cli agent --task "Implement acme.payments#FR-003 in src/payments.mj
 npx docguard-cli agent --task "Fix SEC001 in src/config.mjs" --format json
 ```
 
-Task mode reads only configured canonical documents, approved current specs,
+Task mode reads only configured canonical docs, approved current specs,
 project rules, and exact linked source/test pointers. It excludes retired,
 unapproved, digest-stale, private, unsafe, and symlinked material. JSON output
 uses `schemas/docguard-task-context.schema.json`, contains a task digest instead
@@ -882,9 +947,9 @@ of raw task text, and reports retrieval-only assurance. When no excerpt reaches
 the frozen relevance threshold, it returns `selection.status: "abstained"` with
 a navigation map rather than weak context.
 
-### `docguard agents`
+### `docguard agents` (deprecated)
 
-**Generate agent-specific config files** from AGENTS.md.
+**Generate agent-specific config files** from AGENTS.md. Deprecated since v0.20: new work uses `docguard init --with agents`. The legacy form keeps working until v1.0 and prints a warning.
 
 ```bash
 npx docguard-cli agents            # one-shot scaffold (skips existing files)
@@ -899,8 +964,24 @@ npx docguard-cli agents --check    # CI gate: exit 2 if any synced variant is st
 **MCP server over stdio** (or `--transport http`, loopback by default). DocGuard's read-only core becomes native agent tools (`docguard_guard`, `docguard_score`, `docguard_explain`, `docguard_verify_evidence`, `docguard_verify_claims`, `docguard_report`, `docguard_docs_for_path`, `docguard_doc_structure`, `docguard_read_section`, `docguard_task_context`, `docguard_anchors`, `docguard_diagnose`, `docguard_search_docs`, `docguard_requirement`). `docguard_guard` returns each fact once by default. Pass `detail: "full"` for the complete contract. The four navigation tools answer "which docs describe this file?" and read one bounded section at a time. So an agent does not load whole documents, and none of them calls a model.
 
 ```bash
-claude mcp add docguard -- npx docguard-cli mcp
+claude mcp add docguard -- npx -y docguard-cli mcp   # stdio
+npx -y docguard-cli mcp --transport http --port 8585  # HTTP on loopback
+npx -y docguard-cli mcp --help                         # this command's own page
 ```
+
+Options:
+
+| Flag | Meaning |
+|------|---------|
+| `--transport stdio\|http` | `stdio` (default) or Streamable HTTP |
+| `--host <addr>` | Bind address for HTTP (default `127.0.0.1`). A non loopback address needs `--api-key`. |
+| `--port <n>` | HTTP port (default `8585`; `0` picks a free port) |
+| `--path <path>` | HTTP mount path (default `/mcp`) |
+| `--api-key <key>` | Bearer or `X-API-Key` secret (or `DOCGUARD_API_KEY`) |
+| `--allowed-hosts <csv>` | Host header allowlist (or `DOCGUARD_ALLOWED_HOSTS`) |
+| `--root <dir>` | Another served project root (repeatable) |
+
+The HTTP transport rejects a request whose `Host` header is not allowed with `403`. With no allowlist, a loopback bind accepts loopback names only, and any other bind accepts its own address. Behind a proxy, set `--allowed-hosts` (for example `--allowed-hosts proxy.example`). See [MCP reference](reference/mcp.md).
 
 A tool call's optional `projectDir` must be the served directory (`--dir`, or the directory the server was started in) or inside it. Relative paths resolve against the served directory, and symlinks are followed before the check. Anything else gets an `isError` result naming the served directories. `--root <dir>` (repeatable) serves another tree. A `--root` that does not exist stops the server at startup.
 
@@ -911,20 +992,42 @@ list with cited code paths — the agent checks each value against the code.
 
 ### `docguard verify --evidence`
 
-**Evaluate exact declared evidence** from `.docguard-evidence.json`. Supported
+**Evaluate exact declared evidence** from `.docguard/evidence.json` (or the legacy `.docguard-evidence.json`; see [State files](configuration.md#state-files)). Supported
 sources are typed RFC 6901 JSON values, bounded repository collections, saved
 oasdiff JSON, and saved Buf JSON Lines. Output preserves
 `verified-within-scope`, `contradicted`, `stale`, `inconclusive`, and
 `unsupported`; a pass applies only to its selected Markdown statement.
+
+### `docguard verify --instructions`
+
+**Audit `AGENTS.md` and `CLAUDE.md` for rules that clash.** It reports, deterministically, duplicate rules, directly contradictory rules, pointers to paths that do not exist, and mentions of a `docguard` command that does not exist. It also lists pairs of rules that share terms, as tasks for an agent to judge. DocGuard cannot judge whether two rules contradict in practice.
+
+```bash
+npx docguard-cli verify --instructions
+npx docguard-cli verify --instructions --format json   # findings plus the task list for an agent
+```
+
+### `docguard feedback`
+
+**Report a likely false positive, locally first.** By default it selects findings DocGuard is not sure about. `--code <CODE>` selects one code whatever its confidence, and `--all` selects every active finding. Nothing is sent. Each selected finding gets a local record in `.docguard/feedback/` (it can hold private details, so keep it out of public issues), and a prefilled issue link and duplicate search links that carry only the finding identity and tool metadata, never paths or source text.
+
+```bash
+npx docguard-cli feedback                               # Review uncertain findings
+npx docguard-cli feedback --code TRC005 --preview       # No local write; contribution text inline
+npx docguard-cli feedback --code SEC001 --classification false_positive
+npx docguard-cli feedback --fixture-manifest feedback.json --reduce --preview --format json
+```
+
+`--classification` is one of `false_positive`, `false_negative`, `unsupported_syntax`, `ambiguous` or `policy_disagreement`. `--fixture-manifest <path>` validates a reviewed synthetic fixture with its opposite control, `--reduce` shrinks a reproducing fixture deterministically, and `--contribution <path>` writes a test only contribution when the evidence is complete. You review and send any issue yourself.
 
 ### `docguard explain <CODE>`
 
 **Explain any finding code** (`STR001`, `ENV003`, …): what it means, how to fix
 it, how to suppress a false positive at the finding site.
 
-### `docguard llms` / `docguard memory --pack`
+### `docguard llms` (deprecated) / `docguard memory --pack`
 
-**Context surfaces for LLMs reading the repo:**
+**Context surfaces for LLMs reading the repo.** `docguard llms` is deprecated since v0.20: new work uses `docguard init --with llms`. `memory --pack` is current.
 
 ```bash
 npx docguard-cli llms              # llms.txt (link index)
@@ -959,7 +1062,7 @@ so `docguard score --trend` can show the trajectory (opt out: `--no-history`).
 ```bash
 npx docguard-cli ci                              # Basic check
 npx docguard-cli ci --threshold 70               # Fail below score 70
-npx docguard-cli ci --threshold 80 --fail-on-warning  # Strict mode
+npx docguard-cli ci --threshold 80 --fail-on-warning  # Also fail on warnings
 npx docguard-cli ci --format json                # JSON for GitHub Actions
 npx docguard-cli score --trend                   # Score history from past ci runs
 npx docguard-cli ratchet --update                # Write the ratchet file (totals); commit it
@@ -967,11 +1070,35 @@ npx docguard-cli ci --ratchet --base origin/main # Pull request: exit 1 when any
 npx docguard-cli ci --ratchet --base HEAD~1      # On a push: compare with the committed file before it
 ```
 
-`--ratchet [file]` compares this run's totals (score, blocking findings, and each validator's failures) with the ratchet file (default `.docguard-ratchet.json`, specs/115-ratchet-gate). The exit code is then 0 (nothing got worse), 1 (worse) or 2 (no file, an unknown `--base`, a malformed exceptions file, or a ratchet from another DocGuard version). `--base <ref>` reads the file as committed at that ref, and `--base-baseline <file>` another file; with either, a lowered ratchet file fails. Clock- and commit-dependent validators (each marked `volatile` in the JSON) are reported but not gated unless `ratchet.gate` lists them. `.docguard-ratchet-exceptions.json` (or `--exceptions <file>`) holds `{ target, accept, reason }`; each one used is printed. `docguard ratchet` compares the same way without the rest of `ci`. In CI always pass `--base`: without it the run compares with the ratchet file in the checkout, which the change itself can lower, and it prints a note saying so. A validator the ratchet records that no longer runs (turned off, or skipped) is worse unless an exception names it. `--ratchet` cannot be combined with `--threshold`, `--fail-on-warning` or `--fail-on-inconclusive` (exit 2): it is a gate on its own. `--base` must not start with `-`, and the ratchet, base and exceptions files must be inside the project. The finding baseline (`.docguard.baseline.json`) is a different file: it hides each known finding.
+**Exit codes.** `ci` exits only `0`, `1` or `2`:
 
-### `docguard hooks`
+| Code | Meaning |
+|------|---------|
+| `0` | Pass: no error, the score meets `--threshold`, no strict block. |
+| `1` | Blocked: guard errors, a score under `--threshold`, any warning with `--fail-on-warning`, a strict block (an unexamined check, or an undecided one with `--fail-on-inconclusive`), or a bad `--threshold` value (it must be a non-negative integer, such as `80`; `80%` and `85.5` are refused). |
+| `2` | Warnings only. |
 
-**Install git hooks** for automatic validation.
+`ci` never exits `3` or `4`: a strict block is reported as blocked and exits `1`. With `--format json` the result carries `exitCode` and `outcome` (`pass`, `warnings` or `blocked`).
+
+`--ratchet [file]` compares this run's totals (score, blocking findings, and each validator's failures) with the ratchet file (default `.docguard/ratchet.json`, or the legacy `.docguard-ratchet.json`; specs/115-ratchet-gate). The exit code is then 0 (nothing got worse), 1 (worse) or 2 (no file, an unknown `--base`, a malformed exceptions file, or a ratchet from another DocGuard version). `--base <ref>` reads the file as committed at that ref, and `--base-baseline <file>` another file; with either, a lowered ratchet file fails. Clock- and commit-dependent validators (each marked `volatile` in the JSON) are reported but not gated unless `ratchet.gate` lists them. `.docguard/ratchet-exceptions.json` or the legacy `.docguard-ratchet-exceptions.json` (or `--exceptions <file>`) holds `{ target, accept, reason }`; each one used is printed. `docguard ratchet` compares the same way without the rest of `ci`. In CI always pass `--base`: without it the run compares with the ratchet file in the checkout, which the change itself can lower, and it prints a note saying so. A validator the ratchet records that no longer runs (turned off, or skipped) is worse unless an exception names it. `--ratchet` cannot be combined with `--threshold`, `--fail-on-warning` or `--fail-on-inconclusive` (exit 2, a usage error): it is a gate on its own. `--base` must not start with `-`, and the ratchet, base and exceptions files must be inside the project. The finding baseline (`.docguard.baseline.json`, or `.docguard/baseline.json` after consolidation) is a different file: it hides each known finding.
+
+### `docguard ratchet`
+
+**Write or check the totals that may not get worse.** The ratchet file records the score, the blocking findings and the failures of each validator. `ratchet` runs no second analysis: it reads the data `ci` computes. It is the same gate as `ci --ratchet`, without the rest of `ci`.
+
+```bash
+npx docguard-cli ratchet --update                       # Write the current totals; commit the file
+npx docguard-cli ratchet                                # Compare with the file in the checkout
+npx docguard-cli ratchet --base origin/main             # Compare with the file as committed at a ref
+npx docguard-cli ratchet --base-baseline other.json     # Compare with another ratchet file
+npx docguard-cli ratchet --exceptions exceptions.json   # Accepted values, each with a reason
+```
+
+The default file is `.docguard/ratchet.json`, or the legacy `.docguard-ratchet.json` (see [State files](configuration.md#state-files)). Exit codes: `0` nothing got worse, `1` a total got worse, `2` an input could not be read or compared. It differs from the finding baseline, which hides each known finding and fails on new ones.
+
+### `docguard hooks` (deprecated)
+
+**Install git hooks** for automatic validation. Deprecated since v0.20: new work uses `docguard init --with hooks`. The legacy form keeps working until v1.0 and prints a warning (`hooks --claude` is not deprecated).
 
 ```bash
 npx docguard-cli hooks              # Install all hooks
@@ -995,9 +1122,9 @@ npx docguard-cli watch              # Watch and re-run guard
 npx docguard-cli watch --auto-fix   # Also output AI fix prompts on failure
 ```
 
-### `docguard badge`
+### `docguard badge` (deprecated)
 
-**Generate shields.io badges** for README.
+**Generate shields.io badges** for README. Deprecated since v0.20: new work uses `docguard init --with badge`.
 
 ```bash
 npx docguard-cli badge
@@ -1025,21 +1152,6 @@ prose sections a document has, or the document itself. `--since <ref>` exits 1
 when git cannot resolve the ref; outside a git repository it notes "git
 unavailable" and syncs everything.
 
-### `docguard upgrade`
-
-**Two jobs.** It checks npm for a newer DocGuard release, and it checks whether
-the project's `.docguard.json` schema is behind the CLI.
-
-```bash
-npx docguard-cli upgrade                          # report both; contacts npm
-npx docguard-cli upgrade --check-only             # same, exit 1 when either is behind (CI)
-npx docguard-cli upgrade --apply --schema-only    # migrate .docguard.json only: offline, installs nothing
-npx docguard-cli upgrade --apply                  # npm install -g docguard-cli@latest if newer, and migrate
-```
-
-`--apply` alone installs the newer release globally. Guard's "schema is behind"
-note suggests `--apply --schema-only`, which never contacts npm.
-
 ### `docguard diff`
 
 **Show gaps** between documentation and actual codebase.
@@ -1060,6 +1172,32 @@ Every section reads the document guard reads for it. These are the API reference
 
 ---
 
+## Exit codes
+
+| Command | `0` | `1` | `2` | `3` | `4` |
+|---------|-----|-----|-----|-----|-----|
+| `guard` | Pass | Errors; any warning with `--fail-on-warning` | Warnings only (`0` with `--warnings-exit-zero`) | Errors, no `.docguard.json` | Strict: a check examined nothing, or could not decide |
+| `ci` | Pass | Blocked: errors, score under `--threshold`, `--fail-on-warning`, strict block, bad `--threshold` | Warnings only | not used | not used |
+| `ratchet`, `ci --ratchet` | Nothing got worse | A total got worse | An input could not be read or compared | not used | not used |
+
+Errors win over every other code. `--format json` carries `exitCode` and `outcome` for `guard` and `ci`: gate on those two fields. See [Exit codes in CI](guides/ci.md) for pipeline examples.
+
+## Deprecated forms
+
+These commands still run until v1.0. They print a warning that names the replacement.
+
+| Legacy form | Use instead |
+|-------------|-------------|
+| `docguard setup` | `docguard init --wizard` |
+| `docguard agents` | `docguard init --with agents` |
+| `docguard hooks` | `docguard init --with hooks` |
+| `docguard badge` | `docguard init --with badge` |
+| `docguard llms` | `docguard init --with llms` |
+| `docguard publish` | `docguard init --with publish` |
+| `docguard impact` | `docguard diff --since <ref>` |
+
+`docguard audit` is not deprecated: it is a permanent alias of `docguard guard`. The aliases `dx`, `gen`, `repair`, `update`, `traceability` and others were removed in v0.20.
+
 ## Global Flags
 
 | Flag | Description |
@@ -1067,14 +1205,18 @@ Every section reads the document guard reads for it. These are the API reference
 | `--dir <path>` | Project directory (default: current directory); explicit selection suppresses ancestor-root guidance |
 | `--format <type>` | Output format: `text` (default), `json`, `prompt` |
 | `--verbose` | Show detailed output |
-| `--profile <name>` | Compliance profile: `starter`, `standard`, `enterprise` |
+| `--profile <name>` | Profile: `starter`, `standard`, `cli`, `library`, `enterprise` (with `init`) |
 | `--tax` | Show documentation tax estimate (with `score`) |
+| `--alcoa` | Show the full ALCOA+ data integrity table (with `score`) |
+| `--yes`, `-y` | Skip prompts (with `init`; alias of `--skip-prompts`) |
 | `--auto-fix` | Output AI fix prompts on failure (with `watch`) |
 | `--skip-prompts` | Suppress AI prompts after init |
 | `--auto` | Auto-fix issues (with `fix` command) |
 | `--doc <name>` | Target specific document (with `fix` command) |
 | `--threshold <n>` | Minimum score for CI pass (with `ci` command) |
-| `--fail-on-warning` | Fail CI on warnings (with `ci` command) |
+| `--fail-on-warning` | Fail on warnings with exit `1` (with `guard` or `ci`) |
+| `--warnings-exit-zero` | Exit `0` instead of `2` on advisory warnings (with `guard`) |
+| `--consolidate-state` | Move legacy root state files into `.docguard/` (with `upgrade`; add `--write`) |
 | `--fail-on-inconclusive` | Fail when a check could not decide: `guard` exits 4, `ci` blocks (`CI_INCONCLUSIVE_BLOCKED`) |
 | `--force` | Overwrite existing files |
 | `--help` | Show help |

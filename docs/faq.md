@@ -61,6 +61,8 @@ DocGuard adds three things:
 |-----------|---------|
 | Side project, tutorial, prototype | `starter` |
 | Team project, active development | `standard` (default) |
+| Command line tool, no HTTP API or database | `cli` |
+| Library with a public API, no HTTP API or database | `library` |
 | Regulated, enterprise, compliance | `enterprise` |
 
 ### Can I switch profiles later?
@@ -69,7 +71,7 @@ Yes. Change the `"profile"` field in `.docguard.json` and run `docguard diagnose
 
 ### Can I override specific validators within a profile?
 
-Yes. The profile sets the baseline, and your config overrides it:
+Yes, under `"enforcement": "standard"`. The profile sets the baseline, and your config overrides it:
 
 ```json
 {
@@ -118,7 +120,7 @@ If the tax is HIGH, use the `starter` profile or let your agent do more.
 npx docguard-cli ci --format json --threshold 70
 ```
 
-Exit code 0 means pass. Exit code 1 means fail. Use `--threshold` to set the minimum score.
+`ci` exits 0 when everything passes, 1 when the run is blocked (errors, a score under `--threshold`, or `--fail-on-warning` with warnings), and 2 when there are only warnings. Use `--threshold` to set the minimum score. `guard` has more exit codes (0 to 4). See [CI/CD Integration](guides/ci.md) for the full list.
 
 ### Is there a GitHub Action?
 
@@ -145,14 +147,14 @@ enterprise managed-settings allowlist.
 
 ### Does DocGuard block commits?
 
-Only if you install hooks (`docguard hooks`). Without hooks, DocGuard gives advice only.
+Only if you install hooks (`docguard init --with hooks`). Without hooks, DocGuard gives advice only.
 
 ### I ran guard on our legacy repo and got dozens of findings. Now what?
 
 Freeze them, then move forward:
 
 ```bash
-npx docguard-cli guard --update-baseline   # writes .docguard.baseline.json — commit it
+npx docguard-cli guard --update-baseline   # writes .docguard.baseline.json (or .docguard/baseline.json) — commit it
 ```
 
 From then on, guard and ci pass. They suppress the frozen findings **visibly**
@@ -200,28 +202,24 @@ Yes. DocGuard checks documentation structure, not code. It works with any projec
 
 ### Does DocGuard read my code?
 
-Yes. Features such as `generate`, `diff` and `architecture` validation read it. DocGuard reads local files only. It sends no data anywhere.
+Yes. Features such as `generate`, `diff` and `architecture` validation read it. DocGuard reads local files only. It sends no project data anywhere. Only `docguard upgrade` makes a network call: it asks the npm registry for the latest version.
 
 ### Can I disable validators I don't need?
 
-Yes. In `.docguard.json`:
+Not with a `validators` entry alone. Strict is the default enforcement mode. Under strict, a `"validators": { "<key>": false }` entry does not switch a validator off. To switch one off on purpose, use a reasoned waiver in a document:
 
-```json
-{
-  "validators": {
-    "security": false,
-    "freshness": false
-  }
-}
+```markdown
+<!-- docguard:validator security n/a — reason owner:@handle expires:2027-06-30 -->
 ```
 
-Or use a profile that disables them by default (like `starter`).
+Or set `"enforcement": "standard"` in `.docguard.json`. Under `standard`, the `validators` block works as it always has, and a profile such as `starter` turns validators off by default. See [Configuration](configuration.md#enforcement-mode) and [Upgrading to strict](upgrading-to-strict.md).
 
 ### Can my AI agent use DocGuard without parsing CLI output?
 
-Yes. Run the MCP server: `claude mcp add docguard -- npx docguard-cli mcp`
-exposes guard, score, explain, verify-claims and diagnose as native tools for
-Claude, Cursor and any MCP client. For agents that use the CLI, `guard --format json`
+Yes. Run the MCP server: `claude mcp add docguard -- npx -y docguard-cli mcp`
+exposes 14 read-only tools (guard, score, explain, verify, report, doc
+navigation, task context, anchors, diagnose, `docguard_search_docs` and
+`docguard_requirement`) as native tools for Claude, Cursor and any MCP client. For agents that use the CLI, `guard --format json`
 is the stable contract (findings with stable codes). `guard --format sarif`
 feeds GitHub Code Scanning. See [AI Integration](./ai-integration.md).
 

@@ -14,7 +14,7 @@ AID004 and MEM001 to MEM002.
 2. Build the plugin for your harness with AI-DLC's own builder, from this
    folder, naming a project where AI-DLC is configured:
    `AIDLC_PROJECT_DIR=/path/to/project aidlc engine plugin build claude ./dist`.
-3. Add the catalogue and install through your host. For Claude Code:
+3. Add the catalog and install through your host. For Claude Code:
    `/plugin marketplace add ./dist` then `/plugin install docguard@docguard-aidlc`.
    AI-DLC composes it on the next session (`aidlc engine plugin list` shows it).
 

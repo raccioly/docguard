@@ -634,7 +634,7 @@ are the stable interfaces.
 ### Finding Channels
 
 A finding is not uniformly a rule violation. Some are defects the tool can name
-the correction for; others are observations whose judgement belongs to a human.
+the correction for; others are observations whose judgment belongs to a human.
 Reported through a single severity field the two are indistinguishable, and the
 second kind gets "fixed" — a document edited until a message stops printing,
 with no decision made. An implementation that emits findings therefore SHOULD
@@ -666,8 +666,12 @@ accuracy, F1, or a raw false-positive count.
 | Code | Meaning |
 |------|---------|
 | 0 | All checks pass |
-| 1 | One or more errors (hard failures) |
-| 2 | No errors, but warnings present |
+| 1 | One or more errors (hard failures). Also warnings, when the run is set to fail on warnings (`--fail-on-warning`) |
+| 2 | No errors, but warnings present. `--warnings-exit-zero` makes this exit 0 |
+| 3 | Errors, and the project has no `.docguard.json` (not initialized) |
+| 4 | Strict enforcement: a check that applies examined nothing, or a check could not decide |
+
+A conforming tool MAY use only 0, 1 and 2. DocGuard `guard` uses all five. `docguard ci` exits only 0, 1 and 2, and a blocked run is 1.
 
 ---
 
@@ -687,7 +691,7 @@ Spec-Driven Development (SDD) is the **Build phase** of CDD. DocGuard can import
 | `specs/<feature>/spec.md` | `docs-canonical/FEATURES.md` |
 | `specs/<feature>/plan.md` | `docs-canonical/ARCHITECTURE.md` |
 
-Use `docguard init --from-speckit` to bridge.
+Use `docguard generate --spec <area>` to write an as-built Spec Kit spec from existing code. DocGuard also reads `specs/` and `.specify/` when they exist.
 
 > [!TIP]
 > **CDD encompasses SDD.** If you're already using Spec Kit, you're doing Phase 1-2 of CDD. Add DocGuard for Phase 3-4 (Guard + Evolve) and adopt the full CDD lifecycle.
@@ -768,7 +772,7 @@ $ docguard guard
   ⚠️ Test-Spec      6/8 services have tests (75%)
 
   Result: FAIL (1 error, 1 warning)
-  2 to fix · 1 to review  (fix = DocGuard names the correction; review = the judgement is yours)
+  2 to fix · 1 to review  (fix = DocGuard names the correction; review = the judgment is yours)
 ```
 
 The verdict line and the disposition line answer different questions (§8,
@@ -785,7 +789,7 @@ This standard follows [Semantic Versioning](https://semver.org/):
 - **MINOR** — New optional files or validator capabilities
 - **PATCH** — Clarifications, typo fixes, examples
 
-Current version: **v0.1.0** (Draft)
+Current version of this standard: **v0.1** (Draft). It is versioned apart from the DocGuard CLI. See `package.json` for the CLI version.
 
 ---
 

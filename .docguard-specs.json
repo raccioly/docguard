@@ -2542,7 +2542,7 @@
         "artifacts": [
           {
             "path": "specs/122-benchmarks-and-mcp-retrieval/spec.md",
-            "digest": "sha256:365b87f3a4f229ce5cdec60e5edb944fa131630006814c46919cc28b168bc238"
+            "digest": "sha256:d878ccd96ed3f3f52822f2185482d192f966ec35a4e9f0dc9ee5c08844c9d9ea"
           },
           {
             "path": "specs/122-benchmarks-and-mcp-retrieval/plan.md",
@@ -6129,6 +6129,139 @@
             "requirementId": "SC-004",
             "file": "tests/doc-validator-fidelity.test.mjs",
             "line": 16
+          }
+        ]
+      }
+    },
+    {
+      "specId": "docguard.docs-audit-0-54",
+      "path": "specs/126-docs-audit-0-54/spec.md",
+      "reviewed": {
+        "lifecycle": {
+          "approval": "draft",
+          "delivery": "planned",
+          "context": "current",
+          "retirementReason": null,
+          "storage": "working_tree",
+          "persistenceModel": null
+        },
+        "relations": {
+          "extends": [],
+          "duplicates": [],
+          "conflictsWith": [],
+          "supersedes": [],
+          "supersededBy": []
+        },
+        "scope": {
+          "canonicalDocs": []
+        },
+        "reconciliation": {
+          "lastReviewedRevision": null,
+          "outcomes": []
+        }
+      },
+      "intent": {
+        "requirements": [
+          "docguard.docs-audit-0-54#FR-001",
+          "docguard.docs-audit-0-54#FR-002",
+          "docguard.docs-audit-0-54#FR-003",
+          "docguard.docs-audit-0-54#FR-004",
+          "docguard.docs-audit-0-54#FR-005",
+          "docguard.docs-audit-0-54#FR-006",
+          "docguard.docs-audit-0-54#FR-007",
+          "docguard.docs-audit-0-54#FR-008",
+          "docguard.docs-audit-0-54#FR-009",
+          "docguard.docs-audit-0-54#FR-010",
+          "docguard.docs-audit-0-54#SC-001",
+          "docguard.docs-audit-0-54#SC-002",
+          "docguard.docs-audit-0-54#SC-003"
+        ]
+      },
+      "observed": {
+        "artifacts": [
+          {
+            "path": "specs/126-docs-audit-0-54/spec.md",
+            "digest": "sha256:5c4584cb4166ebccab3af8556b61bd763158d7a3fd215eb0c52401ac7723a2e9"
+          },
+          {
+            "path": "specs/126-docs-audit-0-54/plan.md",
+            "digest": "sha256:d0a5d84e6bc2354b445a51e98ed13a67c1844f89bf1dfebc27b835cef06a71bb"
+          },
+          {
+            "path": "specs/126-docs-audit-0-54/tasks.md",
+            "digest": "sha256:9e8bd8d3893035e9028c0f006326f45b5fe9d6829f2b304de4baaecef2397636"
+          }
+        ],
+        "taskCompletion": {
+          "checked": 9,
+          "total": 9
+        },
+        "implementationEvidence": [],
+        "testEvidence": [
+          {
+            "requirementId": "FR-001",
+            "file": "tests/docs-audit-0-54.test.mjs",
+            "line": 36
+          },
+          {
+            "requirementId": "FR-002",
+            "file": "tests/docs-audit-0-54.test.mjs",
+            "line": 49
+          },
+          {
+            "requirementId": "FR-003",
+            "file": "tests/docs-audit-0-54.test.mjs",
+            "line": 66
+          },
+          {
+            "requirementId": "FR-004",
+            "file": "tests/docs-audit-0-54.test.mjs",
+            "line": 85
+          },
+          {
+            "requirementId": "FR-005",
+            "file": "tests/docs-audit-0-54.test.mjs",
+            "line": 105
+          },
+          {
+            "requirementId": "FR-006",
+            "file": "tests/docs-audit-0-54.test.mjs",
+            "line": 117
+          },
+          {
+            "requirementId": "FR-007",
+            "file": "tests/docs-audit-0-54.test.mjs",
+            "line": 126
+          },
+          {
+            "requirementId": "FR-008",
+            "file": "tests/docs-audit-0-54.test.mjs",
+            "line": 133
+          },
+          {
+            "requirementId": "FR-009",
+            "file": "tests/docs-audit-0-54.test.mjs",
+            "line": 145
+          },
+          {
+            "requirementId": "FR-010",
+            "file": "tests/docs-audit-0-54.test.mjs",
+            "line": 152
+          },
+          {
+            "requirementId": "SC-001",
+            "file": "tests/docs-audit-0-54.test.mjs",
+            "line": 161
+          },
+          {
+            "requirementId": "SC-002",
+            "file": "tests/docs-audit-0-54.test.mjs",
+            "line": 171
+          },
+          {
+            "requirementId": "SC-003",
+            "file": "tests/docs-audit-0-54.test.mjs",
+            "line": 153
           }
         ]
       }
@@ -16122,11 +16255,11 @@
           },
           {
             "path": "specs/123-native-trial-fixes/tasks.md",
-            "digest": "sha256:3dcf7a874e5ca97c4108de75841e1931294f94f0e1b214e990e8e52f2b44ca43"
+            "digest": "sha256:b90efb168cbb7f7a2a9491c730549e63ce736fdc71d4728d8df728d905a0cf05"
           }
         ],
         "taskCompletion": {
-          "checked": 5,
+          "checked": 6,
           "total": 6
         },
         "implementationEvidence": [

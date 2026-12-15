@@ -1,5 +1,7 @@
 # Validation — how DocGuard's detectors earn their defaults
 
+<!-- docguard:last-reviewed 2026-12-15 -->
+
 Detector changes should be tested against both synthetic controls and real repository snapshots. The September 2026 field assessment found false positives and unsupported coverage that prior passing tests did not reveal. Historical results below describe their original samples; they are not a current zero-false-positive guarantee. This page
 documents the method and the measured results, in the spirit of an honest
 benchmarks page: what we measured, what we found, and what we do *not* claim.
@@ -35,7 +37,32 @@ supported-case abstentions, or removed evidence. Persisted runtime observations
 remain non-comparable by policy; performance claims require five controlled
 same-session samples.
 
-### Reviewed baseline numbers (`benchmarks/baseline.json`, reviewed 2026-09-14)
+### Reviewed baseline numbers (`benchmarks/baseline.json`, reviewed 2026-12-14)
+
+The current corpus (`benchmarks/corpus.json`) has 61 cases: 30 defect and 30 clean-control
+pairs over 16 validators, plus one unsupported-syntax case that no ratio counts. Of the 30
+repository groups, 25 are synthetic and 5 are pinned public repositories.
+
+| Metric | Point estimate | n | Wilson 95% |
+|--------|----------------|---|------------|
+| Finding precision | 1.000 | 31 true positives, 0 false positives | 0.890 – 1.000 |
+| Finding recall | 1.000 | 31 true positives, 0 missed | 0.890 – 1.000 |
+| Clean-control false-positive case rate | 0.000 | 30 clean controls | 0.000 – 0.114 |
+| Accepted repair rate | null | 0 repairs evaluated | null |
+
+Ten of the 30 pairs (one for each of ten doc-drift validators) are a single synthetic
+4-line fixture each. Raising the lower bound with them does not show stronger evidence on
+real repositories. A per-detector cell is small: most validators have one or two pairs.
+A cell that small says almost nothing on its own.
+
+**Caveat, verbatim from the envelope:** *Benchmark precision on a deliberately
+balanced corpus of 30 defect and 30 clean-control cases across 30 repository
+groups and 30 causal families. This is DocGuard's precision on labeled cases,
+not the probability that a finding in your repository is real; quote every
+ratio with its n and Wilson 95% bound.*
+
+<details>
+<summary>Historical table (v0.40.0 candidate, reviewed 2026-09-14, 12 pairs)</summary>
 
 | Metric | Point estimate | n | Wilson 95% |
 |--------|----------------|---|------------|
@@ -44,14 +71,11 @@ same-session samples.
 | Clean-control false-positive case rate | 0.000 | 12 clean controls | 0.000 – 0.243 |
 | Accepted repair rate | null | 0 repairs evaluated | null |
 
-Per-detector cells are small: security n=20, structure n=2, todoTracking n=2,
-architecture n=0 (`null`). A cell that small says almost nothing on its own.
+That corpus had 12 defect and 12 clean-control cases across 12 repository groups.
+Per-detector cells were smaller still: security n=20, structure n=2, todoTracking n=2,
+architecture n=0 (`null`).
 
-**Caveat, verbatim from the envelope:** *Benchmark precision on a deliberately
-balanced corpus of 12 defect and 12 clean-control cases across 12 repository
-groups and 12 causal families. This is DocGuard's precision on labelled cases,
-not the probability that a finding in your repository is real; quote every
-ratio with its n and Wilson 95% bound.*
+</details>
 
 The envelope's `review.measures` is `benchmark-precision`. DocGuard does not
 publish a calibration document (P(finding is real) under a base rate): the real
@@ -61,12 +85,6 @@ in `guard` output are deterministic strata — a validator's check pass-ratio �
 and were never calibrated against outcomes. The loader
 (`benchmarks/lib/baseline.mjs`) recomputes every ratio from the retained cases
 and rejects an envelope whose numbers or caveat have been edited by hand.
-
-The corpus is six production repositories spanning TypeScript/Next.js SaaS
-applications, a Python data pipeline, a financial research lab, and a
-messaging-platform integration — different sizes, doc cultures, and stacks.
-They are private client/portfolio projects, so results are reported per-repo
-but unnamed.
 
 ## Results — v0.32.0 (graph-informed batch)
 
@@ -116,7 +134,7 @@ tuning; the levers that mattered:
   docs; count claims in this README family are machine-governed
   (Canonical-Sync), so the validator count is checked, not remembered.
 - **Deterministic core:** no LLM calls at validation time, one pinned
-  dependency (`@babel/parser`, with a regex fallback), no network access.
+  dependency (`@babel/parser`, with a regex fallback), and no network access in the core.
 
 ## What we do NOT claim
 

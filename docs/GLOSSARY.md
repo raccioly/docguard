@@ -12,7 +12,7 @@ Code, links, quotes and the headings DocGuard requires are not checked. -->
 
 | Use | Avoid | Meaning |
 |---|---|---|
-| canonical docs | | The documents under `docs-canonical/`, or the ones `docs.roles` maps, that state the design. |
+| canonical docs | canonical documents, canonical documentation | The documents under `docs-canonical/`, or the ones `docs.roles` maps, that state the design. |
 | finding | | One result of a check, with a stable code such as `GLS001`. |
 | validator | | A group of checks that reads one part of the project, for example Doc-Quality. |
 | check | | One test that a validator runs. `guard` counts checks as passed or not. |
@@ -26,3 +26,6 @@ Code, links, quotes and the headings DocGuard requires are not checked. -->
 | guard | | The command that runs every validator and sets the exit code. |
 | strict | | The default enforcement mode: a validator that applies and checked nothing fails the run. |
 | glossary | | This file: one term for each concept, read by the Glossary validator. |
+| state file | | One of the nine files DocGuard keeps in the repository to remember a decision, such as the spec registry or the finding baseline. See the State files table in `docs/configuration.md`. |
+| canonical name | | The path of a state file inside `.docguard/`, for example `.docguard/specs.json`. |
+| legacy name | | The older root path of a state file, for example `.docguard-specs.json`. DocGuard still reads it when the canonical name is absent. |

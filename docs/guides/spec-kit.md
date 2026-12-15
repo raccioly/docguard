@@ -40,6 +40,7 @@ It requires Spec Kit 0.11.2 or later, plus `node` (18 or later) and `npx`.
 | `speckit.docguard.generate` | Draft canonical docs from the existing code |
 | `speckit.docguard.sync` | Refresh code-derived sections and keep human prose |
 | `speckit.docguard.trace` | Requirements traceability matrix |
+| `speckit.docguard.anchors` | List what each requirement tag anchors to (read-only) |
 | `speckit.docguard.brief` | Brief current spec intent and lifecycle before a new spec |
 | `speckit.docguard.preflight` | Gate the generated spec before tasks |
 | `speckit.docguard.complete` | Plan the reviewed implemented-to-verified transaction |
@@ -251,7 +252,7 @@ is only a navigation hint, because the same local ID appears in many specs.
 | `docguard specs --write` | Refresh the observed evidence and keep the reviewed fields | `.docguard-specs.json` |
 | `docguard specs preflight` | Brief the current specs before you write a new one. `BLOCKED` when the registry is stale. | Nothing |
 | `docguard specs preflight --path <spec.md>` | Gate a generated draft: missing or duplicate identity, stale registry, unsafe paths, broken lineage. Text similarity is reported for review and never blocks. | Nothing |
-| `docguard specs approve --id <id> [--delivery <state>] [--persistence <model>] [--canonical-doc <path>]…` | Show an approval, and optionally a delivery state (`planned`, `in_progress`, `implemented`), a persistence model (`living`, `flow_forward`, `flow_back`) and the affected canonical documents (repeatable; each must exist). Add `--write` to record it. | With `--write` |
+| `docguard specs approve --id <id> [--delivery <state>] [--persistence <model>] [--canonical-doc <path>]…` | Show an approval, and optionally a delivery state (`planned`, `in_progress`, `implemented`), a persistence model (`living`, `flow_forward`, `flow_back`) and the affected canonical docs (repeatable; each must exist). Add `--write` to record it. | With `--write` |
 | `docguard specs complete --id <id> --since <ref>` | Plan the implemented-to-verified transaction and list its blockers. Add `--write --reason "<reviewed outcome>"` to apply it. `--canonical-doc <path>` (repeatable) and `--persistence <model>` record the reviewed scope in the same transaction. `--deviation <text>` (repeatable) and `--successor <id>` record accepted deviations and a successor. Ticking boxes in this spec's own `tasks.md` does not block it. | With `--write` |
 | `docguard specs require --since <ref> [--message-file <file>]` | The spec-first gate: exit `1` when a change to governed paths names no spec, `2` when inconclusive | Nothing |
 | `docguard specs reanchor --id <id>` | Move a revision that a squash merge discarded (SPR008) to the matching commit on HEAD's history. `--to <rev> --reason <text>` attests an anchor; `--from <rev>` selects one revision. Add `--write` to apply. | With `--write` |
@@ -273,7 +274,7 @@ Run `docguard explain SPC001` through `SPC008` for details.
   requirement may have no `tasks.md` (SPC003).
 - At least one source file has `@implements <specId>#<req>`, at least one test
   has `@req <specId>#<req>`, and every requirement has evidence (SPC004).
-- `reviewed.scope.canonicalDocs` lists the canonical documents the change
+- `reviewed.scope.canonicalDocs` lists the canonical docs the change
   updated (SPC005). Record them with `--canonical-doc <path>` on `specs approve`
   or `specs complete`. Do not edit the registry by hand.
 - Every file changed since the baseline traces to a spec (SPC006).

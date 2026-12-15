@@ -1,8 +1,8 @@
 # Test Specification
 
-<!-- docguard:version 1.5.6 -->
+<!-- docguard:version 1.6.0 -->
 <!-- docguard:status active -->
-<!-- docguard:last-reviewed 2026-11-13 -->
+<!-- docguard:last-reviewed 2026-12-15 -->
 
 > DocGuard has a single optional-load npm dependency (`@babel/parser`) and an optional `python3` AST tier. CLI integration tests cover the full stack with `node:test` (zero dev dependencies) and exercise both AST extractors (`js-ast`, `py-ast`) plus their regex fallbacks. The Python AST tests skip themselves automatically on a machine that lacks `python3`.
 
@@ -193,6 +193,13 @@ All test files live in `tests/` and match the glob `tests/*.test.mjs` — the te
 | `tools/generate-docs-reference.mjs`, `docs/` site navigation and links | `tests/user-docs.test.mjs` | ✅ |
 | `.github/scripts/jules-policy.mjs`, `.jules/preflight.mjs`, `.jules/setup.sh`, the Jules branch of `auto-merge.yml` | `tests/jules-policy.test.mjs` | ✅ |
 | `.github/workflows/*.yml` permissions, checkout credentials and the release job layout | `tests/workflow-permissions.test.mjs` | ✅ |
+| `cli/run-context.mjs` (per-run cache context), `cli/scanners/lexer/*.mjs` (`core`, `literals`, `floor`, `outline`), `cli/validator-registry.mjs` | `tests/fast-core-and-architecture.test.mjs`, `tests/pattern-lexer.test.mjs`, `tests/docguard-config-schema.test.mjs` | ✅ |
+| `cli/shared-state-paths.mjs` (`.docguard/` state names, `upgrade --consolidate-state`), `init --yes`, `init --baseline`, `score --alcoa`, `--warnings-exit-zero`, the three tier `--help` | `tests/dx-onboarding-and-ux.test.mjs` | ✅ |
+| `cli/scanners/mcp-retrieval.mjs` (`docguard_search_docs`, `docguard_requirement`), the v4 agent benchmark, the ten added precision pairs | `tests/benchmarks-and-mcp-retrieval.test.mjs`, `tests/mcp-doc-tools.test.mjs` | ✅ |
+| Spec 119 fixes: mechanical writers, file transactions, MCP and path confinement, scanner and validator accuracy | `tests/trust-and-safety-fixes.test.mjs` | ✅ |
+| REF003 one-word members and operating-system variables in ENV003 (spec 123) | `tests/native-trial-fixes.test.mjs`, `tests/native-declarations.test.mjs` | ✅ |
+| `action.yml` (duplicate mapping keys) | `tests/action-yml.test.mjs` | ✅ |
+| `cli/commands/mcp.mjs` Streamable HTTP transport (sessions, authentication, the Host check and `--allowed-hosts`, the loopback bind rule) | `tests/mcp-http.test.mjs` | ✅ |
 
 Completion tests cover initial `implemented → verified` delivery, evidence and
 dirty-tree blockers, living-spec `verified → verified` maintenance, and refusal
@@ -234,6 +241,7 @@ of empty repeats driven only by generated lifecycle artifacts.
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.6.0 | 2026-12-15 | DocGuard Team | Freshness review after v0.54.0 (specs 119–123): Source-to-Test Map rows for `run-context`, `shared-state-paths`, `validator-registry`, `mcp-retrieval`, the lexer modules and the tests `trust-and-safety-fixes`, `fast-core-and-architecture`, `dx-onboarding-and-ux`, `benchmarks-and-mcp-retrieval`, `native-trial-fixes`, `action-yml` and `mcp-http`; American spelling |
 | 1.5.6 | 2026-11-14 | DocGuard Team | Document languages, Stage 1: required sections are read by id (`docs.language`, `docs.labelAliases`, the `docguard:heading` marker), STR009 reports a misused marker (spec 104) |
 | 1.5.5 | 2026-11-13 | DocGuard Team | File kinds, Stage 3: identical mirrors are checked once and reported once, PSR007 and PSR008 report mirrors that drifted, GEMINI.md is read for pointers (spec 100) |
 | 1.5.4 | 2026-11-13 | DocGuard Team | File kinds, Stage 2: every walker asks the shared classifier, copies no longer stand in for or hide this project's files, STR008 reports backup documents (spec 100) |
@@ -243,7 +251,7 @@ of empty repeats driven only by generated lifecycle artifacts.
 | 1.5.0 | 2026-11-03 | DocGuard Team | Map specs 081–092 to their suites (verdict contract through parser fuzzing); the hermeticity job covers the sensor's scratch clone and the release gate's copies |
 | 1.4.7 | 2026-11-01 | DocGuard Team | Map spec 080's report-precision and router unresolved-path tests, and `tests/anchor-cache.test.mjs` |
 | 1.4.6 | 2026-10-13 | DocGuard Team | The CI runtime budget is a per-test ceiling at reference-runner speed (`tools/suite-runtime-budget.mjs`, spec 051 FR-007 revision) |
-| 1.4.5 | 2026-10-11 | DocGuard Team | Map `sync-tests.mjs` to its tests; `runCI`, `runSpecs` and `runSyncTests` have behaviour tests (#556) |
+| 1.4.5 | 2026-10-11 | DocGuard Team | Map `sync-tests.mjs` to its tests; `runCI`, `runSpecs` and `runSyncTests` have behavior tests (#556) |
 | 1.4.4 | 2026-10-11 | DocGuard Team | Map the workflow permission rules to `tests/workflow-permissions.test.mjs` (spec 068) |
 | 1.4.3 | 2026-10-11 | DocGuard Team | Fixture git goes through `tests/helpers/git.mjs`; the CI `hermeticity` job; map `demo.mjs` to its tests (spec 066) |
 | 1.4.2 | 2026-10-10 | DocGuard Team | Record the scripted timing source behind the budget tests (spec 062) |
@@ -359,7 +367,7 @@ so a discarded test call cannot hide a later product route.
 Go, Spring and Rails route fixtures are eight reference projects (gin, echo,
 chi, net/http, gorilla/mux with fiber, Spring in Java and in Kotlin, Rails).
 Each ground truth was written from the framework's routing rules before the
-scanner was changed, and the scanner must report exactly that set. Neighbouring
+scanner was changed, and the scanner must report exactly that set. Neighboring
 cases cover router names reused in two functions, same-named methods told apart
 by package and receiver type, cyclic calls, HTTP-client calls, comments,
 `_test.go` files and Feign clients. Prefixes that cannot be read must yield no
@@ -368,7 +376,7 @@ route at all.
 Sinatra, Starlette, Warp, Tide and `net/http`-only Go route fixtures are five
 reference projects run end to end from framework detection, each with a ground
 truth written from the framework's routing rules before its reader existed
-(all five reported no route before). Neighbouring cases cover Sinatra apps
+(all five reported no route before). Neighboring cases cover Sinatra apps
 resolved through project superclasses, `use` and `Rack::URLMap`, Rack::Test
 calls, heredocs and `=begin` blocks; Starlette at both Python tiers and a
 `Router` from another library; Warp alternatives that cannot match; Tide

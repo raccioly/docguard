@@ -11,17 +11,17 @@ Context Protocol tools. Every tool is read-only. It reads the project and never
 writes, scaffolds or calls the network. No tool calls a language model.
 
 ```bash
-npx docguard-cli mcp
+npx -y docguard-cli mcp
 ```
 
-The server speaks JSON-RPC 2.0, one message per line, over stdio by default,
-or over Streamable HTTP with `--transport http`. It implements MCP protocol
-revision `2024-11-05`. It echoes the revision that a client asks for in
-`initialize`. Source: `cli/commands/mcp.mjs`.
+The server has 14 tools. The server speaks JSON-RPC 2.0, one message per line, over stdio by default,
+or over Streamable HTTP with `--transport http`. It answers `initialize`
+with the protocol revision that the client asks for. When the client names
+none, the answer is `2024-11-05`, the revision the server was written for. Source: `cli/commands/mcp.mjs`.
 
 ## Options
 
-`docguard mcp --help` prints the general help. The server reads these options.
+`docguard mcp --help` prints this page's options, not the general help. The server reads these options.
 
 | Option | Default | Effect |
 |---|---|---|
@@ -73,7 +73,7 @@ none.
 | `docguard_guard` | `detail`: `"compact"` (default) or `"full"` | Status (`PASS`, `WARN`, `FAIL`), findings with stable codes and suggestions, next step, coverage, semantic-claim count, per-validator status and counts |
 | `docguard_score` | none | `score`, `grade`, `categories`, `scoreKind` and `assurance` |
 | `docguard_explain` | `code` (required, case-insensitive) | For a finding code: `title`, `help`, `suppress`, `validator`. For a lifecycle blocker code: `kind: "blocker"`, `title`, `help`, `command` |
-| `docguard_verify_evidence` | none | Each statement declared in `.docguard-evidence.json` checked against bounded local sources, with states `verified-within-scope`, `contradicted`, `stale`, `inconclusive`, `unsupported` |
+| `docguard_verify_evidence` | none | Each statement declared in `.docguard/evidence.json` (or `.docguard-evidence.json`) checked against bounded local sources, with states `verified-within-scope`, `contradicted`, `stale`, `inconclusive`, `unsupported` |
 | `docguard_verify_claims` | none | `claimCount`, `verifiedWithinScope`, and `tasks`: documented numbers, limits and enums for the caller to check against the code |
 | `docguard_report` | none | The compliance-evidence bundle: verdict per validator, findings by code, score, ALCOA+ attributes, fix history and a sha256 integrity hash |
 | `docguard_docs_for_path` | `path` (required, project-relative) | Canonical doc lines that name the file, lines in `AGENTS.md`, `CLAUDE.md` and `GEMINI.md`, the `@implements`/`@req` IDs it declares, its `@doc` annotations, and doc sections whose `covers=` includes it |
@@ -82,8 +82,8 @@ none.
 | `docguard_task_context` | `task` (required) | The packet `docguard agent --task <text> --format json` prints: task-linked requirements, code and test pointers, excerpts and verification steps. It abstains when relevance is weak |
 | `docguard_anchors` | `spec`, `file` (optional) | The listing `docguard anchors --format json` prints: each `@implements`/`@req` tag, the requirement it resolves to, and the file, symbol, statement or route it anchors to with its tier, plus problems. Bounded to 200 links; it never writes the anchor lock |
 | `docguard_diagnose` | none | `status`, error and warning counts, `nextStep`, and `problems`: only the validators with errors or warnings, each with its findings and suggestions |
-| `docguard_search_docs` | `query` (required), `scope` (`"all"`, `"canonical"`, `"specs"`, `"agent"`), `limit` (`1..25`, default `10`) | Bounded full-text search across canonical docs, specs, and instruction files: ranked section hits, short snippets, and `docguard_read_section` read hints |
-| `docguard_requirement` | `id` (required, e.g. `specId#FR-001` or `FR-001`) | Resolved requirement definition, spec registry delivery/approval status, `@implements` anchors, and `@req` tests |
+| `docguard_search_docs` | `query` (required), `scope` (`"all"`, `"canonical"`, `"specs"`, `"agent"`), `limit` (`1..25`, default `10`) | Bounded full-text search across canonical docs, specs, and instruction files: ranked section hits, short snippets, and `docguard_read_section` read hints. The query is at most 512 characters and 24 terms. The tool skips a file over 512 KiB and stops after 4 MiB in all. It sets `truncated` when it skips or stops. A snippet is at most 240 characters. It skips files that git ignores, such as `CLAUDE.local.md` |
+| `docguard_requirement` | `id` (required, e.g. `specId#FR-001` or `FR-001`) | Resolved requirement definition, spec registry delivery/approval status, `@implements` anchors, and `@req` tests. A bare ID such as `FR-001` can match many specs: the tool returns at most 25 matches, with `totalMatches` and `truncated` |
 
 ### Compact and full guard responses
 
@@ -141,7 +141,7 @@ Security rules:
   without `--api-key` or `DOCGUARD_API_KEY`, the server refuses to start.
 - With a key set, every request must send `Authorization: Bearer <key>` or
   `X-API-Key: <key>`. Otherwise the answer is `401`.
-- The server checks the `Host` header to prevent DNS rebinding:
+- The server checks the `Host` header to prevent DNS rebinding. A request with a `Host` that is not allowed gets `403`. The rules are:
   - When `--allowed-hosts` (or `DOCGUARD_ALLOWED_HOSTS`) is set, only those comma-separated
     hostnames/IPs are accepted (even when combined with loopback or wildcard binds).
   - Otherwise, on loopback binds (with or without a key), only loopback `Host` headers are accepted.
@@ -161,7 +161,8 @@ When the installed release is more than 14 days old, the `initialize` result
 carries `instructions`. They give the version and its release date, say a newer
 version may exist, and tell the agent to offer `docguard upgrade` and never to
 upgrade without the agreement of the user. The date comes from the
-`CHANGELOG.md` that ships in the package, so the server makes no network call.
+`CHANGELOG.md` when the package has one, and from `releaseDate` in `package.json`
+otherwise (the npm package does not ship `CHANGELOG.md`). The server makes no network call.
 The note is absent in a source checkout and with `DOCGUARD_NO_UPDATE_HINT=1`.
 It never appears in a tool result.
 
@@ -173,7 +174,7 @@ the working directory of the client) and add `--root` for more trees.
 ### Claude Code
 
 ```bash
-claude mcp add docguard -- npx docguard-cli mcp
+claude mcp add docguard -- npx -y docguard-cli mcp
 ```
 
 ### Claude Desktop

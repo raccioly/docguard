@@ -1,6 +1,6 @@
 # DocGuard Roadmap
 
-<!-- docguard:last-reviewed 2026-11-03 -->
+<!-- docguard:last-reviewed 2026-12-15 -->
 
 This file contains current product intent only. Released work belongs in
 `CHANGELOG.md`; implementation history remains recoverable from Git. Completed or
@@ -15,23 +15,33 @@ structural score is useful, but it is not proof that arbitrary prose is true.
 
 Specs 014–051 shipped in v0.43.0 (2026-10-01); specs 036 and 052–064 in
 v0.44.0, 065–067 in v0.44.1, 068–069 in v0.44.2 and 071 in v0.44.3 (all
-2026-10-11); specs 070 and 072–078 in v0.45.0 (2026-10-13). Native
-suppressions for claimspec (issue #420) shipped as spec 057. Two amendments to
-verified specs are merged and wait for the next release: spec 051's CI runtime
-budget is a per-test ceiling (FR-007), and spec 028 reads an over-budget
-reconciliation range in batches (FR-008–FR-010). The `[Unreleased]` section of
-`CHANGELOG.md` lists them. Each spec's `tasks.md` is its checklist.
+2026-10-11); specs 070 and 072–078 in v0.45.0 (2026-10-13). Specs 081–092
+(the DocGuard × AI-DLC program, issue #607, closed) shipped in v0.46.0
+(2026-11-04). Native suppressions for claimspec (issue #420) shipped as spec 057.
+Each spec's `tasks.md` is its checklist.
 
-Specs 081 to 092 (issue #607) wait for the next release in `[Unreleased]`.
-- **Ideas taken from AWS AI-DLC and DORA, re-implemented:**
-  - closed verdicts with observation gaps (081);
-  - an enforcement ladder (083);
-  - accountable waivers (084);
-  - Spec Kit chain coverage (085);
-  - decision records (086).
-- **AWS AI-DLC as a target:** its workspaces are read natively (089), its agent memory is governed (091), and DocGuard runs as an AI-DLC plugin (090).
-- **DORA evidence** (092).
-- **Maintainer tooling:** the release trend gate (087) and the parser fuzz harness (088).
+Later specs, by release:
+
+| Release | Date | Specs |
+|---------|------|-------|
+| v0.48.0 | 2026-11-13 | 094, 095, 097 (strict by default) |
+| v0.49.0 | 2026-11-17 | 093, 098–104 |
+| v0.50.0 | 2026-11-23 | 105 (glossary and plain writing) |
+| v0.51.0 | 2026-11-28 | 106–109 |
+| v0.52.0 | 2026-12-07 | 110–115 (ratchet gate, agent approvals) |
+| v0.53.0 | 2026-12-14 | 116–118 (product secrets, native declarations) |
+| v0.54.0 | 2026-12-15 | 119–123 (trust and safety, fast core, onboarding, MCP retrieval, trial fixes) |
+
+Open work:
+
+- **Issue 740, native language trial:** the report on C++, Swift and Objective-C++
+  has two parts. Spec 123 shipped the REF003 and environment fixes. The part that
+  lets a project list SDK macros for the tree-sitter tier to ignore is in review
+  (spec 124).
+- **Public text after 0.54.0:** spec 126 makes the README, the guides and the
+  canonical docs agree with the CLI.
+- **Spec approval:** several shipped specs still read draft or planned in the spec
+  registry. A person decides when to record their approval.
 
 New work starts with a reviewed specification and measurable acceptance
 criteria rather than an evergreen task list that can become stale.
@@ -232,7 +242,7 @@ workspace-root discovery. Verification passed 1,765 tests on Node 18, 20, 22,
 and 24, package extraction without the optional parser, schema and source syntax
 checks, and the frozen corpus with 24 evaluable cases passing plus one expected
 unsupported dynamic-Python case. Self-guard has no errors; its three DSP001
-warnings are low-confidence review prompts for canonical documents already
+warnings are low-confidence review prompts for canonical docs already
 updated in the same change set.
 
 ### R7 — Task-specific agent context (released in v0.40.0)
