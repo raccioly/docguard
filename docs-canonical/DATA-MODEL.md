@@ -1,13 +1,13 @@
 # Data Model
 
-<!-- docguard:version 0.19.0 -->
+<!-- docguard:version 0.20.0 -->
 <!-- docguard:status active -->
-<!-- docguard:last-reviewed 2026-11-03 -->
+<!-- docguard:last-reviewed 2026-12-15 -->
 
 | Metadata | Value |
 |----------|-------|
 | **Status** | ![Status](https://img.shields.io/badge/status-active-brightgreen) |
-| **Version** | `0.18.0` |
+| **Version** | `0.20.0` |
 | **Database** | None — DocGuard is a stateless CLI tool |
 | **Storage** | File-system only (reads project files, writes generated docs) |
 
@@ -15,7 +15,7 @@
 
 ## Entities
 
-DocGuard uses filesystem artifacts for configuration, optional caches, and history. Commands read project files and produce structured output. The "data model" consists of the configuration schemas, validator output formats, and document metadata structures documented below. All data is file-system based — DocGuard reads `.docguard.json`, scans the project directory, and validates canonical documents against the codebase.
+DocGuard uses filesystem artifacts for configuration, optional caches, and history. Commands read project files and produce structured output. The "data model" consists of the configuration schemas, validator output formats, and document metadata structures documented below. All data is file-system based — DocGuard reads `.docguard.json`, scans the project directory, and validates canonical docs against the codebase.
 
 ## Configuration: `.docguard.json`
 
@@ -162,15 +162,15 @@ normative JSON Schema is `schemas/docguard-specs.schema.json`.
 | `specs[].path` | Projection | Current spec path or former path for a retired record |
 | `specs[].reviewed.lifecycle` | Human review | Orthogonal approval, delivery, context, retirement reason, storage, and persistence policy. `specs approve` records approval and a `planned`, `in_progress` or `implemented` delivery; `specs complete` records `verified` |
 | `specs[].reviewed.relations` | Human review | `extends`, `duplicates`, `conflictsWith`, `supersedes`, and `supersededBy` spec-ID edges |
-| `specs[].reviewed.scope.canonicalDocs` | `specs approve` / `specs complete --canonical-doc` | Canonical documents affected by the specification. Each must exist; stored sorted and deduplicated; a flag replaces the list |
+| `specs[].reviewed.scope.canonicalDocs` | `specs approve` / `specs complete --canonical-doc` | Canonical docs affected by the specification. Each must exist; stored sorted and deduplicated; a flag replaces the list |
 | `specs[].reviewed.scope.sourcePaths` | `generate --spec --write` | Optional. Code areas an as-built spec describes; SPR007 re-scans them. Serialized only when set |
 | `specs[].reviewed.scope.assetPaths` | Human review | Optional. Files the spec owns that cannot carry a spec annotation (digest-pinned fixtures, recorded outputs): `dir/` covers a directory, any other entry one file, no wildcards. Reconciliation links changes under them to the spec; an entry covering no tracked file is SPR009. Serialized only when set |
 | `specs[].idSource` | `specs --write` | Optional. `path` when the spec has no declared `**Spec ID**` and `specRegistry.idFrom` is `path`: the ID came from the folder, and it is kept while the spec's path is unchanged. Absent for a declared ID, so older registries stay byte-identical (`specs/113-spec-ids-from-path`) |
 | `specs[].reviewed.lifecycle.approvedBy` | `specs approve --as/--role` | Optional. Who recorded the approval: `kind` (`person` or `agent`), `role`, and optional `model` and `evidence` (a tracked file). Absent reads as a person. Serialized only when a flag asks for it, so older registries stay byte-identical (`specs/111-agent-approvals`) |
-| `specs[].reviewed.lifecycle.origin` | `generate --spec --write` | Optional. `as_built` marks a spec that records existing behaviour. Absent for forward specs, so older registries stay byte-identical |
+| `specs[].reviewed.lifecycle.origin` | `generate --spec --write` | Optional. `as_built` marks a spec that records existing behavior. Absent for forward specs, so older registries stay byte-identical |
 | `specs[].reviewed.reconciliation.lastReviewedRevision` | Human review | Exact Git revision whose doc impact was reviewed, or `null` |
 | `specs[].reviewed.reconciliation.outcomes` | Human review | Up to 20 reviewed implementation outcomes with revision, bounded rationale, evidence paths, deviations, and optional successor. Evidence paths and deviations are deduplicated and sorted (`localeCompare`); `specs complete` writes them in that order whatever order they were given in |
-| `specs/<feature>/spec.md` outcome line, `Blobs:` segment | `specs complete` | Not a registry field (a 0.48.0 reader rejects any new key there): the line ends with `` Blobs: `path`=`blob`, … `` (the git blob id of each evidence file at the reviewed revision), after the cleaned fields. A recorded revision that is not an ancestor of `HEAD` is anchored when the first-parent commit that introduced it into the registry has those blobs (`specs/101-completion-one-commit`). `specs reanchor` backfills it for a record moved by blob equality; a record without it behaves as before. SPR011 compares the latest outcome's blobs, except the spec's canonical documents, with `HEAD` (`specs/103-completion-upkeep`), and `specs complete --stale` writes a new outcome for every spec it flags; a file with an uncommitted tag-only edit records the blob of its working-tree content. `specs complete --write` also moves the spec's `**Status**:` header from a draft value to `Active` |
+| `specs/<feature>/spec.md` outcome line, `Blobs:` segment | `specs complete` | Not a registry field (a 0.48.0 reader rejects any new key there): the line ends with `` Blobs: `path`=`blob`, … `` (the git blob id of each evidence file at the reviewed revision), after the cleaned fields. A recorded revision that is not an ancestor of `HEAD` is anchored when the first-parent commit that introduced it into the registry has those blobs (`specs/101-completion-one-commit`). `specs reanchor` backfills it for a record moved by blob equality; a record without it behaves as before. SPR011 compares the latest outcome's blobs, except the spec's canonical docs, with `HEAD` (`specs/103-completion-upkeep`), and `specs complete --stale` writes a new outcome for every spec it flags; a file with an uncommitted tag-only edit records the blob of its working-tree content. `specs complete --write` also moves the spec's `**Status**:` header from a draft value to `Active` |
 | `specs[].reviewed.reconciliation.outcomes[].reanchoredFrom` | `specs reanchor` | Optional: the discarded revision an outcome was recorded at, and `method` — `blob-equal` (evidence compared) or `attested` (with a `reason`, and `differing` evidence paths when the target's bytes differ). Serialized only when set |
 | `specs[].reviewed.reconciliation.outcomes[].approvedBy` | `specs complete`, `complete --stale`, attested `specs reanchor` | Optional, the same shape as `lifecycle.approvedBy`: who recorded this completion. Absent reads as a person. `specs.approvers` in `.docguard.json` decides which kinds each step accepts (SPC009); a recorded kind the policy does not accept is SPR013 |
 | `specs[].reviewed.reconciliation.outcomes[].narrowedFrom` | `specs complete` | Optional: the review reconciled from a newer `--since` because the recorded revision's range exceeded the diff budgets even when read in batches — `revision` (the recorded one), `since`, `skippedCommits` (not reconciled) and `reason` (the budget). Serialized only when set |
@@ -193,7 +193,7 @@ content remain distinct. Additional differences are reported as truncated.
 `docguard specs complete` requires a clean Git revision (changes confined to DocGuard's
 own `.docguard/` state directory still count as clean), coverage for every
 requirement through qualified implementation or test evidence, existing affected
-canonical documents, a supported reconciliation plan, and a guard result without
+canonical docs, a supported reconciliation plan, and a guard result without
 errors. Declared task ledgers must be non-empty and fully checked. An approved
 `living` verification contract may omit the task ledger because its qualified
 requirement evidence is the durable completion proof; other persistence models
@@ -416,7 +416,7 @@ leading `!` is literal ([pattern syntax](../docs/configuration.md), "Excluding p
 | `entries[].kind` | `path`, `code` (inline pragma), `validator` / `section` (N/A marker), `fingerprint` (baseline) |
 | `entries[].pattern` / `codes` / `key` | The glob or fingerprint / the pragma's codes (`null` = any code; `docguard:ignore-secret` is `["SEC*"]`) / the validator key or section id |
 | `entries[].scope` | `all-validators`, `validator:<key>`, `section:<id>`, `line` (the pragma's line and the next), `finding` |
-| `entries[].reason` | What the author wrote, or `null`. Never synthesised |
+| `entries[].reason` | What the author wrote, or `null`. Never synthesized |
 | `entries[].expires` | `YYYY-MM-DD` or `null`; only `.docguardignore` carries one |
 | `entries[].state` | `active`, `expired`, `invalid` (does not apply), `disabled` (baseline off) |
 | `entries[].source` | `{ file, line }` or `{ file, key }` |
@@ -447,9 +447,28 @@ first instant after the stated day. The schemas are vendored byte-identical in
 | `budgets.json` | maintainers | `schemaVersion: 1`; sample count, guard targets, the time and byte budgets, and the agent tasks and MCP calls `tools/budget.mjs` measures |
 | `tools/suite-runtime-reference.json` | maintainers, with `tools/suite-runtime-budget.mjs reference` from CI test TAP | Per-test durations (ms) at reference-runner speed, with the runs they came from (`sources`, `inputs`), `speedFactorRange` and `maxNormalizedTestMs`. Used only to measure a run's speed factor for the per-test ceiling; refreshed when a run shares too few tests with it to measure that factor (`MIN_COMMON` in the tool; specs/051-release-cut-green FR-007) |
 | `benchmarks/agent-context/manifest-v2.json` | frozen once, before any run | Agent-context protocol v2: conditions `task-only`, `context-pack`, `context-pack-symbols`, six tasks with fixture and hidden-evaluator digests, and the promotion rule. Never run: its CLI version and model are unavailable on ChatGPT-account Codex (superseded by v3). `run.mjs` holds its digest and loads it only while every byte matches. Schemas: `docguard-agent-context-benchmark-v2.schema.json`, `docguard-agent-context-result-v2.schema.json` |
+| `benchmarks/agent-context/manifest-v4.json` | frozen once (spec 122), before any run | Agent-context protocol v4 (`docguard-agent-context-v4`): conditions `task-only`, `context-pack` and `mcp-retrieval`, six pinned fixtures, `isolatedCodexHome: true`. `run.mjs --protocol v4` loads it only while its digest matches. See `benchmarks/agent-context/results/README-v4.md` |
 | `benchmarks/agent-context/manifest-v3.json` | frozen once (2026-10-10), before any run | Agent-context protocol v3: v2 with only the executable pin (`model.cliVersion`, `model.id`) changed. `run.mjs` holds its digest, loads it only while every byte matches, and rejects it if anything outside the pin differs from v2. Results: `results/observed-v3.json` in the v2 result format |
 
-`.docguard/` holds only local state: the plan and anchor caches and the staged tree-sitter files above, score history, fix memory, feedback records, the nudge throttle, the context pack and the active context. It ignores itself: the first write creates `.docguard/.gitignore` containing `*` and keeps an existing one, so the project's own `.gitignore` stays as the project wrote it. `git rm -r --cached .docguard` untracks files that an earlier version let a project commit. DocGuard's dirty checks leave `.docguard/` out either way.
+`.docguard/` holds local state, and after `docguard upgrade --consolidate-state --write` it also holds the committed state files in the next section. The local state is the plan and anchor caches and the staged tree-sitter files above, score history, fix memory, feedback records, the nudge throttle, the context pack and the active context. It ignores itself: the first write creates `.docguard/.gitignore` containing `*` and keeps an existing one, so the project's own `.gitignore` stays as the project wrote it. Before consolidation, `git rm -r --cached .docguard` untracks files that an earlier version let a project commit. DocGuard's dirty checks leave `.docguard/` out either way.
+
+## State files
+
+DocGuard keeps nine committed state files. Each has a canonical name under `.docguard/` and a legacy name in the project root (`cli/shared-state-paths.mjs`, spec 121). A reader uses `.docguard/<name>` when it exists and the root name otherwise. New projects still write the root names. `docguard upgrade --consolidate-state` shows the move and `--write` makes it. The move also adds `!<name>` lines to `.docguard/.gitignore` so the nine files are committed, and it points the anchor lock `merge=union` rule in `.gitattributes` at the new name. A file that has a root name and a `.docguard/` name is reported as a duplicate and is not moved.
+
+| State file | Canonical name | Legacy root name | Committed |
+|---|---|---|---|
+| Adoption baseline | `.docguard/baseline.json` | `.docguard.baseline.json` | Yes |
+| Spec lifecycle registry | `.docguard/specs.json` | `.docguard-specs.json` | Yes |
+| Doc dependency lock | `.docguard/doc-lock.json` | `.docguard-doc-lock.json` | Yes |
+| Recorded document reviews | `.docguard/doc-reviews.json` | `.docguard-doc-reviews.json` | Yes |
+| Requirement anchor lock | `.docguard/anchor-lock.jsonl` | `.docguard-anchor-lock.jsonl` | Yes |
+| Evidence file | `.docguard/evidence.json` | `.docguard-evidence.json` | Yes |
+| Ratchet file | `.docguard/ratchet.json` | `.docguard-ratchet.json` | Yes |
+| Ratchet exceptions | `.docguard/ratchet-exceptions.json` | `.docguard-ratchet-exceptions.json` | Yes |
+| Retirement manifest | `.docguard/archive.json` | `.docguard-archive.json` | Yes |
+
+The sections below use the legacy root names. Read each as "the canonical name or the legacy name".
 
 ## Task Context Packet
 
@@ -533,7 +552,7 @@ A finding answers three independent questions, one field each. A single `confide
 | `parserTier` | Which analyzer produced it? | `js-ast`, `py-ast`, `regex-fallback`, `fallback-language`, `mixed`, `not-applicable` |
 | `context` | Where does the evidence sit? (optional, Security SEC001–SEC006 only) | `product`, `test-path`, `demo` |
 
-`disposition` is `act` when DocGuard asserts a defect and names the correction, `escalate` when it reports a signal whose judgement belongs to the reader. A detector may set it explicitly; otherwise it derives from `suggestion.kind` (`fix`/`suppress` → `act`; `review`/`report` → `escalate`), and falls back to `escalate` when the suggestion is absent or malformed — a finding DocGuard can describe but can only describe is one a human should read. The three channels vary independently: FRS002 counts commits read directly from Git, so it is `confidence: high` and `disposition: escalate`. The count is a fact; the inference to staleness remains the reader's call.
+`disposition` is `act` when DocGuard asserts a defect and names the correction, `escalate` when it reports a signal whose judgment belongs to the reader. A detector may set it explicitly; otherwise it derives from `suggestion.kind` (`fix`/`suppress` → `act`; `review`/`report` → `escalate`), and falls back to `escalate` when the suggestion is absent or malformed — a finding DocGuard can describe but can only describe is one a human should read. The three channels vary independently: FRS002 counts commits read directly from Git, so it is `confidence: high` and `disposition: escalate`. The count is a fact; the inference to staleness remains the reader's call.
 
 `evidence` is projected per finding code from the reviewed baseline by the same checked projection that serves `precisionEvidence` (`docguard.precision-evidence-loop#FR-019`). A `measured` entry carries `n`, its Wilson 95% interval, and a point estimate once `n` meets the published floor; an unmeasured code reports `not-measured` and always stands alone, inheriting no sibling's number. The object is frozen and shared per code, so a large run allocates one evidence object per code rather than one per finding.
 
@@ -567,7 +586,7 @@ prefixes that are not literal (`route-unresolved-path`,
 `route-unresolved-prefix`), the Actix, Axum, Rocket, Symfony and Laravel
 readers' (`route-unresolved-path`, `route-unresolved-prefix`,
 `route-unresolved-method`, `route-unresolved-declaration`: a declaration the
-reader recognised but could not turn into a route), and the Python reader's
+reader recognized but could not turn into a route), and the Python reader's
 (`python-unresolved-route-path`, `python-unresolved-include`,
 `django-unresolved-route`, `django-unresolved-include`), minus those in test,
 fixture, example or ignored files (specs 058, 063, 064, 071, 080). `scan.caseNotes` lists
@@ -623,6 +642,7 @@ The `score --format json` output:
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 0.20.0 | 2026-12-15 | DocGuard Team | Freshness review after v0.54.0 (specs 119–123): `.docguard/` holds local state plus the nine committed state files after consolidation, with a State files table of canonical and legacy names (spec 121); the v4 benchmark manifest (spec 122) |
 | 0.19.0 | 2026-11-03 | DocGuard Team | Specs 081–092: verdict, applicability class and observation gaps on every result; `requiredChecks`, `requiredSections` and the `ci` history fields; waiver `owner`/`expires`; the AI-DLC validator, sensor output and caches; the `dora` object; the `docs` map and compact `applicabilityClasses`; `release-gate.json` |
 | 0.18.0 | 2026-11-01 | DocGuard Team | `scan.unresolved` records `router-unresolved-path` for an auth `use()` under a path the router-library reader cannot read (spec 080) |
 | 0.17.0 | 2026-10-13 | DocGuard Team | Freshness review after specs 070–078: the `anchors` configuration block and `validators.requirementAnchors`; the anchor cache and staged tree-sitter files in `.docguard/`; `tools/suite-runtime-reference.json` (spec 051 FR-007) |
@@ -704,7 +724,7 @@ Glossary and plain writing (spec 105). The Glossary validator reads the table of
 Document language (spec 104). `.docguard.json` accepts `docs.language`, a BCP 47 tag matched by its primary subtag (`pt` and `es` ship built-in heading and word sets; any other valid tag has none; an invalid tag is reported and ignored), and `docs.labelAliases`, a flat object keyed by label id whose values are lists of strings that extend the built-in set and never replace it. The ids are the closed list in `cli/shared-labels.mjs` (the N/A slugs of the authoring contract plus the Spec Kit, changelog, decision-status and lifecycle words); a `<!-- docguard:heading <id> -->` comment on the next non-blank line under a heading names one, outside a code fence and outside a larger comment, and works with no `docs.language`. STR009 reports a marker that cannot work. A check that cannot judge a document because of its language lists it in the validator's `unexaminedDocuments` entry `{ path, cause: "language-not-supported", language, sections, reason, howToConfigure }` (or the empty verdict with that cause), which guard JSON carries as `strict.couldNotRead` with the language, the reason and the fix and which never changes the exit code. Doc-Quality's result carries `skippedMetrics: [{ document, code, metric, reason: "language-not-supported", language }]` only when a metric was skipped. v0.48.0 loads the new keys and the marker without error. The id table is in `docs/languages.md`, generated from the registry.
 
 Document discovery does not depend on the default filenames alone. A filename is
-normalised to letters and digits — separators, case and Markdown extension are
+normalized to letters and digits — separators, case and Markdown extension are
 noise — and matched against an alias table per role, so `data_model.md`,
 `datamodel.md`, `Data Model.md` and `DATA-MODEL.md` all resolve to the same
 role, and `API.md` resolves to the API-Reference role. Directory detection is

@@ -11,17 +11,17 @@
 
 # Architecture
 
-<!-- docguard:version 1.17.0 -->
+<!-- docguard:version 1.18.0 -->
 <!-- docguard:status active -->
-<!-- docguard:last-reviewed 2026-11-03 -->
+<!-- docguard:last-reviewed 2026-12-15 -->
 <!-- docguard:validator apiSurface n/a — DocGuard is a CLI and MCP server with no HTTP API; its command and tool surface is checked by Surface-Sync -->
 
 | Metadata | Value |
 |----------|-------|
 | **Status** | ![Status](https://img.shields.io/badge/status-active-brightgreen) |
-| **Version** | `1.16.0` |
-| **Last Updated** | 2026-11-02 |
-| **Project Size** | ~71K lines in 193 files across `cli/` — measured 2026-10-13 with `wc -l` over `cli/**/*.mjs`; re-measure rather than trust this figure |
+| **Version** | `1.18.0` |
+| **Last Updated** | 2026-12-15 |
+| **Project Size** | ~92K lines in 246 files across `cli/` — measured 2026-12-15 with `wc -l` over `cli/**/*.mjs` (all `.mjs` files below `cli/`); re-measure rather than trust this figure |
 
 ---
 
@@ -43,14 +43,14 @@ It targets development teams and AI coding agents that need to maintain document
 | **Analyzer tier** | Decides which analyzer produced each piece of evidence at the two entry points (`parseJsTs`, `extractPythonFiles`), carries `tier`/`tierReason` on scanned items, reports `parserTier` on every finding, and downgrades a validator to `partial` when an AST-capable language was read by the pattern fallback (`regex-fallback`) or when a language with no AST tier was read by pattern (`fallback-language`: Go, Java, Kotlin, Ruby, Rust, PHP, C#). The Environment validator is `partial` when a source language has no env patterns. The symbol map and module graph name the languages the import graph does not read | `cli/shared-source.mjs` (`tierFor`, `summarizeTiers`, `tierApplicability`, `grepEnvUsage`, `LANGUAGE_NAMES`), `cli/scanners/routes.mjs`, `cli/validators/api-surface.mjs`, `cli/validators/environment.mjs` | Findings are retained; only coverage is downgraded. The two tiers give different reasons: a parser was unavailable, or none exists. A package segment (`src/main/java/com/example`, Go `internal/example`) is product code, not an examples directory (specs/043-fallback-language-coverage) |
 | **Python web extraction** | One module outline per Python file, from the `python3` AST tier or the pattern tier when no interpreter is available; the resolvers compose FastAPI/Flask router prefixes across modules, follow Django URL configurations from `ROOT_URLCONF` (including DRF router registrations), classify ORM models (SQLAlchemy, Django, SQLModel) with relationship cardinality, and read `BaseSettings` environment variables | `cli/scanners/py-outline.mjs`, `cli/scanners/py-sources.mjs`, `cli/scanners/python-routes.mjs`, `cli/scanners/python-models.mjs`, `cli/scanners/py-env.mjs`, `cli/scanners/py-ast.mjs` | Both tiers share the resolvers, so they differ only in what they can read; pattern-tier facts keep `parserTier: regex-fallback`, lower `generate` confidence and mark their sections partial. Unresolved paths, prefixes and includes are flagged, never guessed, and join the route scan's `unresolved` list so API-surface coverage is `partial` with their count and first location (specs/063-coverage-followups). Schema-Sync reads the same model scanner as `generate` |
 | **Spec Kit artifact coverage** | Treats Spec Kit's own documents as governed. Coverage counts top-level `specs/<feature>/**/*.md` and the constitution under a `specKit` tier. Metrics-Consistency (including `MET004` dependency claims) and Reference-Existence read the constitution | `cli/scanners/speckit.mjs` (`findConstitution`), `cli/commands/guard.mjs`, `cli/validators/metrics-consistency.mjs`, `cli/validators/reference-existence.mjs` | The constitution usually lives in a dot directory the walkers skip, so it is located explicitly. Nested fixture `specs/` trees are not the project's artifacts |
-| **Headline coverage** | Reports how many validators actually checked beside the passed/total check count, and caps the badge colour at `green` when any active validator was partial, unsupported, missing a prerequisite, or errored | `cli/commands/guard.mjs` (`badgeColor`, `incompleteCoverage`) | `no-matches` keeps the top grade: a validator that ran and found nothing applicable completed its job |
-| **Finding channels** | Separates the three questions a finding answers — does CI block (`severity`), who decides (`disposition`), how well is the code measured (`evidence`), and which analyzer produced it (`parserTier`) — so a certain observation is never labelled uncertain and the feedback loop samples the labels that have never been validated | `cli/findings.mjs`, `cli/precision-evidence.mjs`, `cli/writers/sarif.mjs` | Channels are additive to the published finding contract; `confidence` keeps its meaning as the detector's certainty in its own observation |
-| **Precision evidence** | Runs labelled synthetic and exact-commit public cases, separates deterministic results from observations, calculates null-safe quality metrics and confidence bounds, compares case-first baselines, persists them in a provenance envelope whose measure (`benchmark-precision`) and caveat are derived from the cases and re-verified on load, and projects per-code evidence into a generated module the CLI quotes at finding time | `benchmarks/`, `cli/precision-evidence.mjs`, `schemas/docguard-benchmark.schema.json`, `schemas/docguard-benchmark-baseline.schema.json`, `schemas/docguard-precision-evidence.schema.json` | External runs are explicit; third-party project code is never executed and disposable checkouts are removed by default |
+| **Headline coverage** | Reports how many validators actually checked beside the passed/total check count, and caps the badge color at `green` when any active validator was partial, unsupported, missing a prerequisite, or errored | `cli/commands/guard.mjs` (`badgeColor`, `incompleteCoverage`) | `no-matches` keeps the top grade: a validator that ran and found nothing applicable completed its job |
+| **Finding channels** | Separates the three questions a finding answers — does CI block (`severity`), who decides (`disposition`), how well is the code measured (`evidence`), and which analyzer produced it (`parserTier`) — so a certain observation is never labeled uncertain and the feedback loop samples the labels that have never been validated | `cli/findings.mjs`, `cli/precision-evidence.mjs`, `cli/writers/sarif.mjs` | Channels are additive to the published finding contract; `confidence` keeps its meaning as the detector's certainty in its own observation |
+| **Precision evidence** | Runs labeled synthetic and exact-commit public cases, separates deterministic results from observations, calculates null-safe quality metrics and confidence bounds, compares case-first baselines, persists them in a provenance envelope whose measure (`benchmark-precision`) and caveat are derived from the cases and re-verified on load, and projects per-code evidence into a generated module the CLI quotes at finding time | `benchmarks/`, `cli/precision-evidence.mjs`, `schemas/docguard-benchmark.schema.json`, `schemas/docguard-benchmark-baseline.schema.json`, `schemas/docguard-precision-evidence.schema.json` | External runs are explicit; third-party project code is never executed and disposable checkouts are removed by default |
 | **Documentation site and generated references** | `docs/` is the GitHub Pages site (Just the Docs remote theme in `docs/_config.yml`, which Pages builds itself; no build step or dependency in the repository). `npm run docs:reference` renders `docs/reference/findings.md` from the `CODES` and `BLOCKER_CODES` registries and `explain`'s `DISPLAY_NAMES`; `npm run llms` renders `llms.txt`/`llms-full.txt` | `docs/`, `tools/generate-docs-reference.mjs`, `tools/generate-llms.mjs` | `tests/user-docs.test.mjs` and `tests/llms-bundle-drift.test.mjs` fail on a stale generated file and name the command. `docs/`, `CHANGELOG.md`, and `tools/` are not shipped in the npm package (specs/053-user-documentation, specs/120-fast-core-and-architecture) |
 | **Non-regression budgets** | Compares a PR with its base on one runner: interleaved guard wall time, self-guard error findings, agent-facing output bytes, packed package weight and runtime dependencies, against the ratios and floors in `budgets.json`; `Budget-Exempt` waives one metric with a reason; the release gate also reads `Benchmark-Rebaselined` lines from the CHANGELOG | `tools/budget.mjs`, `budgets.json` | CI `budget` job; development tooling, not shipped in the npm package |
 | **Parser fuzz harness** | A seeded, dependency-free fuzzer runs 19 text parsers on generated Markdown, Spec Kit and AI-DLC shapes and on pathological inputs up to about 200 KB, requiring no throw, the same answer twice, and time linear in the input; `--save` shrinks and keeps a failing input for replay (spec 088) | `tools/fuzz.mjs` | `npm test` runs a fixed seed; development tooling, not shipped |
 | **Release trend gate** | Compares a release candidate with the previous release tag: both CLIs over the `release-gate.json` corpus, one fresh copy each, serially. Every finding code whose findings changed, and any exit-code change, must be named in the CHANGELOG section being released. Budgets and the precision benchmark are re-run against the previous tag (spec 087) | `tools/release-ab.mjs`, `release-gate.json` | `release.yml` `release-gate` job, needed by `create-release`; development tooling, not shipped |
-| **Recorded document reviews** | `review --accept <doc>` records the commit and a fingerprint of every file a document references in `.docguard-doc-reviews.json`. Freshness measures each reference from the later of the review point and the referencing line's last edit (one `git diff --numstat` per review point; blame and a re-measure only for references over the threshold) and reports FRS006 (agent instructions name a file most of whose lines are new since the review), FRS007 (scripts or top-level directories added since the review, never mentioned); `agentInstructionDocsWithoutReviewPoint` lists documents with no review point for spec 097's `needs-declaration`; FRS009 (marker moved without a recorded review) and FRS010 (unreadable reviews file). Canonical documents get the evidence on FRS002. Guard prints a stale-instructions line first and lists them in `staleInstructions[]` | `cli/scanners/doc-reviews.mjs`, `cli/scanners/reference-staleness.mjs`, `cli/scanners/recorded-review-signals.mjs`, `cli/commands/review.mjs`, `cli/commands/guard.mjs` | Separate file from the doc lock (its unknown-field rule would break older readers); future fields under `extensions`; FRS006 is emitted for the agent-instruction role only (spec 095) |
+| **Recorded document reviews** | `review --accept <doc>` records the commit and a fingerprint of every file a document references in `.docguard-doc-reviews.json`. Freshness measures each reference from the later of the review point and the referencing line's last edit (one `git diff --numstat` per review point; blame and a re-measure only for references over the threshold) and reports FRS006 (agent instructions name a file most of whose lines are new since the review), FRS007 (scripts or top-level directories added since the review, never mentioned); `agentInstructionDocsWithoutReviewPoint` lists documents with no review point for spec 097's `needs-declaration`; FRS009 (marker moved without a recorded review) and FRS010 (unreadable reviews file). Canonical docs get the evidence on FRS002. Guard prints a stale-instructions line first and lists them in `staleInstructions[]` | `cli/scanners/doc-reviews.mjs`, `cli/scanners/reference-staleness.mjs`, `cli/scanners/recorded-review-signals.mjs`, `cli/commands/review.mjs`, `cli/commands/guard.mjs` | Separate file from the doc lock (its unknown-field rule would break older readers); future fields under `extensions`; FRS006 is emitted for the agent-instruction role only (spec 095) |
 | **Doc dependency lock** | A doc section declares the code it describes (`covers=` on its `docguard:section` marker); `review --accept` records AST or content fingerprints in `.docguard-doc-lock.json`; the Doc-Dependency validator reports a covered symbol whose code changed (DLK001), a dependency that no longer resolves, an unaccepted or orphaned entry, or an unreadable lock | `cli/scanners/doc-deps.mjs`, `cli/scanners/fingerprint.mjs`, `cli/scanners/py-anchors.mjs`, `cli/validators/doc-dependency.mjs`, `cli/commands/review.mjs` | Opt-in by declaration; only `review` writes the lock; runs in `--changed-only` pre-commit mode |
 | **Requirement anchors** | Each `@implements`/`@req` tag anchors to the code under it (file, qualified symbol, statement or route) through Babel, one batched `python3` run, or the self-checking pattern lexer (`cli/scanners/pattern-lexer.mjs` over `cli/scanners/lexer/{literals,core,floor,outline}.mjs`); each link carries an exact, a floor and a requirement fingerprint (`dg1:`). `fingerprint.mjs` holds both the doc lock's `doclock-v0` algorithm and the anchors' `v1`. A link whose code changed lists the tests citing its requirement; `testguard-evidence.mjs` reads saved TestGuard evidence to mark one re-verified. `--orphans` lists untagged exported units under governed paths, and dispositions record why one has no requirement. `trace --matrix` exports requirement → anchor → test as CSV or ReqIF 1.2 through `cli/writers/trace-matrix.mjs`. With `anchors.import`, StrictDoc and OpenFastTrace tags are read, never written. The opt-in tree-sitter tier (`ts-anchors.mjs`, `ts-decls.mjs`, `ts-anchors-child.mjs`) refines pattern-tier symbols from hash-pinned artifacts; the same child also answers C and C++ names and initializers (`ts-names.mjs`, `native-names.mjs`) for REF003 and the `native-initializer` evidence adapter, without touching anchor spans (spec 118); every parse first replaces the C and C++ macro names `anchors.treeSitter.ignoreMacros` lists with spaces (`ts-macros.mjs`, validated in `shared-ignore-macros.mjs`, spec 124); `tools/anchor-oracle` measures the pattern tier against it in CI. A `docguard:volatile` comment marks its line, and every tier fingerprints what lies wholly on that line as a placeholder, from one set of marked lines per file (`volatileLinesFor`) | `cli/scanners/anchor-tags.mjs`, `cli/scanners/anchors.mjs`, `cli/scanners/pattern-lexer.mjs`, `cli/scanners/lexer/`, `cli/scanners/anchor-cache.mjs`, `cli/scanners/requirement-docs.mjs`, `cli/scanners/testguard-evidence.mjs`, `cli/scanners/ts-anchors.mjs`, `cli/scanners/ts-decls.mjs`, `cli/scanners/ts-anchors-child.mjs`, `cli/scanners/ts-names.mjs`, `cli/scanners/native-names.mjs`, `cli/scanners/ts-macros.mjs`, `cli/shared-ignore-macros.mjs`, `cli/validators/requirement-anchors.mjs`, `cli/commands/anchors.mjs`, `cli/writers/trace-matrix.mjs`, `cli/commands/trace.mjs` | Opt-in (`.docguard-anchor-lock.jsonl` or `anchors.enabled`); `anchors` lists in any project; per-file cache in `.docguard/`, untrusted in CI or when tracked |
 | **Version-age note** | Reads the running release's date from `CHANGELOG.md` when present, falling back to `package.json` `releaseDate` when absent (`specs/120-fast-core-and-architecture`); when it is more than 14 days old, the guard text footer, the MCP `initialize` instructions and the context pack say a newer version may exist and name `docguard upgrade` | `cli/release-age.mjs`, `cli/commands/guard.mjs`, `cli/commands/mcp.mjs`, `cli/commands/memory.mjs` | No network call; silent when unsure (no CHANGELOG or `releaseDate`, no heading, bad date, clock before release), in a source checkout, with `DOCGUARD_NO_UPDATE_HINT=1`, and in the guard footer under `CI`; never in JSON, SARIF, JUnit or MCP tool results |
@@ -68,8 +68,9 @@ It targets development teams and AI coding agents that need to maintain document
 | **Compact guard response** | Projects the full guard result so each fact appears once: findings once, each code's agent-facing evidence once, validator status and counts, each standard applicability reason once; the MCP guard tool's default | `cli/shared-guard-json.mjs`, `cli/validator-coverage.mjs` (`STANDARD_APPLICABILITY_REASONS`), `cli/commands/mcp.mjs`, `cli/commands/guard.mjs` (`--compact`) | A projection, never a recomputation; `detail: "full"` and the CLI's default JSON keep the complete contract |
 | **MCP project confinement** | The MCP server serves its `--dir` (else its working directory) plus each `--root`, fixed at startup. A tool call's `projectDir` resolves against the served directory with symlinks followed and must land inside a served root before anything under it is read | `cli/commands/mcp.mjs` (`isWithinRoot`) | Same check over stdio and HTTP; a refused path gets the same error whether or not it exists; a client cannot widen the roots (specs/041-mcp-project-confinement) |
 | **MCP doc navigation** | Exact, bounded answers for agents: which doc lines, instruction lines, requirement IDs and covered sections describe a file; a document's outline; one section or the lines around a reference; the task context packet. One reference matcher shared with `trace --reverse` and `impact`; a path or basename matches only as a whole file name | `cli/scanners/doc-references.mjs`, `cli/shared-headings.mjs`, `cli/commands/mcp.mjs` | Read-only; paths pass the evidence reader's checks; 8 KiB default and 32 KiB cap per section read; no tool calls a model |
+| **MCP document retrieval** | Ranked, bounded search over canonical docs, specs and agent instruction files (`docguard_search_docs`: 512-character query, 24 terms, 512 KiB per file and 4 MiB in total, snippets with `docguard_read_section` hints) and requirement lookup (`docguard_requirement`: a requirement ID with its spec status, `@implements` anchors and `@req` tests, at most 25 matches, cached per tree key). Gitignored local files such as `CLAUDE.local.md` are left out | `cli/scanners/mcp-retrieval.mjs`, `cli/commands/mcp.mjs` | Read-only; confined to the served roots (spec 122); no tool calls a model |
 | **Docs-Sync evidence** | Decides whether a canonical document names a route (DSY001) or service (DSY002) file, reading the documents as a reader sees them: text in HTML comments does not count (comments read through `shared-html-comments.mjs`), a `docguard:section` `covers` entry does. An App Router `route` handler (`app/api/…/route.*`) is named only by the URL path it serves; any other file by the shortest path tail no other checked file shares, matched as a whole word; an `index` or `__init__` file by its directory; a drawn file tree names each entry's path. Messages and warning severities are unchanged. The nudge hook and Diff-Suspicion's `path` kind match whole names the same way (specs 077, 078) | `cli/validators/docs-sync.mjs`, `cli/validators/diff-suspicion.mjs`, `cli/commands/hooks.mjs`, `cli/shared-html-comments.mjs`, `cli/scanners/routes.mjs` | Shared-name decisions are made over every selected file, even under `--changed-only` |
-| **Document fidelity** | Keeps the document validators consistent with each other and honest about a blank template (spec 079). ENV001/ENV002 match headings through `docHasSection`, as STR003 does. DDF002 and `diff` expand single-level brace lists in documented tests (`expandBraces`, at most 64 paths); a brace glob such as `src/**/*.test.{js,jsx}` stays one pattern matched as a union (`documentedTestRegex`, where `**/` also matches no directory). DDF001 reads a negator over a whole coordinated list (the technology must be a list item on both sides, and after the list only artifact nouns may follow before the clause ends, so a predicate is never part of it; the patterns parse one way, so matching stays linear), removal and migration verbs only when the technology (or its blocks, modules, stacks, resources, providers or manifests) is their object, never `no-` compounds or "no matter", and skips change-record sections opened by an H1 or H2 (fence- and comment-aware). Documented tests are read by self-anchored passes, so a code span with spaces never swallows the next one. A canonical document is an unedited scaffold when its authored lines are all lines of its shipped template (a `docs.roles` path is compared with its role's template; a reasoned section N/A marker owns the document): STR006 reports it, docQuality counts none of its checks, and Machine markers does not count it. STR003, STR007 and docQuality read each role's document where `resolveDocPath` finds it, so canonical documents listed in `requiredFiles.canonical` outside `docs-canonical/` are scored and checked, and ALCOA+ counts them (spec 093). `countSyllables` reads its exceptions by own property only, and every dictionary indexed by outside input (CLI arguments, MCP tool names, configuration, document text) is null-prototype. The generic heading synonyms `environment` and `configuration` name a section only as the whole heading (or followed by `reference`), in `docHasSection` and the section writer alike. | `cli/validators/environment.mjs`, `cli/validators/docs-diff.mjs`, `cli/shared-scaffold.mjs`, `cli/validators/structure.mjs`, `cli/commands/score.mjs`, `cli/scanners/agent-readability.mjs`, `cli/validators/doc-quality.mjs` | `tests/doc-validator-fidelity.test.mjs` |
+| **Document fidelity** | Keeps the document validators consistent with each other and honest about a blank template (spec 079). ENV001/ENV002 match headings through `docHasSection`, as STR003 does. DDF002 and `diff` expand single-level brace lists in documented tests (`expandBraces`, at most 64 paths); a brace glob such as `src/**/*.test.{js,jsx}` stays one pattern matched as a union (`documentedTestRegex`, where `**/` also matches no directory). DDF001 reads a negator over a whole coordinated list (the technology must be a list item on both sides, and after the list only artifact nouns may follow before the clause ends, so a predicate is never part of it; the patterns parse one way, so matching stays linear), removal and migration verbs only when the technology (or its blocks, modules, stacks, resources, providers or manifests) is their object, never `no-` compounds or "no matter", and skips change-record sections opened by an H1 or H2 (fence- and comment-aware). Documented tests are read by self-anchored passes, so a code span with spaces never swallows the next one. A canonical document is an unedited scaffold when its authored lines are all lines of its shipped template (a `docs.roles` path is compared with its role's template; a reasoned section N/A marker owns the document): STR006 reports it, docQuality counts none of its checks, and Machine markers does not count it. STR003, STR007 and docQuality read each role's document where `resolveDocPath` finds it, so canonical docs listed in `requiredFiles.canonical` outside `docs-canonical/` are scored and checked, and ALCOA+ counts them (spec 093). `countSyllables` reads its exceptions by own property only, and every dictionary indexed by outside input (CLI arguments, MCP tool names, configuration, document text) is null-prototype. The generic heading synonyms `environment` and `configuration` name a section only as the whole heading (or followed by `reference`), in `docHasSection` and the section writer alike. | `cli/validators/environment.mjs`, `cli/validators/docs-diff.mjs`, `cli/shared-scaffold.mjs`, `cli/validators/structure.mjs`, `cli/commands/score.mjs`, `cli/scanners/agent-readability.mjs`, `cli/validators/doc-quality.mjs` | `tests/doc-validator-fidelity.test.mjs` |
 | **Report precision** | Keeps four findings to what their evidence proves (spec 080). The MET001–MET003 count patterns read a thousands-separated number whole (`1,183` is 1183) and start no count after a word character, separator, decimal point, `#`, `-` or `/`, so an identifier or version fragment (`FR-365`, `#365`, `v3.65`) is not a count; the `replace-count` fix matches the same way, rewrites either spelling of the stale number and keeps the document's digit grouping. `N test files`, `test suites` and the other test nouns that do not name cases are not compared with declared test cases. SPK010 does not report a named path git cannot observe (ignored and untracked, or of unknown ignore status) and stays silent for the feature when git cannot answer; a tracked path the feature never changed is still reported. DSP001 counts word overlap only in each referencing line's context: the row alone for a table row, its section and subsections for a heading, otherwise the smallest heading-bounded section, without the table rows that name another file; headings inside code fences bound nothing. | `cli/validators/metrics-consistency.mjs`, `cli/writers/mechanical.mjs`, `cli/scanners/speckit.mjs`, `cli/validators/diff-suspicion.mjs` | `tests/consumer-report-precision.test.mjs` |
 | **Feedback fixtures** | Validates synthetic reproductions and opposite controls, reduces them under an explicit predicate, derives duplicate identities, and emits test-only contributions | `cli/feedback-fixture.mjs`, `cli/commands/feedback.mjs`, `schemas/docguard-feedback-fixture.schema.json` | Publication remains user-controlled; contribution generation requires reviewed redaction, scope, and benchmark-delta evidence |
 | **Evidence-scoped verification** | Binds one exact Markdown statement to a typed JSON Pointer value, bounded file collection, static Python container literal, or saved upstream compatibility report and returns one of five explicit states | `cli/evidence/`, `cli/validators/evidence.mjs`, `cli/commands/verify.mjs`, `schemas/docguard-evidence.schema.json` | Reads stay local, bounded, non-executable, and symlink/private-path safe; direct verification exits 1 for contradiction/invalid input, 2 for unresolved evidence, and 0 only for verified or unconfigured evidence |
@@ -92,9 +93,9 @@ It targets development teams and AI coding agents that need to maintain document
 | **Agent instruction budget** | Measures every `AGENTS.md` chain from the root to each instruction directory, as Codex loads it (`AGENTS.override.md` replaces `AGENTS.md`), against `agentInstructions.maxBytes` (default 32768) or a per-chain allowance | `cli/scanners/agent-instructions.mjs`, `cli/validators/structure.mjs` | `STR004` is an escalation; `STR005` suggests tightening a slack allowance. Increasing an allowance is a reviewed config change, which the digit-normalized finding baseline could not guarantee |
 | **As-built specs** | `generate --spec <area>` collects deterministic facts under one code area (routes, exported JS/TS symbols, env vars read, entities), renders a Spec Kit spec with one agent-written candidate per fact, and registers it as `origin: as_built` with `sourcePaths`. The Spec-Registry validator re-scans those paths (`SPR007`) | `cli/scanners/as-built.mjs`, `cli/scanners/js-ast.mjs` (`exportedNames`, shared with the symbol map), `cli/commands/generate-as-built.mjs`, `cli/validators/spec-registry.mjs` | DocGuard writes no requirement prose. Facts key on method+path, file+export, name, so line moves never churn them. An App Router handler export is not a second fact beside its route. Route and env facts cite the file and line of the registration or first read. The registry fields are serialized only when set. `--write` commits the spec and its registry entry in one file transaction |
 | **Go, Spring and Rails routes** | Reports each route at the path it is served under. Go (gin, echo, chi, fiber, gorilla/mux, net/http): every router value is a node whose prefix comes from `Group`, chi `Route`/`Mount`, gorilla `PathPrefix().Subrouter()` or `http.StripPrefix`, across blocks, functions and files, resolved after every file is read. Spring (Java and Kotlin): class-level and method mappings, including the `path =`/`value =` forms, arrays, constants and `@RequestMapping(method = …)`. Rails: `config/routes.rb` and the files it `draw`s, with `namespace`, `scope`, nested `resources`, `only:`/`except:`, `member` and `collection` | `cli/scanners/go-routes.mjs`, `cli/scanners/spring-routes.mjs`, `cli/scanners/rails-routes.mjs`, `cli/scanners/route-lexing.mjs`, `cli/scanners/routes.mjs` | No parser: a shared lexer masks comments and strings and pairs brackets, so comments, `_test.go` files, HTTP-client calls and Feign clients do not count. Routes carry `parserTier: fallback-language`. A path or prefix that is not literal, or a Go call with several possible callees, places no route rather than a guessed one (specs/047-go-spring-rails-routes) |
-| **Sinatra, Starlette, Rust builder, Warp and Tide routes** | Reads the frameworks spec 060 added (#519), and the Actix, Axum and Rocket builders spec 071 composes. Sinatra: classic and modular apps (classes inheriting from `Sinatra::Base` across files), `namespace` prefixes, `register`ed extensions, and the prefixes `config.ru` maps or a host app `use`s. Starlette: `Starlette`/`Router` objects join the FastAPI/Flask graph, with their `routes=` lists, `Mount` children and `add_route`. Warp: filter expressions evaluated to path/method alternatives through `and`/`or`, `let` bindings and functions across files, from what `warp::serve` runs. Tide: `at()` trees and `nest()` mounts resolved after every file is read. Actix, Axum and Rocket: `web::scope`/`web::resource`, `Router::new()` and `rocket::build()` nodes mounted by `.service()`, `.configure()`, `.nest()`, `.merge()` and `.mount()` across functions and files, every method of an Axum method router, and handler macros under the scope or mount that registers them. A Go module with only `net/http` is classified so `go-routes.mjs` runs | `cli/scanners/sinatra-routes.mjs`, `cli/scanners/rust-routes.mjs`, `cli/scanners/python-routes.mjs`, `cli/scanners/project-type.mjs`, `cli/scanners/routes.mjs` | No parser for Ruby or Rust: a tokenizer (Ruby) or the shared lexer (Rust) masks comments and strings first. Ruby and Rust routes carry `parserTier: fallback-language`, Starlette routes the Python tier. A path that is not literal is omitted, and the API-surface coverage reason counts the omissions (specs/060-more-route-frameworks); the builder reader records what it recognised but could not place in `scan.unresolved` (specs/071-real-project-route-gaps) |
+| **Sinatra, Starlette, Rust builder, Warp and Tide routes** | Reads the frameworks spec 060 added (#519), and the Actix, Axum and Rocket builders spec 071 composes. Sinatra: classic and modular apps (classes inheriting from `Sinatra::Base` across files), `namespace` prefixes, `register`ed extensions, and the prefixes `config.ru` maps or a host app `use`s. Starlette: `Starlette`/`Router` objects join the FastAPI/Flask graph, with their `routes=` lists, `Mount` children and `add_route`. Warp: filter expressions evaluated to path/method alternatives through `and`/`or`, `let` bindings and functions across files, from what `warp::serve` runs. Tide: `at()` trees and `nest()` mounts resolved after every file is read. Actix, Axum and Rocket: `web::scope`/`web::resource`, `Router::new()` and `rocket::build()` nodes mounted by `.service()`, `.configure()`, `.nest()`, `.merge()` and `.mount()` across functions and files, every method of an Axum method router, and handler macros under the scope or mount that registers them. A Go module with only `net/http` is classified so `go-routes.mjs` runs | `cli/scanners/sinatra-routes.mjs`, `cli/scanners/rust-routes.mjs`, `cli/scanners/python-routes.mjs`, `cli/scanners/project-type.mjs`, `cli/scanners/routes.mjs` | No parser for Ruby or Rust: a tokenizer (Ruby) or the shared lexer (Rust) masks comments and strings first. Ruby and Rust routes carry `parserTier: fallback-language`, Starlette routes the Python tier. A path that is not literal is omitted, and the API-surface coverage reason counts the omissions (specs/060-more-route-frameworks); the builder reader records what it recognized but could not place in `scan.unresolved` (specs/071-real-project-route-gaps) |
 | **Laravel, Symfony and ASP.NET Core routes** | Reports each route at the path it is served under. Laravel: the route files the app loads (`bootstrap/app.php` `withRouting`, else `RouteServiceProvider` mappings, else `routes/web.php` and `routes/api.php` under `/api`), with `prefix`/`middleware`/`group` chains and resource expansion. Symfony: `#[Route]` attributes and `@Route` annotations under the class-level route (the route itself on an invokable controller), and `config/routes.yaml` routes and prefixed imports; a declaration no controller reads, and a Laravel route file no application loads, are recorded in `scan.unresolved` (specs/071-real-project-route-gaps). ASP.NET Core: attribute-routed controllers (inherited class routes, verb attributes, `[controller]`/`[action]`/`[area]` tokens) and minimal APIs (`Map*` under `MapGroup` prefixes, followed into the methods a group is passed to). The classifier labels a `Microsoft.NET.Sdk.Web` project ASP.NET Core | `cli/scanners/php-routes.mjs`, `cli/scanners/dotnet-routes.mjs`, `cli/scanners/routes.mjs`, `cli/scanners/project-type.mjs`, `cli/validators/api-surface.mjs` | No parser: per-language lexers mask comments and strings (PHP `#` comments, heredocs, interpolation; C# verbatim, interpolated and raw strings) and reuse the shared bracket pairing. Routes carry `parserTier: fallback-language`. A path or prefix that is not literal is omitted, counted, and reported in the API-surface coverage reason with its first locations (specs/059-php-dotnet-routes). ASP.NET Core routes carry `caseInsensitive: true`, and `compareEndpoints` (`cli/scanners/api-doc.mjs`) ignores case for them only, as ASP.NET Core does; every other framework compares exactly (specs/063-coverage-followups) |
-| **JS/TS extraction** | Route case sensitivity per router (`cli/scanners/route-case.mjs`: each JavaScript framework's router options and app setting, carried down the mount chain, and the NestJS adapter; an unreadable setting compares exactly and is noted, specs/063-coverage-followups); router `.route('/x').get().post()` chains with mount prefixes; per-route auth from the route's own middleware and handler, an earlier `use(auth)`, an auth mount above it, or an App Router `middleware` matcher (a JWT middleware built to let unauthenticated requests through, `passthrough: true` or `credentialsRequired: false`, marks nothing; spec 071); env reads including destructuring, each read site recorded with file, line and default; the App Router `pages/` and `components/` roots; ORM entities (schema files, table builders, document schemas, decorated entity classes with inherited columns, `define`/`init` models) through one discovery (`scanOrmEntities`) that guard's schema check, `generate` and `diff` share | `cli/scanners/js-ast.mjs`, `cli/scanners/routes.mjs`, `cli/shared-source.mjs` (`grepEnvUsage`), `cli/scanners/schemas.mjs`, `cli/validators/schema-sync.mjs`, `cli/scanners/project-type.mjs` | Auth is recognised by name (`requireAuth`, `verifyToken`, `passport.authenticate(...)`, `getServerSession`); text elsewhere in a file never marks a route. A route path that is not literal or a resolvable constant (a runtime template value, a regular expression) is not reported at a placeholder; it goes to `scan.unresolved` and makes the API-surface check `partial`; a path or mount prefix built from same-file or imported `const` strings (through `import` or `require()`) is resolved, and a prefix that cannot be read leaves the routers below it out instead of at the root (specs/064-js-route-shapes). Table schemas come from their ORM config first, else a bounded search; every schema file is read once. The regex fallback reads route chains, per-statement auth, and table and document-schema fields from the same object text; decorated entity classes and model-definition calls are read as decorator and argument text by both tiers and interpreted once; every table, document schema and entity class read records the tier that read it. Framework and ORM names are listed in `docs/commands.md` (`generate`) |
+| **JS/TS extraction** | Route case sensitivity per router (`cli/scanners/route-case.mjs`: each JavaScript framework's router options and app setting, carried down the mount chain, and the NestJS adapter; an unreadable setting compares exactly and is noted, specs/063-coverage-followups); router `.route('/x').get().post()` chains with mount prefixes; per-route auth from the route's own middleware and handler, an earlier `use(auth)`, an auth mount above it, or an App Router `middleware` matcher (a JWT middleware built to let unauthenticated requests through, `passthrough: true` or `credentialsRequired: false`, marks nothing; spec 071); env reads including destructuring, each read site recorded with file, line and default; the App Router `pages/` and `components/` roots; ORM entities (schema files, table builders, document schemas, decorated entity classes with inherited columns, `define`/`init` models) through one discovery (`scanOrmEntities`) that guard's schema check, `generate` and `diff` share | `cli/scanners/js-ast.mjs`, `cli/scanners/routes.mjs`, `cli/shared-source.mjs` (`grepEnvUsage`), `cli/scanners/schemas.mjs`, `cli/validators/schema-sync.mjs`, `cli/scanners/project-type.mjs` | Auth is recognized by name (`requireAuth`, `verifyToken`, `passport.authenticate(...)`, `getServerSession`); text elsewhere in a file never marks a route. A route path that is not literal or a resolvable constant (a runtime template value, a regular expression) is not reported at a placeholder; it goes to `scan.unresolved` and makes the API-surface check `partial`; a path or mount prefix built from same-file or imported `const` strings (through `import` or `require()`) is resolved, and a prefix that cannot be read leaves the routers below it out instead of at the root (specs/064-js-route-shapes). Table schemas come from their ORM config first, else a bounded search; every schema file is read once. The regex fallback reads route chains, per-statement auth, and table and document-schema fields from the same object text; decorated entity classes and model-definition calls are read as decorator and argument text by both tiers and interpreted once; every table, document schema and entity class read records the tier that read it. Framework and ORM names are listed in `docs/commands.md` (`generate`) |
 | **NestJS, Workers and router-library routes** | Reports the routes of NestJS controllers (`@Controller` + method decorators under `setGlobalPrefix`, URI versioning and `RouterModule` paths, auth from guards), of a Cloudflare Worker's `fetch` entry (pathname comparisons, `switch`, keyed tables and `URLPattern` in the entry and the modules it imports, methods from the `request.method` checks around them), of the small edge and Node routers (`basePath`, `base`, `prefix`, `route()` and `use(sub.routes())` mounts and application mounts across files, through `import` and `require`, including a module that exports `sub.routes()`, and OpenAPI route definitions whose `{param}` segments become `:param`), and of file-routed edge functions (each `onRequest*` export of a file under `functions/` at the path its location names, with `_middleware` files as auth evidence for the routes below them, kept only where the output directory's include/exclude routing file lets requests reach them; an output-directory worker file replaces that tree and is read as a `fetch` entry). Each reader is a pure function of file contents; `routes.mjs` gives them their files and records each file's tier and every path a reader could not resolve (`scan.unresolved`) | `cli/scanners/nest-routes.mjs`, `cli/scanners/worker-routes.mjs`, `cli/scanners/router-routes.mjs`, `cli/scanners/pages-routes.mjs`, `cli/scanners/js-route-support.mjs`, `cli/scanners/routes.mjs`, `cli/validators/api-surface.mjs` (`routeScanGaps`) | Syntax tree first, pattern fallback per file; routes carry `tier`. A path that is not literal or a constant the reader resolves (same-file; for the router readers also `const` strings imported from project files) is omitted and makes the API-surface check `partial`, naming the framework, count and first location. Durable Object classes, browser `location.pathname` and modules the Worker entry never imports are not read. A router below a prefix that is not literal reports no route, and an auth `use()` under a path the reader cannot read marks no route as auth: it is recorded as `router-unresolved-path` (specs/080-consumer-report-precision). Framework names are listed in `docs/reference/languages.md` (specs/058-js-framework-routes, specs/064-js-route-shapes) |
 | **Spec-first gate** | Classifies a change between the merge base and HEAD as covered, exempt, not governed, uncovered or inconclusive. It reads governed paths from `specFirst` and resolves spec references against `specs/*/spec.md` and the registry | `cli/scanners/spec-first.mjs`, `cli/commands/specs.mjs` | Read-only. An unresolved reference never passes. Git or inventory failure is inconclusive (exit 2), never a pass. The PR body arrives as a file |
 | **Spec Kit delegation** | The only code that invokes the `specify` CLI: reads its documented `init` options and `--version`, resolves the integration key from `.specify/integration.json` / `init-options.json` / unambiguous agent signals, initializes Spec Kit, registers the packaged DocGuard extension and re-registers it when the registered version differs; writes the extension commands for the `generic` integration, which Spec Kit registers none for | `cli/spec-kit-delegation.mjs`, `cli/ensure-skills.mjs` | Called only by `docguard init` and `upgrade --apply`, and `ensureSkills` runs only from `init` too (the dispatcher installs nothing, so every other command writes only its own outputs, spec 042); argument arrays only; every failure returns a structured result with the CLI's error and a manual command; requires Spec Kit ≥ 0.11.2, the extension's `requires.speckit_version`, read from the manifest as `MIN_SPEC_KIT_VERSION` and checked before initializing or registering (spec 048) |
@@ -237,7 +238,7 @@ guard.mjs
   │
   ▼
 Output (text | json)
-  └── Exit code: 0 (pass) | 1 (fail) | 2 (warn) | 3 (errors, but project not initialised) | 4 (a check that had to decide did not: --fail-on-inconclusive, requiredChecks)
+  └── Exit code: 0 (pass) | 1 (fail) | 2 (warn) | 3 (errors, but project not initialized) | 4 (strict: a check that applies examined nothing, or a check that had to decide did not: --fail-on-inconclusive, requiredChecks) (`--fail-on-warning` makes warnings exit 1; `--warnings-exit-zero` makes them exit 0)
 ```
 
 ### AI Fix Flow: `docguard fix --doc architecture`
@@ -298,6 +299,7 @@ DocGuard declares one exact-pinned runtime dependency, `@babel/parser`. It loads
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.18.0 | 2026-12-15 | DocGuard Team | Freshness review after v0.54.0 (specs 119–123): the MCP document retrieval row (`cli/scanners/mcp-retrieval.mjs`); the guard exit codes name `--fail-on-warning`, `--warnings-exit-zero` and the strict cause of exit 4; the size line re-measured (92K lines in 246 files); one version in the marker and the metadata table; American spelling |
 | 1.17.0 | 2026-11-03 | DocGuard Team | Specs 081–092: verdicts and observation gaps, required checks and policy, owner/expiry on every suppression, Spec Kit chain coverage, decision records, the AI-DLC profile, memory governance and plugin sensor, DORA evidence, the authoring contract, the release trend gate and the parser fuzz harness |
 | 1.16.0 | 2026-11-01 | DocGuard Team | Report precision (MET count patterns, SPK010 unobservable paths, DSP001 reference context) and the router-library unreadable-path auth rule (spec 080) |
 | 1.15.0 | 2026-10-13 | DocGuard Team | Freshness review after specs 070–078: reconciliation reads an over-budget range in batches (spec 028 FR-008); the tree-sitter child and anchor hashes in the built-in module table; metadata table and project size re-measured |
@@ -310,7 +312,7 @@ DocGuard declares one exact-pinned runtime dependency, `@babel/parser`. It loads
 | 1.8.0 | 2026-09-30 | DocGuard Team | `ensureSkills` runs only from `init`; the dispatcher no longer installs skills for other commands (spec 042) |
 | 1.7.0 | 2026-09-30 | DocGuard Team | Freshness review for specs 028–037: layer rules corrected to the code (scanners and validators use the pure section parsers in `writers/`), guard data flow no longer lists a fixed validator set, subprocess and built-in module inventory completed, project size re-measured |
 | 1.6.0 | 2026-09-29 | DocGuard Team | Freshness review for specs 014–026: hook-manager ownership, Spec Kit version floors, the shared test-case counter, subprocess uses, and counts replaced by their authoritative source |
-| 1.5.0 | 2026-09-18 | DocGuard Team | Freshness review: corrected a project-size figure stale since 2026-05-29 and recorded guard exit code 3 for uninitialised projects |
+| 1.5.0 | 2026-09-18 | DocGuard Team | Freshness review: corrected a project-size figure stale since 2026-05-29 and recorded guard exit code 3 for uninitialized projects |
 | 1.4.0 | 2026-09-15 | DocGuard Team | Bound package capability claims to shipped modules, pruned ignored and nested checkout copies from instruction pointers, and made non-clean planned lifecycle state advisory only |
 | 1.3.0 | 2026-09-15 | DocGuard Team | Made managed hooks composable and self-repairing, aligned direct evidence exit codes with guard severity, and exposed field-level registry drift |
 | 1.2.0 | 2026-09-15 | DocGuard Team | Made router mounts symbol-aware and statically composable, retained negative scan evidence as review-only, and aligned monorepo/config/design-sync discovery boundaries |
@@ -336,7 +338,7 @@ Completion also supports reviewed maintenance of a verified or released living s
 
 A completion also records the git blob of every evidence file on its outcome line in the spec (`Blobs:`), written in the same transaction as the registry. A recorded revision that a squash merge or a rebase made unreachable is anchored by those blobs when the first-parent commit that introduced it into the registry has them (`revision-anchor.mjs#locateContentAnchor`, one `git log -S` over the registry and one `git ls-tree`; only the landing commit is cached under `.docguard/`). That commit is also the next completion's diff base. The registry keeps its closed key set, so a 0.48.0 reader loads it unchanged; the spec's own task list is a lifecycle file for its completion, so the tick, the record and the outcome land in one commit (`specs/101-completion-one-commit`).
 
-The Spec-Registry validator also compares a closed spec's latest record with `HEAD` (`scanners/stale-completions.mjs`, SPR011, `specs/103-completion-upkeep`): one `git cat-file --batch-check` over every recorded implementation and test blob, the spec's canonical documents and every hub file (four or more closed specs list it; `files.completionHubs` in guard JSON) left out, and a record without blobs not judged. It reads only `HEAD`'s tree, so it works in a shallow clone. `specs complete --stale` (`completeStale` in `commands/specs.mjs`) closes every flagged spec in one `commitFileTransaction` after planning each against one guard run and one reconciliation per distinct base; a blocked spec means nothing is written. The clean-tree check of `complete` (`nonLifecycleChanges`) also accepts an uncommitted change that only adds the completing spec's own `@implements` or `@req` tags, and a change confined to the spec's `**Status**:` header. `complete` and `--stale` also accept an uncommitted edit of the completing specs' committed implementation and test evidence files and record the blobs of their working-tree content (`evidenceBlobsInTree`), so the edit and the completion are one commit and a per-commit gate passes at each. A batch accepts a tick-only change to the task list of a spec in it, and `recordedBase` looks for the reviewed commit in the whole ancestry of `HEAD` (`reviewedCommitOnHistory`, the oldest twenty candidates) when the first-parent search finds none, so a branch that merged the base branch needs no `--since`.
+The Spec-Registry validator also compares a closed spec's latest record with `HEAD` (`scanners/stale-completions.mjs`, SPR011, `specs/103-completion-upkeep`): one `git cat-file --batch-check` over every recorded implementation and test blob, the spec's canonical docs and every hub file (four or more closed specs list it; `files.completionHubs` in guard JSON) left out, and a record without blobs not judged. It reads only `HEAD`'s tree, so it works in a shallow clone. `specs complete --stale` (`completeStale` in `commands/specs.mjs`) closes every flagged spec in one `commitFileTransaction` after planning each against one guard run and one reconciliation per distinct base; a blocked spec means nothing is written. The clean-tree check of `complete` (`nonLifecycleChanges`) also accepts an uncommitted change that only adds the completing spec's own `@implements` or `@req` tags, and a change confined to the spec's `**Status**:` header. `complete` and `--stale` also accept an uncommitted edit of the completing specs' committed implementation and test evidence files and record the blobs of their working-tree content (`evidenceBlobsInTree`), so the edit and the completion are one commit and a per-commit gate passes at each. A batch accepts a tick-only change to the task list of a spec in it, and `recordedBase` looks for the reviewed commit in the whole ancestry of `HEAD` (`reviewedCommitOnHistory`, the oldest twenty candidates) when the first-parent search finds none, so a branch that merged the base branch needs no `--since`.
 <!-- /docguard:section -->
 
 
@@ -346,7 +348,7 @@ The Spec-Registry validator also compares a closed spec's latest record with `HE
 
 # CI Recipes
 
-<!-- docguard:last-reviewed 2026-11-03 -->
+<!-- docguard:last-reviewed 2026-12-15 -->
 <!-- docguard:status active -->
 
 ## Recipe 1 — Guard (mandatory CI gate)
@@ -359,13 +361,23 @@ Use a fixed tool version, full Git history for freshness, and explicit warning p
 node_modules/.bin/docguard ci --format json --no-history > docguard-report.json
 ```
 
-The CLI exits 0 for pass, 1 for failure, and 2 for warning-only results. A plain shell step treats both 1 and 2 as failures. To permit warnings, capture the exit status explicitly and allow only 0 or 2. To block warnings, use `ci --fail-on-warning`. Severity overrides retain their configured meaning.
+`docguard guard` exit codes:
 
-Exit 2 means "warnings, not gated". A wrapper that accepts it (`docguard ci || [ $? -eq 2 ]`) hides every warning from then on, including new ones. To gate without failing on the warnings you have today, use the warning gate: run `docguard guard --update-baseline` and commit `.docguard.baseline.json` (the finding baseline), then run `docguard ci --fail-on-warning`. Existing warnings stay accepted, and a new one fails. `ci` prints this as its closing line when warnings pass ungated, and `docguard init --with ci` writes a new workflow with the warning gate. In JSON, `blockedBy` lists every cause that blocks a run (`errors`, `unexamined`, `undecided`, `warnings`, `threshold`, `unknown`) beside `outcome`, so a pipeline can tell an error from a validator that examined nothing.
+- 0: pass.
+- 1: errors. With `--fail-on-warning`, warnings also give 1.
+- 2: warnings only. With `--warnings-exit-zero`, warnings give 0, for a hook that must not block.
+- 3: errors in a project with no `.docguard.json`.
+- 4: strict. A check that applies examined nothing, or a check that had to decide did not (see below).
+
+Errors win over every other code. `docguard ci` exits only 0, 1 or 2. A blocked run is 1: errors, a score under `--threshold`, `--fail-on-warning`, or a strict block. Warnings only is 2. A plain shell step treats both 1 and 2 as failures. To permit warnings, capture the exit status and allow only 0 or 2. To block warnings, use `ci --fail-on-warning`. Severity overrides keep their configured meaning.
+
+Exit 2 means "warnings, not gated". A wrapper that accepts it (`docguard ci || [ $? -eq 2 ]`) hides every warning from then on, including new ones. To gate without failing on today's warnings, use the warning gate. Run `docguard guard --update-baseline`. Commit the finding baseline (`.docguard.baseline.json`, or `.docguard/baseline.json` after `upgrade --consolidate-state`). Then run `docguard ci --fail-on-warning`. Existing warnings stay accepted, and a new one fails. `ci` prints this as its closing line when warnings pass ungated, and `docguard init --with ci` writes a new workflow with the warning gate. In JSON, `blockedBy` lists every cause that blocks a run (`errors`, `unexamined`, `undecided`, `warnings`, `threshold`, `unknown`) beside `outcome`, so a pipeline can tell an error from a validator that examined nothing.
+
+The guard JSON also carries `exitCode`, `enforcement` and `checkCoverage`.
 
 ### The ratchet: totals that may not get worse
 
-The finding baseline above hides each known finding. The ratchet file (`.docguard-ratchet.json`, specs/115-ratchet-gate) holds totals instead: the score, the blocking findings, and each validator's failures. Use the finding baseline to start gating new findings; use the ratchet to promise that nothing gets worse while old findings are paid down. They work together.
+The finding baseline above hides each known finding. The ratchet file (`.docguard-ratchet.json`, or `.docguard/ratchet.json` after `upgrade --consolidate-state`; specs/115-ratchet-gate) holds totals instead: the score, the blocking findings, and each validator's failures. Use the finding baseline to start gating new findings; use the ratchet to promise that nothing gets worse while old findings are paid down. They work together.
 
 ```bash
 docguard ratchet --update                                   # write today's totals; commit the file
@@ -381,7 +393,7 @@ With `--ratchet`, the exit code is 0 (nothing worse), 1 (worse) or 2 (cannot com
 
 For a staged rollout, either pin the release line the project already passes with `"enforcement": { "mode": "strict", "asOf": "0.47" }` in `.docguard.json` (checks added to strict later are reported as pending and do not change the exit code), or stay on the earlier behavior with `"enforcement": "standard"`. A `"validators": { "<key>": false }` entry in `.docguard.json` does not switch a check off under strict (guard names the entries it did not honor); a reasoned waiver or `"enforcement": "standard"` does. Do not make the pipeline swallow exit 4 with `|| true`: the run then reads green for a check that examined nothing. `docguard upgrade` prints what the default changes for a project, read-only, and `docs/upgrading-to-strict.md` walks through the ways forward.
 
-To adopt the gate on a repository that already has findings, run `guard --update-baseline` once and commit `.docguard.baseline.json`. Guard and `ci` then suppress up to the frozen number of each finding, report how many they suppressed, and gate everything new; `--no-baseline` shows everything for one run. A finding is matched by its code, file path without line number, and message with numbers masked. TRC004's trailing IR soft-match hint is left out, so adding an unrelated test file does not bring a frozen finding back. A baseline written by an earlier release still matches, and `--update-baseline` rewrites it in the current form (`specs/052-baseline-stable-fingerprint`).
+To adopt the gate on a repository that already has findings, run `guard --update-baseline` once and commit the baseline (`.docguard.baseline.json`, or `.docguard/baseline.json` after `upgrade --consolidate-state`). Guard and `ci` then suppress up to the frozen number of each finding, report how many they suppressed, and gate everything new; `--no-baseline` shows everything for one run. A finding is matched by its code, file path without line number, and message with numbers masked. TRC004's trailing IR soft-match hint is left out, so adding an unrelated test file does not bring a frozen finding back. A baseline written by an earlier release still matches, and `--update-baseline` rewrites it in the current form (`specs/052-baseline-stable-fingerprint`).
 
 When `.docguard-evidence.json` exists, guard also evaluates its declarations.
 Contradictions are high-confidence errors. Stale input digests, missing or
@@ -684,6 +696,8 @@ moves the two medians only one sample apart. A difference under the floor
 `.docguard-anchor-lock.jsonl`, together with a reason, the fingerprints it
 replaced, and a `bulk` flag when it covers more than one link.
 
+After `upgrade --consolidate-state --write` the lock is `.docguard/anchor-lock.jsonl`. Use that path in `CODEOWNERS` and `.gitattributes`; the upgrade rewrites the `.gitattributes` line. The State files table in [DATA-MODEL.md](DATA-MODEL.md#state-files) lists every canonical and legacy name.
+
 **DocGuard authenticates nobody.** An agent can run `accept` as easily as a
 person, so require human review of the lock in the forge. Add this to
 `CODEOWNERS`, and require review from code owners in branch protection:
@@ -732,20 +746,8 @@ because completing a spec is how its links get reviewed.
 
 ## Recipe 4 — Score (track CDD maturity over time)
 
-`score --format json` reports structural maturity. Its numeric threshold is stable, while `assurance` explicitly states that factual accuracy remains unverified. Comparing scores is meaningful only with the same tool/configuration and a comparable coverage scope.
 
-Use guard findings and declared verification evidence for enforcement. A high score alone does not establish current documentation, correct prose, or regulatory compliance.
-
-## Recipe 1b — GitLab CI / Jenkins (JUnit output)
-
-`guard --format sarif` emits SARIF 2.1.0 for GitHub Code Scanning and enterprise dashboards. Every result carries the finding's channels in `properties`: `disposition` (`act` when DocGuard names the correction, `escalate` when the judgement is the reader's), `confidence`, `evidence` (`measured` or `not-measured`), `parserTier`, `reportable`, `suggestionKind`, and the intrinsic and effective severities. Gate automation on `disposition` rather than severity alone — a blocking result can still be an escalation, and applying an automated fix to one silences a signal without resolving it. `parserTier` of `regex-fallback` or `fallback-language` means no syntax tree was available for that file, so absence of a result there is weak evidence.
-
-`guard --format junit` emits a test report suitable for GitLab/Jenkins ingestion. Install a fixed DocGuard version in the job, capture the exit status, and upload the report even on failures. Permitting exit 2 is an explicit warning policy; other nonzero statuses remain failures.
-
-## Recipe 4b — Score history across ephemeral CI runs
-
-
-<!-- truncated: 52 more lines — read docs-canonical/CI-RECIPES.md directly -->
+<!-- truncated: 70 more lines — read docs-canonical/CI-RECIPES.md directly -->
 
 ---
 
@@ -754,14 +756,14 @@ Use guard findings and declared verification evidence for enforcement. A high sc
 
 # Data Model
 
-<!-- docguard:version 0.19.0 -->
+<!-- docguard:version 0.20.0 -->
 <!-- docguard:status active -->
-<!-- docguard:last-reviewed 2026-11-03 -->
+<!-- docguard:last-reviewed 2026-12-15 -->
 
 | Metadata | Value |
 |----------|-------|
 | **Status** | ![Status](https://img.shields.io/badge/status-active-brightgreen) |
-| **Version** | `0.18.0` |
+| **Version** | `0.20.0` |
 | **Database** | None — DocGuard is a stateless CLI tool |
 | **Storage** | File-system only (reads project files, writes generated docs) |
 
@@ -769,7 +771,7 @@ Use guard findings and declared verification evidence for enforcement. A high sc
 
 ## Entities
 
-DocGuard uses filesystem artifacts for configuration, optional caches, and history. Commands read project files and produce structured output. The "data model" consists of the configuration schemas, validator output formats, and document metadata structures documented below. All data is file-system based — DocGuard reads `.docguard.json`, scans the project directory, and validates canonical documents against the codebase.
+DocGuard uses filesystem artifacts for configuration, optional caches, and history. Commands read project files and produce structured output. The "data model" consists of the configuration schemas, validator output formats, and document metadata structures documented below. All data is file-system based — DocGuard reads `.docguard.json`, scans the project directory, and validates canonical docs against the codebase.
 
 ## Configuration: `.docguard.json`
 
@@ -916,15 +918,15 @@ normative JSON Schema is `schemas/docguard-specs.schema.json`.
 | `specs[].path` | Projection | Current spec path or former path for a retired record |
 | `specs[].reviewed.lifecycle` | Human review | Orthogonal approval, delivery, context, retirement reason, storage, and persistence policy. `specs approve` records approval and a `planned`, `in_progress` or `implemented` delivery; `specs complete` records `verified` |
 | `specs[].reviewed.relations` | Human review | `extends`, `duplicates`, `conflictsWith`, `supersedes`, and `supersededBy` spec-ID edges |
-| `specs[].reviewed.scope.canonicalDocs` | `specs approve` / `specs complete --canonical-doc` | Canonical documents affected by the specification. Each must exist; stored sorted and deduplicated; a flag replaces the list |
+| `specs[].reviewed.scope.canonicalDocs` | `specs approve` / `specs complete --canonical-doc` | Canonical docs affected by the specification. Each must exist; stored sorted and deduplicated; a flag replaces the list |
 | `specs[].reviewed.scope.sourcePaths` | `generate --spec --write` | Optional. Code areas an as-built spec describes; SPR007 re-scans them. Serialized only when set |
 | `specs[].reviewed.scope.assetPaths` | Human review | Optional. Files the spec owns that cannot carry a spec annotation (digest-pinned fixtures, recorded outputs): `dir/` covers a directory, any other entry one file, no wildcards. Reconciliation links changes under them to the spec; an entry covering no tracked file is SPR009. Serialized only when set |
 | `specs[].idSource` | `specs --write` | Optional. `path` when the spec has no declared `**Spec ID**` and `specRegistry.idFrom` is `path`: the ID came from the folder, and it is kept while the spec's path is unchanged. Absent for a declared ID, so older registries stay byte-identical (`specs/113-spec-ids-from-path`) |
 | `specs[].reviewed.lifecycle.approvedBy` | `specs approve --as/--role` | Optional. Who recorded the approval: `kind` (`person` or `agent`), `role`, and optional `model` and `evidence` (a tracked file). Absent reads as a person. Serialized only when a flag asks for it, so older registries stay byte-identical (`specs/111-agent-approvals`) |
-| `specs[].reviewed.lifecycle.origin` | `generate --spec --write` | Optional. `as_built` marks a spec that records existing behaviour. Absent for forward specs, so older registries stay byte-identical |
+| `specs[].reviewed.lifecycle.origin` | `generate --spec --write` | Optional. `as_built` marks a spec that records existing behavior. Absent for forward specs, so older registries stay byte-identical |
 | `specs[].reviewed.reconciliation.lastReviewedRevision` | Human review | Exact Git revision whose doc impact was reviewed, or `null` |
 | `specs[].reviewed.reconciliation.outcomes` | Human review | Up to 20 reviewed implementation outcomes with revision, bounded rationale, evidence paths, deviations, and optional successor. Evidence paths and deviations are deduplicated and sorted (`localeCompare`); `specs complete` writes them in that order whatever order they were given in |
-| `specs/<feature>/spec.md` outcome line, `Blobs:` segment | `specs complete` | Not a registry field (a 0.48.0 reader rejects any new key there): the line ends with `` Blobs: `path`=`blob`, … `` (the git blob id of each evidence file at the reviewed revision), after the cleaned fields. A recorded revision that is not an ancestor of `HEAD` is anchored when the first-parent commit that introduced it into the registry has those blobs (`specs/101-completion-one-commit`). `specs reanchor` backfills it for a record moved by blob equality; a record without it behaves as before. SPR011 compares the latest outcome's blobs, except the spec's canonical documents, with `HEAD` (`specs/103-completion-upkeep`), and `specs complete --stale` writes a new outcome for every spec it flags; a file with an uncommitted tag-only edit records the blob of its working-tree content. `specs complete --write` also moves the spec's `**Status**:` header from a draft value to `Active` |
+| `specs/<feature>/spec.md` outcome line, `Blobs:` segment | `specs complete` | Not a registry field (a 0.48.0 reader rejects any new key there): the line ends with `` Blobs: `path`=`blob`, … `` (the git blob id of each evidence file at the reviewed revision), after the cleaned fields. A recorded revision that is not an ancestor of `HEAD` is anchored when the first-parent commit that introduced it into the registry has those blobs (`specs/101-completion-one-commit`). `specs reanchor` backfills it for a record moved by blob equality; a record without it behaves as before. SPR011 compares the latest outcome's blobs, except the spec's canonical docs, with `HEAD` (`specs/103-completion-upkeep`), and `specs complete --stale` writes a new outcome for every spec it flags; a file with an uncommitted tag-only edit records the blob of its working-tree content. `specs complete --write` also moves the spec's `**Status**:` header from a draft value to `Active` |
 | `specs[].reviewed.reconciliation.outcomes[].reanchoredFrom` | `specs reanchor` | Optional: the discarded revision an outcome was recorded at, and `method` — `blob-equal` (evidence compared) or `attested` (with a `reason`, and `differing` evidence paths when the target's bytes differ). Serialized only when set |
 | `specs[].reviewed.reconciliation.outcomes[].approvedBy` | `specs complete`, `complete --stale`, attested `specs reanchor` | Optional, the same shape as `lifecycle.approvedBy`: who recorded this completion. Absent reads as a person. `specs.approvers` in `.docguard.json` decides which kinds each step accepts (SPC009); a recorded kind the policy does not accept is SPR013 |
 | `specs[].reviewed.reconciliation.outcomes[].narrowedFrom` | `specs complete` | Optional: the review reconciled from a newer `--since` because the recorded revision's range exceeded the diff budgets even when read in batches — `revision` (the recorded one), `since`, `skippedCommits` (not reconciled) and `reason` (the budget). Serialized only when set |
@@ -947,7 +949,7 @@ content remain distinct. Additional differences are reported as truncated.
 `docguard specs complete` requires a clean Git revision (changes confined to DocGuard's
 own `.docguard/` state directory still count as clean), coverage for every
 requirement through qualified implementation or test evidence, existing affected
-canonical documents, a supported reconciliation plan, and a guard result without
+canonical docs, a supported reconciliation plan, and a guard result without
 errors. Declared task ledgers must be non-empty and fully checked. An approved
 `living` verification contract may omit the task ledger because its qualified
 requirement evidence is the durable completion proof; other persistence models
@@ -1153,7 +1155,7 @@ with neither means what it meant before the grammar existed.
 | `problem` | `no-pattern`, `unreadable-expiry` or `null` |
 | `line` | 1-based line number |
 
-<!-- truncated: 339 more lines — read docs-canonical/DATA-MODEL.md directly -->
+<!-- truncated: 359 more lines — read docs-canonical/DATA-MODEL.md directly -->
 
 ---
 
@@ -1164,16 +1166,16 @@ with neither means what it meant before the grammar existed.
 
 <!-- docguard:quality negation-load off — an environment doc precisely describes the ABSENCE of requirements (no install step, no database, no credential for the CLI); the prohibitive phrasing is accurate and intentional, not sloppy writing -->
 
-<!-- docguard:version 0.15.0 -->
+<!-- docguard:version 0.17.0 -->
 <!-- docguard:status active -->
-<!-- docguard:last-reviewed 2026-11-03 -->
+<!-- docguard:last-reviewed 2026-12-15 -->
 
-> The DocGuard CLI needs no environment variables. Four optional ones exist: `DOCGUARD_API_KEY` for the HTTP MCP server, `DOCGUARD_BIN` for the DocGuard AI-DLC sensor wrapper, `DOCGUARD_SPECIFY_TIMEOUT_MS` for the calls `docguard init` and `docguard upgrade --apply` make to the `specify` CLI, and `DOCGUARD_NO_UPDATE_HINT` to silence the version-age note. DocGuard has a single optional-load npm dependency (`@babel/parser`) and optionally uses the developer's own `python3`; everything else is Node.js built-ins.
+> The DocGuard CLI needs no environment variables. Five optional ones exist: `DOCGUARD_API_KEY` and `DOCGUARD_ALLOWED_HOSTS` for the HTTP MCP server, `DOCGUARD_BIN` for the DocGuard AI-DLC sensor wrapper, `DOCGUARD_SPECIFY_TIMEOUT_MS` for the calls `docguard init` and `docguard upgrade --apply` make to the `specify` CLI, and `DOCGUARD_NO_UPDATE_HINT` to silence the version-age note. DocGuard has a single optional-load npm dependency (`@babel/parser`) and optionally uses the developer's own `python3`; everything else is Node.js built-ins.
 
 | Metadata | Value |
 |----------|-------|
 | **Status** | ![Status](https://img.shields.io/badge/status-active-brightgreen) |
-| **Version** | `0.15.0` |
+| **Version** | `0.17.0` |
 
 ---
 
@@ -1194,11 +1196,12 @@ with neither means what it meant before the grammar existed.
 > credential of any kind. (Its one npm dependency, `@babel/parser`, needs no
 > configuration.)
 
-Four **optional** variables exist:
+Five **optional** variables exist:
 
 | Variable | When it applies | Purpose |
 |----------|-----------------|---------|
 | `DOCGUARD_API_KEY` | `docguard mcp --transport http`: optional on loopback; **required to bind a non-loopback host** | Shared secret for the HTTP MCP server. Equivalent to `--api-key <key>`, which takes precedence. When set, every request must carry `Authorization: Bearer <key>` or `X-API-Key: <key>`, else `401`. |
+| `DOCGUARD_ALLOWED_HOSTS` | `docguard mcp --transport http` | Comma-separated list of `Host` header names the HTTP MCP server accepts. Equivalent to `--allowed-hosts <csv>`, which takes precedence. A request whose `Host` header is not allowed gets `403`. Without a list, a loopback server accepts loopback names, a server bound to another address accepts that address, and a wildcard bind with an API key accepts any name. |
 | `DOCGUARD_BIN` | The DocGuard AI-DLC plugin's sensor wrapper (`extensions/aidlc/docguard/tools/aidlc-sensor-docguard-guard.ts`) | The DocGuard executable the wrapper runs. Defaults to `docguard` on `PATH`. A path that cannot start makes the sensor report `could-not-run`, never a pass (spec 090). |
 | `DOCGUARD_NO_UPDATE_HINT` | guard text output, the MCP server's instructions, `memory --pack` | `1` turns off the note that the installed release is more than 14 days old (spec 038). The note makes no network call; `CI` set to a non-empty value other than `false` or `0` also silences it in guard's text output. |
 | `DOCGUARD_SPECIFY_TIMEOUT_MS` | `docguard init` and `docguard upgrade --apply` with the `specify` CLI installed | Timeout in milliseconds for each `specify` call. Defaults: 15000 for `specify --version` and `specify init --help`, 60000 for `specify init` and `specify extension add`. A missing, zero or non-numeric value uses the default. |
@@ -1269,7 +1272,7 @@ node cli/docguard.mjs ci --threshold 70 --format json
 
 ## Running inside an agent sandbox
 
-DocGuard needs no network access and no credentials, so a sandbox such as ai-jail can run it
+Analysis commands need no network access and no credentials. Only `upgrade` contacts the npm registry. So a sandbox such as ai-jail can run it
 with the default read-write project mount. `docguard guard` runs fine under `--lockdown`, which
 makes everything read-only. Commands that write into the project need the normal mount:
 `init`, `generate`, `hooks`, `fix --write`, `sync --write`, `review --accept` / `--prune`,
@@ -1314,6 +1317,7 @@ What must be visible:
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 0.17.0 | 2026-12-15 | DocGuard Team | Freshness review after v0.54.0: `DOCGUARD_ALLOWED_HOSTS` for the HTTP MCP server (five optional variables); the marker and metadata version follow the revision table |
 | 0.16.0 | 2026-11-03 | DocGuard Team | Freshness review after specs 081–092: `DOCGUARD_BIN` for the AI-DLC plugin's sensor wrapper; no other variable was added |
 | 0.15.0 | 2026-10-13 | DocGuard Team | Freshness review after specs 070–078: `CI` turns off the anchor cache; the commands that write the anchor lock and the trace matrix; Python anchors without `python3`; the local per-test runtime check (spec 051 FR-007) |
 | 0.14.0 | 2026-10-11 | DocGuard Team | A global `core.hooksPath` makes `hooks` refuse; `/dev/null` falls back to `.git/hooks` (spec 065) |
@@ -1337,9 +1341,9 @@ What must be visible:
 # Requirements
 
 <!-- docguard:quality negation-load off — requirements define explicit failure and non-disclosure boundaries -->
-<!-- docguard:version 0.9.4 -->
+<!-- docguard:version 0.9.5 -->
 <!-- docguard:status active -->
-<!-- docguard:last-reviewed 2026-11-03 -->
+<!-- docguard:last-reviewed 2026-12-15 -->
 
 ## Functional Requirements
 
@@ -1348,10 +1352,10 @@ What must be visible:
 | FR-001 | P1 | Score distinguishes structural maturity from unverified factual accuracy, even when candidate extraction finds nothing. | tests/score-assurance.test.mjs |
 | FR-002 | P1 | Users can dispute any active finding, preview feedback, and prepare public metadata without sharing source-derived strings automatically. | tests/feedback-contributions.test.mjs |
 | FR-003 | P1 | CI, diagnose, and report preserve score assurance limits in machine output. Existing score thresholds keep their numeric meaning. | tests/score-assurance.test.mjs |
-| FR-004 | P1 | Detector quality is measured with independently labelled defect/control pairs, split-safe repository groups, explicit unsupported coverage, null-safe metrics, confidence limits, and case-first baseline comparison. | tests/benchmark-manifest.test.mjs, tests/benchmark-metrics.test.mjs, tests/benchmark-runner.test.mjs |
+| FR-004 | P1 | Detector quality is measured with independently labeled defect/control pairs, split-safe repository groups, explicit unsupported coverage, null-safe metrics, confidence limits, and case-first baseline comparison. | tests/benchmark-manifest.test.mjs, tests/benchmark-metrics.test.mjs, tests/benchmark-runner.test.mjs |
 | FR-005 | P1 | Users can turn a false positive, false negative, unsupported syntax case, ambiguity, or policy dispute into a redaction-attested synthetic fixture with an opposite control, deterministic reduction, duplicate search, and optional test-only contribution. | tests/feedback-fixture.test.mjs, tests/feedback-contributions.test.mjs |
 | FR-006 | P1 | Teams can bind an exact Markdown statement to safe, local, typed evidence and receive scoped verified, contradicted, stale, inconclusive, or unsupported results through verify, guard, and agent assurance without granting whole-document accuracy. Direct verification must fail CI on contradiction or invalid input and distinguish unresolved evidence with the warning exit status. | tests/evidence-manifest.test.mjs, tests/evidence-adapters.test.mjs, tests/evidence-integration.test.mjs |
-| FR-016 | P1 | A finding answers three independent questions in three fields: whether CI blocks (`severity`), who decides (`disposition`: act or escalate), and how well the code is measured (`evidence`), alongside the analyzer that produced it (`parserTier`). A certain observation is never labelled uncertain, and a suggestion with an unsupported kind is omitted rather than coerced. | tests/findings-channels.test.mjs, tests/calibrated-channels-acceptance.test.mjs |
+| FR-016 | P1 | A finding answers three independent questions in three fields: whether CI blocks (`severity`), who decides (`disposition`: act or escalate), and how well the code is measured (`evidence`), alongside the analyzer that produced it (`parserTier`). A certain observation is never labeled uncertain, and a suggestion with an unsupported kind is omitted rather than coerced. | tests/findings-channels.test.mjs, tests/calibrated-channels-acceptance.test.mjs |
 | FR-017 | P1 | Feedback selection covers every finding whose code is unmeasured or whose confidence is low, and discloses what it excludes, so the channel that validates a confidence label is never restricted to findings that label already doubts. | tests/feedback-sampling.test.mjs |
 | FR-018 | P1 | A reviewed disagreement is recorded as a corpus row with rationale, date and opposite control, counted per code and corpus-wide, and excluded from every precision and recall denominator. Removing one fails baseline comparison. | tests/adjudication-record.test.mjs |
 | FR-019 | P1 | The analyzer tier is computed at run time, carried on every finding, and a validator whose inputs fell back to pattern matching for an AST-capable language reports partial coverage naming the cause. Findings are retained; only coverage is downgraded. | tests/parser-tier.test.mjs |
@@ -1396,13 +1400,14 @@ The verification column above links each requirement to executable tests. The te
 
 | Version | Date | Changes |
 |---|---|---|
+| 0.9.5 | 2026-12-15 | Freshness review after v0.54.0 (specs 119–123): every requirement and verification path still holds (each test file exists); American spelling. Those specs state their own requirements under `specs/` |
 | 0.9.4 | 2026-11-03 | Freshness review after specs 081–092: every requirement and verification path still holds. Those specs state their own requirements under `specs/`, and none changes a requirement here |
 | 0.9.3 | 2026-10-13 | Freshness review after specs 070–078: FR-009 reads an over-budget range in batches before it reports partial coverage (spec 028 FR-008); those specs state their own requirements under `specs/` |
 | 0.9.2 | 2026-10-11 | FR-024: hooks are written only into a folder the repository owns (spec 065) |
 | 0.9.1 | 2026-10-10 | Freshness review for specs 038–053: every requirement and verification path still holds; those specs state their own requirements under `specs/`, so none is copied here |
 | 0.9.0 | 2026-09-30 | Add FR-025 (Metrics-Consistency counts what ships and reports each drifted value once); record that the symbol map stays opt-in until the v2 protocol runs |
 | 0.8.0 | 2026-09-29 | Renumber the second FR-016/017/018 rows to FR-022/023/024: each ID was used for two different requirements, and path-qualified test annotations bound to the second meaning |
-| 0.7.0 | 2026-09-18 | Record the uninitialised-project hook boundary (exit 3) and foreign-hook backup protection shipped without a stated requirement |
+| 0.7.0 | 2026-09-18 | Record the uninitialized-project hook boundary (exit 3) and foreign-hook backup protection shipped without a stated requirement |
 | 0.6.0 | 2026-09-15 | Exclude disposable checkout copies from pointer evidence, distinguish shipped capability counts from enabled configuration, and explain non-clean planned registries without weakening traceability |
 | 0.5.0 | 2026-09-15 | Require composable managed hooks, CI-safe evidence exits, and field-level registry drift explanations |
 | 0.4.0 | 2026-09-15 | Make API omission remediation review-only and add field-replay precision contracts for routes, fixtures, histories, monorepos, design sync, and config schemas |
@@ -1418,13 +1423,13 @@ The verification column above links each requirement to executable tests. The te
 # Security
 
 <!-- docguard:quality negation-load off — prohibitions define security boundaries -->
-<!-- docguard:version 0.18.0 -->
+<!-- docguard:version 0.19.0 -->
 <!-- docguard:status active -->
-<!-- docguard:last-reviewed 2026-11-03 -->
+<!-- docguard:last-reviewed 2026-12-15 -->
 
 ## Overview
 
-DocGuard's validation and extraction run on the local machine. They inspect repository content and return findings. The version-age note (spec 038) reads only the `package.json` and `CHANGELOG.md` shipped with DocGuard and the local clock; the one command that contacts a registry is `docguard upgrade`, when the user runs it. Agent integrations inherit the permissions and data-handling policy of the calling agent. A generated prompt does not authorize a network request, a code edit, or publication.
+DocGuard's validation and extraction run on the local machine. They inspect repository content and return findings. The version-age note (spec 038) reads only the `package.json` shipped with DocGuard and the local clock. The npm package does not ship `CHANGELOG.md`, so the note uses `releaseDate` there; it uses the release heading in `CHANGELOG.md` when that file is present. The one command that contacts a registry is `docguard upgrade`, when the user runs it. Agent integrations inherit the permissions and data-handling policy of the calling agent. A generated prompt does not authorize a network request, a code edit, or publication.
 
 The optional MCP server supports stdio and HTTP. Installation, upgrade, publishing, and user-opened feedback links may access external services. Local analysis requires no hosted AI service.
 
@@ -1433,7 +1438,7 @@ The optional MCP server supports stdio and HTTP. Installation, upgrade, publishi
 | Surface | Authentication | Boundary |
 |---|---|---|
 | CLI and stdio MCP | Calling operating-system user | Local filesystem permissions; MCP tool calls are also confined to the served directories |
-| HTTP MCP | Optional API key on loopback; mandatory for non-loopback binding | Host binding, key check, browser-origin validation, and served-directory confinement of `projectDir` in `cli/commands/mcp.mjs` |
+| HTTP MCP | Optional API key on loopback; mandatory for non-loopback binding | Host binding, key check, `Host` header allowlist (a name that is not allowed gets `403`; `--allowed-hosts` or `DOCGUARD_ALLOWED_HOSTS` sets it), browser-origin validation, and served-directory confinement of `projectDir` in `cli/commands/mcp.mjs` |
 | GitHub feedback | User-controlled browser session | Submission occurs only when the user submits a reviewed issue |
 
 The MCP server serves the directory it was started for (`--dir`, else its working directory) and each directory named with `--root <dir>`. The operator sets these at startup; a client cannot widen them. A tool call's `projectDir` is resolved against the served directory, with symlinks followed and letter case as the filesystem stores it, and must land in a served directory or below one. Any other `projectDir` gets an error result that names the served directories, before anything under it is read, and the same error whether or not the path exists. This applies to every tool that takes `projectDir`, over stdio and HTTP. The four documentation tools (`docguard_docs_for_path`, `docguard_doc_structure`, `docguard_read_section`, `docguard_task_context`) return document text, not only findings. Inside a served directory they read through the same safe reader, which refuses `.env*`, `.local`, traversal and symlinked paths, and they bound each answer (8 KiB by default, 32 KiB at most). Serve only the trees clients may read; `--root /` serves everything the account can read. Run the server under an account with only the intended filesystem access. An API key does not provide per-project authorization or a multi-tenant isolation boundary: every client of one server sees every served directory. Network exposure needs deployment-specific access controls.
@@ -1489,7 +1494,7 @@ selected repository.
 Task-context selection reuses the same bounded safe reader. It accepts at most
 2,000 normalized task characters, stores only the task digest in output, and
 does not execute project code, hooks, package managers, an LLM, or network
-requests. Eligible prose is limited to configured canonical documents, approved
+requests. Eligible prose is limited to configured canonical docs, approved
 current specs whose recorded digest matches, and bounded project rules. `.local`,
 environment files, traversal, backslashes, symlinks, oversized files, retired or
 unapproved specs, and stale registry artifacts never enter selected content.
@@ -1517,17 +1522,17 @@ Every other subprocess also takes an argv array and no shell:
 
 Only two shell strings remain, and both are static: `git rev-parse --is-inside-work-tree` (`cli/shared-git.mjs`) and `which specify` / `where specify` (`cli/ensure-skills.mjs`).
 
-Paths that come from documents or configuration are checked before use. A `covers=` target must be relative, without `..` or a symlink, resolve inside the project, and respect `.docguardignore`. An `ownership` pattern with `..` or an absolute prefix is an error (OWN007). `rules --for` refuses an absolute path, `..`, and a symlink that leaves the project. Instruction-scope discovery reads at most 200 files and walks at most 100,000 entries without following links.
+Every mechanical write goes through `safeWrite()` or `commitFileTransaction()`. A write through a symlink is allowed only when the real target stays inside the project root; a dangling symlink, or one that leaves the root, is refused (`WritePathError`). Paths that come from documents or configuration are checked before use. A `covers=` target must be relative, without `..` or a symlink, resolve inside the project, and respect `.docguardignore`. An `ownership` pattern with `..` or an absolute prefix is an error (OWN007). `rules --for` refuses an absolute path, `..`, and a symlink that leaves the project. Instruction-scope discovery reads at most 200 files and walks at most 100,000 entries without following links.
 
 ## Command Safety Levels
 
-Only `init`, and the aliases that run it (`setup`, `agents`, `hooks`, `badge`, `llms`, `publish`), installs DocGuard's agent skills and slash commands or prints the Spec Kit setup hint; `upgrade --apply` refreshes copies that are out of date. They go where the project's agent reads them: the skills directory in Spec Kit's install manifest, else a known integration folder (`.claude/skills/`, `.cursor/skills/`, `.agents/skills/`), else `.agent/skills/` and `.agent/commands/`. A directory read from `.specify/*.json` must stay inside the project. No other command installs them, in any mode, and an unknown command name writes nothing. Read, report, check and preview modes leave the working tree unchanged. The only place they may write is DocGuard's own state directory, `.docguard/`, which ignores itself: each writer creates `.docguard/.gitignore` containing `*` when it is missing and keeps an existing one. DocGuard's dirty-tree checks (`memory --pack`, `report`, `reconcile`, `specs complete`) leave `.docguard/` out. The requirement-anchors cache (`.docguard/anchors.cache.json`) is a speed-up that can never vouch for code it did not see. It is keyed by the sha256 of each file's working-tree bytes, it is not trusted in CI (`CI` set) or with `--no-cache`, and it is ignored, and reported as ANC010, when git tracks any file under `.docguard/`, because a cache forced into the repository could otherwise make changed code read as current.
+Only `init`, and the aliases that run it (`setup`, `agents`, `hooks`, `badge`, `llms`, `publish`), installs DocGuard's agent skills and slash commands or prints the Spec Kit setup hint; `upgrade --apply` refreshes copies that are out of date. They go where the project's agent reads them: the skills directory in Spec Kit's install manifest, else a known integration folder (`.claude/skills/`, `.cursor/skills/`, `.agents/skills/`), else `.agent/skills/` and `.agent/commands/`. A directory read from `.specify/*.json` must stay inside the project. No other command installs them, in any mode, and an unknown command name writes nothing. Read, report, check and preview modes leave the working tree unchanged. The only place they may write is DocGuard's own state directory, `.docguard/`, which ignores itself (`upgrade --consolidate-state --write` un-ignores only the nine committed state files; see the State files table in DATA-MODEL.md): each writer creates `.docguard/.gitignore` containing `*` when it is missing and keeps an existing one. DocGuard's dirty-tree checks (`memory --pack`, `report`, `reconcile`, `specs complete`) leave `.docguard/` out. The requirement-anchors cache (`.docguard/anchors.cache.json`) is a speed-up that can never vouch for code it did not see. It is keyed by the sha256 of each file's working-tree bytes, it is not trusted in CI (`CI` set) or with `--no-cache`, and it is ignored, and reported as ANC010, when git tracks any file under `.docguard/`, because a cache forced into the repository could otherwise make changed code read as current.
 
 Git hooks are written, replaced or removed only in a hooks folder the repository owns: `.git/hooks`, or a `core.hooksPath` from the repository's local or worktree configuration that points inside it. `hooks` (including `--force` and `--remove`) and `setup` refuse a `core.hooksPath` from the global, system or command-line configuration, or one outside the repository, because every repository using that folder would run the change (spec 065).
 
 | Operation | Source writes | Auxiliary writes / effects |
 |---|---|---|
-| guard, score, diff, diagnose | None by default | Plan caching may write into the self-ignoring `.docguard/`; explicit mutation flags change behavior. `guard --update-baseline` writes `.docguard.baseline.json` at the project root |
+| guard, score, diff, diagnose | None by default | Plan caching may write into the self-ignoring `.docguard/`; explicit mutation flags change behavior. `guard --update-baseline` writes `.docguard.baseline.json` at the project root, or `.docguard/baseline.json` when that file already exists |
 | ci | None | Records history unless `--no-history` is set |
 | feedback | None | Saves local records or an explicitly requested direct `tests/*.test.mjs` contribution unless `--preview`; prints opt-in URLs but never submits |
 | memory --pack | None | Writes a generated context pack unless `--stdout` is used; `--symbols` adds a bounded symbol map |
@@ -1596,6 +1601,7 @@ A `.docguardignore` entry can end: `expires:YYYY-MM-DD` keeps it through that UT
 
 | Version | Date | Changes |
 |---|---|---|
+| 0.19.0 | 2026-12-15 | Freshness review after v0.54.0 (specs 119–123): the `Host` header allowlist of the HTTP MCP server, the symlink rule of `safeWrite`, the version-age note reads `releaseDate` when `CHANGELOG.md` is not in the package, and the baseline path after `upgrade --consolidate-state` |
 | 0.18.0 | 2026-10-13 | Freshness review after specs 070–078: reconciliation's batched `git diff` passes changed paths as literal pathspecs under the per-call budget (spec 028 FR-008) |
 | 0.17.0 | 2026-10-11 | Workflow jobs run tests, package managers and build tools without a repository write token; release assets are built read-only (spec 068) |
 | 0.16.0 | 2026-10-11 | Git hooks are written only in a hooks folder the repository owns (spec 065) |
@@ -1618,9 +1624,9 @@ A `.docguardignore` entry can end: `expires:YYYY-MM-DD` keeps it through that UT
 
 # Test Specification
 
-<!-- docguard:version 1.5.6 -->
+<!-- docguard:version 1.6.0 -->
 <!-- docguard:status active -->
-<!-- docguard:last-reviewed 2026-11-13 -->
+<!-- docguard:last-reviewed 2026-12-15 -->
 
 > DocGuard has a single optional-load npm dependency (`@babel/parser`) and an optional `python3` AST tier. CLI integration tests cover the full stack with `node:test` (zero dev dependencies) and exercise both AST extractors (`js-ast`, `py-ast`) plus their regex fallbacks. The Python AST tests skip themselves automatically on a machine that lacks `python3`.
 
@@ -1811,6 +1817,13 @@ All test files live in `tests/` and match the glob `tests/*.test.mjs` — the te
 | `tools/generate-docs-reference.mjs`, `docs/` site navigation and links | `tests/user-docs.test.mjs` | ✅ |
 | `.github/scripts/jules-policy.mjs`, `.jules/preflight.mjs`, `.jules/setup.sh`, the Jules branch of `auto-merge.yml` | `tests/jules-policy.test.mjs` | ✅ |
 | `.github/workflows/*.yml` permissions, checkout credentials and the release job layout | `tests/workflow-permissions.test.mjs` | ✅ |
+| `cli/run-context.mjs` (per-run cache context), `cli/scanners/lexer/*.mjs` (`core`, `literals`, `floor`, `outline`), `cli/validator-registry.mjs` | `tests/fast-core-and-architecture.test.mjs`, `tests/pattern-lexer.test.mjs`, `tests/docguard-config-schema.test.mjs` | ✅ |
+| `cli/shared-state-paths.mjs` (`.docguard/` state names, `upgrade --consolidate-state`), `init --yes`, `init --baseline`, `score --alcoa`, `--warnings-exit-zero`, the three tier `--help` | `tests/dx-onboarding-and-ux.test.mjs` | ✅ |
+| `cli/scanners/mcp-retrieval.mjs` (`docguard_search_docs`, `docguard_requirement`), the v4 agent benchmark, the ten added precision pairs | `tests/benchmarks-and-mcp-retrieval.test.mjs`, `tests/mcp-doc-tools.test.mjs` | ✅ |
+| Spec 119 fixes: mechanical writers, file transactions, MCP and path confinement, scanner and validator accuracy | `tests/trust-and-safety-fixes.test.mjs` | ✅ |
+| REF003 one-word members and operating-system variables in ENV003 (spec 123) | `tests/native-trial-fixes.test.mjs`, `tests/native-declarations.test.mjs` | ✅ |
+| `action.yml` (duplicate mapping keys) | `tests/action-yml.test.mjs` | ✅ |
+| `cli/commands/mcp.mjs` Streamable HTTP transport (sessions, authentication, the Host check and `--allowed-hosts`, the loopback bind rule) | `tests/mcp-http.test.mjs` | ✅ |
 
 Completion tests cover initial `implemented → verified` delivery, evidence and
 dirty-tree blockers, living-spec `verified → verified` maintenance, and refusal
@@ -1852,6 +1865,7 @@ of empty repeats driven only by generated lifecycle artifacts.
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 1.6.0 | 2026-12-15 | DocGuard Team | Freshness review after v0.54.0 (specs 119–123): Source-to-Test Map rows for `run-context`, `shared-state-paths`, `validator-registry`, `mcp-retrieval`, the lexer modules and the tests `trust-and-safety-fixes`, `fast-core-and-architecture`, `dx-onboarding-and-ux`, `benchmarks-and-mcp-retrieval`, `native-trial-fixes`, `action-yml` and `mcp-http`; American spelling |
 | 1.5.6 | 2026-11-14 | DocGuard Team | Document languages, Stage 1: required sections are read by id (`docs.language`, `docs.labelAliases`, the `docguard:heading` marker), STR009 reports a misused marker (spec 104) |
 | 1.5.5 | 2026-11-13 | DocGuard Team | File kinds, Stage 3: identical mirrors are checked once and reported once, PSR007 and PSR008 report mirrors that drifted, GEMINI.md is read for pointers (spec 100) |
 | 1.5.4 | 2026-11-13 | DocGuard Team | File kinds, Stage 2: every walker asks the shared classifier, copies no longer stand in for or hide this project's files, STR008 reports backup documents (spec 100) |
@@ -1861,7 +1875,7 @@ of empty repeats driven only by generated lifecycle artifacts.
 | 1.5.0 | 2026-11-03 | DocGuard Team | Map specs 081–092 to their suites (verdict contract through parser fuzzing); the hermeticity job covers the sensor's scratch clone and the release gate's copies |
 | 1.4.7 | 2026-11-01 | DocGuard Team | Map spec 080's report-precision and router unresolved-path tests, and `tests/anchor-cache.test.mjs` |
 | 1.4.6 | 2026-10-13 | DocGuard Team | The CI runtime budget is a per-test ceiling at reference-runner speed (`tools/suite-runtime-budget.mjs`, spec 051 FR-007 revision) |
-| 1.4.5 | 2026-10-11 | DocGuard Team | Map `sync-tests.mjs` to its tests; `runCI`, `runSpecs` and `runSyncTests` have behaviour tests (#556) |
+| 1.4.5 | 2026-10-11 | DocGuard Team | Map `sync-tests.mjs` to its tests; `runCI`, `runSpecs` and `runSyncTests` have behavior tests (#556) |
 | 1.4.4 | 2026-10-11 | DocGuard Team | Map the workflow permission rules to `tests/workflow-permissions.test.mjs` (spec 068) |
 | 1.4.3 | 2026-10-11 | DocGuard Team | Fixture git goes through `tests/helpers/git.mjs`; the CI `hermeticity` job; map `demo.mjs` to its tests (spec 066) |
 | 1.4.2 | 2026-10-10 | DocGuard Team | Record the scripted timing source behind the budget tests (spec 062) |
@@ -1977,7 +1991,7 @@ so a discarded test call cannot hide a later product route.
 Go, Spring and Rails route fixtures are eight reference projects (gin, echo,
 chi, net/http, gorilla/mux with fiber, Spring in Java and in Kotlin, Rails).
 Each ground truth was written from the framework's routing rules before the
-scanner was changed, and the scanner must report exactly that set. Neighbouring
+scanner was changed, and the scanner must report exactly that set. Neighboring
 cases cover router names reused in two functions, same-named methods told apart
 by package and receiver type, cyclic calls, HTTP-client calls, comments,
 `_test.go` files and Feign clients. Prefixes that cannot be read must yield no
@@ -1986,7 +2000,7 @@ route at all.
 Sinatra, Starlette, Warp, Tide and `net/http`-only Go route fixtures are five
 reference projects run end to end from framework detection, each with a ground
 truth written from the framework's routing rules before its reader existed
-(all five reported no route before). Neighbouring cases cover Sinatra apps
+(all five reported no route before). Neighboring cases cover Sinatra apps
 resolved through project superclasses, `use` and `Rack::URLMap`, Rack::Test
 calls, heredocs and `=begin` blocks; Starlette at both Python tiers and a
 `Router` from another library; Warp alternatives that cannot match; Tide
@@ -2012,7 +2026,7 @@ schema keys.
 
 # Drift Log
 
-<!-- docguard:last-reviewed 2026-11-03 -->
+<!-- docguard:last-reviewed 2026-12-15 -->
 
 > Documents conscious deviations from canonical specifications.
 > Every `// DRIFT: reason` in code must have a corresponding entry here.
@@ -2031,6 +2045,7 @@ schema keys.
 | 2026-07-03 | post-v0.29 batch (`cli/scanners/speckit.mjs`, `tests/speckit-phantom.test.mjs`, `packaging/*`) | None | Post-release batch audit (phantom detection, instruction audit, trace --features, distribution files): DRIFT mentions are validator/test/doc prose of the by-design classes above. No new code deviations. | Info | Audited — no actionable drift |
 | 2026-11-03 | specs 081–092 (`tests/verdict-contract.test.mjs`, `specs/081-verdict-contract/*`, `specs/083-enforcement-ladder/spec.md`) | None | Batch audit of the DocGuard × AI-DLC program: every added `// DRIFT:` mention is test data (the Drift validator's `no-matches` reason) or spec prose explaining the `empty` verdict. No code deviation from canonical docs was introduced. | Info | Audited — no actionable drift |
 | 2026-12-14 | `benchmarks/fixtures/drift-comment-control/src/retry.js` | None | Precision benchmark fixture testing `DRF002` clean-control vs defect detection against its local `DRIFT-LOG.md`. | Info | By design — benchmark fixture |
+| 2026-12-15 | v0.54.0 batch (specs 119–123, `docs/`, `README.md`, `CHANGELOG.md`, `cli/`) | None | Audit after the v0.54.0 release: every `// DRIFT:` mention is by-design content of the classes above (validator and test prose, templates, release notes). No new code deviations from canonical docs. | Info | Audited — no actionable drift |
 
 
 ---
@@ -2053,93 +2068,100 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.54.0] - 2026-12-15
 
+### Upgrading from 0.53
+
+**Exit codes.** Two changes, and one new option.
+
+- `docguard ci --threshold` with a value that is not a whole number (`80%`, `85.5`, `notanumber`) now stops with exit 2 and an error. Before, `80%` was read as 80 and `85.5` as 85.
+- `docguard guard --warnings-exit-zero` (or `"enforcement": { "mode": "strict", "warningsExitZero": true }` in `.docguard.json`) makes a run that only has warnings exit 0 instead of 2. It is off unless you set it.
+- `docguard guard --fail-on-warning` makes a run that has warnings exit 1. It is off unless you set it.
+- Nothing else changes exit codes by default, except the findings below.
+
+**Findings that can change.** A run that passed on 0.53 can report one of these on 0.54.
+
+- SEC010 asks git whether `.env` is ignored. A `.env` that git tracks now warns, even when `.gitignore` lists it.
+- Secret patterns now run on config files and on `.env.*` files.
+- `docguard guard --changed-only` includes edits that are not committed yet.
+- DocGuard follows symlinks that stay inside the repository. A symlink that points nowhere is reported as not read.
+- SPR013 checks the approver of a spec only when that spec is approved.
+- DSY003 understands Next.js App Router routes, so a documented route is no longer reported.
+- `guard --changed-only` also runs a validator that you set to `severity: high`, or that owns a code you set to `high` in `findingSeverity`, even when the quick set leaves it out.
+
+**New behavior.**
+
+- The HTTP server of `docguard mcp` answers 403 to a request whose `Host` header is not allowed. On a loopback bind only loopback names are allowed. On another bind only that address is allowed. Behind a proxy, set `--allowed-hosts <csv>` or `DOCGUARD_ALLOWED_HOSTS`.
+- The npm package no longer includes `docs/` or `CHANGELOG.md`. The release age check reads `releaseDate` in `package.json`.
+- `docguard score` no longer prints the full ALCOA+ table. Use `docguard score --alcoa`. The `enterprise` profile still prints it, and JSON output is unchanged.
+- `docguard init --baseline` does not write a baseline when a check could not read part of the project (a coverage gap). It says so and tells you how to write it later.
+- The Docker image runs as the non-root user `node`.
+
+**Opt in features.** `--warnings-exit-zero`, `score --alcoa`, `init --yes` and `init --baseline`, and `upgrade --consolidate-state` do nothing until you use them.
+
 ### Added
 
-- **Phase 4 precision corpus expansion, bounded MCP retrieval, and agent benchmark v4 (spec 122, `docguard.benchmarks-and-mcp-retrieval`).**
-  - **Precision corpus expansion**: expanded `benchmarks/corpus.json` and `benchmarks/baseline.json` (and regenerated `cli/precision-evidence-data.mjs`) across ten previously unmeasured core doc-drift validators (`drift`/`DRF002`, `environment`/`ENV003`, `apiSurface`/`API005`, `schemaSync`/`SCH002`, `testSpec`/`TSP003`, `docQuality`/`DQ009`, `changelog`/`CHG001`, `traceability`/`TRC004`, `generatedStaleness`/`GST002`, and `crossReference`/`XRF001`), growing the corpus from 41 to 61 cases (16 validators measured, 95% Wilson precision lower bound `0.889741`).
-  - **Bounded MCP retrieval tools**: added `docguard_search_docs` (section-ranked bounded search across canonical docs, specs, and instruction files with `docguard_read_section` read hints) and `docguard_requirement` (requirement resolution with spec status, `@implements` anchors, and `@req` tests) via `cli/scanners/mcp-retrieval.mjs` and `cli/commands/mcp.mjs`, enforcing `mcp-project-confinement`.
-  - **Agent benchmark protocol v4**: froze `benchmarks/agent-context/manifest-v4.json` (`docguard-agent-context-v4`), added `--protocol v4` and `isolatedCodexHome: true` support to `benchmarks/agent-context/run.mjs` evaluating `mcp-retrieval` vs `context-pack`, and documented it in `benchmarks/agent-context/results/README-v4.md`.
-
-- **Phase 3 product, onboarding & DX overhaul (spec 121, `docguard.dx-onboarding-and-ux`).**
-  - **Day-1 onboarding**: added `--yes` (`-y`) and `--baseline` support on `docguard init`; in Smart Mode, `docguard init --write` writes scanned canonical docs plus starter `CHANGELOG.md` and `DRIFT-LOG.md` immediately, while `init --baseline` captures a Day-1 baseline.
-  - **Decluttered `score` & 3-tier `--help`**: moved the full FDA ALCOA+ compliance table behind `docguard score --alcoa` (or `profile: "enterprise"`), replacing it by default with a 1-line ALCOA+ summary while preserving full `alcoa` fields in JSON/report/MCP; reorganized `docguard --help` into Everyday Core, Everyday Fix & AI Tools, AI Navigation & Diagnostics, and Enterprise Governance tiers.
-  - **Consolidated `.docguard/` state resolution**: added `cli/shared-state-paths.mjs` (`resolveStatePath`) across all 9 committed state files (preferring `.docguard/<name>` with legacy root-dotfile fallback) plus `docguard upgrade --consolidate-state [--write]`.
-  - **Guard warning exit ergonomics**: added `--warnings-exit-zero`, `"enforcement": { "warningsExitZero": true }`, and `--fail-on-warning` on `docguard guard`.
-  - **Concise `AGENTS.md`**: trimmed repository `AGENTS.md` under 8 KB (~2k tokens) and extracted extended command/TestGuard reference prose into `docs/contributing-agents.md`.
-
-### Changed
-
-- **Strict integer `docguard ci --threshold <n>` validation (spec 119, `docguard.trust-and-safety-fixes`)**: `ci --threshold` now requires a non-negative integer (`^\d+$`) and exits `2` on non-integer inputs such as `80%`, `85.5`, or `notanumber` (previously `parseInt` silently truncated `80%` to `80` and `85.5` to `85`).
-
-- **Phase 2 fast core, registry consolidation, modular lexer, and slimmer npm tarball (spec 120, `docguard.fast-core-and-architecture`).**
-  - **Per-run `RunContext` & validator fast paths**: added stack-scoped `cli/run-context.mjs` around `runGuardInternal()` to reuse `gitMetadataStatus`, `isGitRepo`, `isShallowRepository`, tracked-file lists, directory reads (`walkFiles`), `.docguardignore` loads, spec-registry projections, and `@babel/parser` ASTs within one run; added compiled glob/filter FIFO caches in `cli/shared-ignore.mjs`, batched last-commit date resolution (`batchLastGitDates()`) in `cli/validators/freshness.mjs`, and fence-aware diagram-only memory-plan scoping (`onlySections`) in `cli/validators/generated-staleness.mjs` + `cli/scanners/memory-plan.mjs`.
-  - **Single validator registry & lazy CLI dispatch**: consolidated validator defaults, keys, display names, `--changed-only` scope, prerequisites, and volatility into `cli/validator-registry.mjs` (consumed by `cli/config.mjs`, `cli/commands/guard.mjs`, and `cli/validator-coverage.mjs`), and switched `cli/docguard.mjs` from 37 eager command imports to dynamic `loadCommand()` imports.
-  - **Modular pattern lexer & slimmer package**: decomposed `cli/scanners/pattern-lexer.mjs` into `cli/scanners/lexer/{core,literals,floor,outline}.mjs` with full barrel re-exports, excluded `docs/` and `CHANGELOG.md` from `package.json` `files`, added `package.json` `releaseDate` fallback to `cli/release-age.mjs`, and linked `README.md` guide links to GitHub.
+- **Day 1 setup (spec 121, `docguard.dx-onboarding-and-ux`).**
+  - `docguard init --yes` (`-y`) skips the questions.
+  - `docguard init --write` writes the canonical docs it found, plus a starter `CHANGELOG.md` and `DRIFT-LOG.md`.
+  - `docguard init --baseline` records today's findings so only a new finding fails.
+- **A shorter `score` (spec 121).** `docguard score` prints one ALCOA+ line. `docguard score --alcoa` prints the full table, and the JSON, report and MCP output keep all `alcoa` fields.
+- **A grouped `--help` (spec 121).** `docguard --help` groups the commands as Everyday core, Everyday fix and AI tools, AI navigation and diagnostics, and Enterprise governance. `docguard <command> --help` prints that command's own page.
+- **One `.docguard/` home for state files (spec 121).** DocGuard reads `.docguard/<name>` first and falls back to the old root name for all nine state files. `docguard upgrade --consolidate-state` shows the move, and `--write` does it. New projects still write the root names until you run it.
+- **Warning exit options (spec 121).** `docguard guard` accepts `--warnings-exit-zero` and `--fail-on-warning`. The same choice can live in `enforcement.warningsExitZero`.
+- **Two MCP search tools (spec 122, `docguard.benchmarks-and-mcp-retrieval`).** `docguard_search_docs` finds ranked sections in canonical docs, specs and instruction files. `docguard_requirement` returns a requirement with its spec status, `@implements` anchors and `@req` tests. Both stay inside the project root and skip files that git ignores.
+- **Ten more measured validators (spec 122).** The precision corpus grows from 41 to 61 cases and now measures 16 validators (95% Wilson lower bound for precision: 0.889741). The agent benchmark has a frozen version 4 protocol that adds the MCP tools as a condition.
 
 ### Fixed
 
-- **REF003 checks a one-word member of a declared type, and the environment checks skip operating-system variables in code (spec 123, `docguard.native-trial-fixes`, issue 740 trial report).**
-  - **REF003**: `Prepared::Rewind()` is now checked when the project declares `Prepared`; before, REF001's compound-name rule hid every one-word member. A bare one-word call (`free()`) still keeps the compound rule, and a scope the project does not declare (`std::`) is still external.
-  - **ENV003 and `docguard diff`**: `PATH`, `HOME`, `TMPDIR` and the other operating-system variables were skipped in the documentation but not in code, so a read such as `std::getenv("HOME")` or `process.env.PATH` was always reported as undocumented. Both sides now use one shared list; `NODE_ENV` and other app variables are still reported.
+- **Native trial fixes (spec 123, `docguard.native-trial-fixes`, issue 740).**
+  - REF003 now checks a one word member of a type your project declares, such as `Prepared::Rewind()`.
+  - ENV003 and `docguard diff` skip operating system variables (`PATH`, `HOME`, `TMPDIR`) in code, as they already did in docs. `NODE_ENV` and other app variables are still reported.
+- **Safer writes (spec 119, `docguard.trust-and-safety-fixes`).**
+  - `fix` changes only the version, count or link it was asked to change, and no longer touches other tools, prereleases or outside URLs.
+  - A write that fails part way is rolled back, and a failed rollback is reported.
+  - A write goes through a symlink only when the real target stays inside the project. A symlink that points nowhere or outside is refused.
+  - Fenced code blocks (backticks or tildes) are left alone by the section and API reference writers.
+- **Security fixes (spec 119).**
+  - The GitHub Action runs the pinned `docguard` binary, writes its logs outside your tree, and fails the job on exit 4.
+  - The MCP server no longer exits on a bad request, rejects DNS rebinding on loopback binds, and compares the API key in constant time.
+  - `ratchet` reads only files inside the project.
+  - The security validator reads `.env.*` files and runs the secret patterns on config files.
+- **Command fixes (spec 119).**
+  - `docguard <command> --help` and `-h` reach the right page.
+  - `retire --evidence` reads its value correctly.
+  - `guard --changed-only` includes working tree changes.
+  - `task-context` ranks sections before it cuts the list.
+- **Validator accuracy (spec 119).**
+  - Code readers: multi line Zod schemas, Go, Java, Kotlin and Rails schemas, Python f-strings and `match`, PHP heredocs, Rust raw strings, and TypeScript import cycles through `import type`.
+  - DQ001, DQ010 and the reference checks ignore fenced code, front matter and `https://` links.
+  - SPK010 skips `.git/`.
+  - The freshness check reads long git histories without failing.
 
-- **Phase 1 trust, safety, security, CLI, and accuracy fixes (spec 119, `docguard.trust-and-safety-fixes`).**
-  - **Safe mechanical writers & file transactions**: `replace-version` scopes by package name without corrupting unrelated tools or prereleases; `replace-count` refuses null `actualSource` and honors `docguard.collections.*` singular/plural stems; `replace-anchor` stays scoped to the matching file and line without mutating external URLs; `fix-memory` records consistent fingerprints; `sections.mjs` and `api-reference.mjs` ignore markdown/tilde fences; `commitFileTransaction()` rejects normalized duplicates and symlinks and reports rollback failures.
-  - **Distribution & security hardening**: `action.yml` runs the pinned `docguard` binary, uses `$RUNNER_TEMP`, randomized heredocs, JSON.parse, paginated PR comments, exit-4 fail status, and explicit file staging; added `.dockerignore`, `git`, and non-root `USER node` in `Dockerfile`; pinned `docguard_cli/wrapper.py` and bounded `find_local_cli()`; added `ConfigError` / `throwOnError` and prototype-safe `deepMerge` in `cli/config.mjs`; hardened `docguard mcp` stdio/HTTP checks, `docguard_diagnose` verdicts, `docguard_anchors` filtered totals, `readSection` UTF-8 advancement, ReDoS-safe/symlink-safe `shared-ignore`, NUL-delimited `sensor-cache` renames, atomic `sensor` cache writes, root-confined `ratchet`, `{{value}}` evidence bounds, and `.env.*` / `.gitignore` security scanning.
-  - **CLI, scanners & validators**: fixed `--help` subcommand routing, `retire --evidence` value parsing, `ci --threshold` validation, `guard --changed-only` working-tree union + role/kebab severity overrides, NUL-delimited git rename/diff helpers, `task-context` doc/chunk ranking, `import-graph` index/TS-ESM/`typeOnly` handling, multi-line Zod & balanced Go/Java/Kotlin/Rails schema extraction, Python `\U` / f-string / `match` / blueprint prefix fixes, lexer control-flow regex & PHP heredocs, Rust `r#"..."#` & `multilineStrings`, Go/Rust char classification, Express/Next `scanTier`, `spec-ids`/`spec-registry` cycle removal, `docs-sync` App Router `DSY003`, `doc-quality` fences/frontmatter/`DQ010` negations, `freshness` staged/gap handling, `SPR013` unapproved specs, `SPK010` `.git/` ignore, `REF` URL/fence skipping, and `docs-diff` tilde fences.
+### Changed
+
+- **Faster guard (spec 120, `docguard.fast-core-and-architecture`).** A run reads each file, git fact and parsed tree once and shares them between validators. On this repository `guard` went from 10.3 s to 7.1 s.
+- **One validator list (spec 120).** Validator names, defaults and the `--changed-only` set live in `cli/validator-registry.mjs`. Each command loads only when you call it.
+- **A smaller package (spec 120).** The package went from 1.84 MB to 1.46 MB because it no longer includes `docs/` and `CHANGELOG.md`. Doc links in the README now point to GitHub.
+
+### Maintenance
+
+- The repository `AGENTS.md` is under 8 KB. The longer command and TestGuard notes moved to `docs/contributing-agents.md`.
+- The pattern lexer is split into `cli/scanners/lexer/` modules. Behavior is the same.
 
 ### Budgets
+
+The agent task and `docguard_task_context` replies grew for two reasons. They now score all specs and `AGENTS.md` instead of dropping specs after the first 32 files (spec 119, FR-009), and they gain a `pointers` section (spec 122). The tool list grew because of the two new tools.
 
 Budget-Exempt: bytes:mcp:tools/list — +1.8 KB (+18.5%) is two new MCP tools, `docguard_search_docs` and `docguard_requirement` (spec 122); their names, descriptions and input schemas are part of the list.
 Budget-Exempt: bytes:agent-task:as-built — +2.8 KB (+13%) measured on this repository: the task payload gains a `pointers` section (8 implementation files tagged for the task's requirements; empty at v0.53.0) and 1.3 KB more `excerpts` (spec 122).
 Budget-Exempt: bytes:agent-task:spec-lifecycle — +4.7 KB (+21.6%) measured on this repository: `pointers` grows from empty to 8 implementation files (2.5 KB) and `excerpts` by 1.4 KB (spec 122).
-Budget-Exempt: bytes:mcp:docguard_task_context — +5.2 KB (+22%), the same task payload as the spec-lifecycle agent task (same task text), so it grows by the same `pointers` and `excerpts` sections (spec 122).
+Budget-Exempt: bytes:mcp:docguard_task_context — +5.2 KB (+22%) measured on this repository: the same `pointers` and `excerpts` growth as the spec-lifecycle agent task, run with the same task text (spec 122).
 
 ### Commits
 
-- docs(spec-119): describe the write-through symlink behavior of safeWrite (#749)
-- maint: 2026-12-14 — REF003 one-word members, OS env vars in ENV003 (issue 740 trial) (#748)
+- feat: four phase overhaul, specs 119 to 122 (#746)
 - test, benchmarks: fix the two CI failures on main after specs 119-122 (#747)
-- test: update english-identity golden for v0.53.0 measuredOnRunningVersion
-- chore: regenerate llms bundles after merging v0.53.0
-- Merge remote-tracking branch 'origin/main'
-- chore: refresh spec observations after safeWrite fix
-- fix: resolve non-existent parent dirs and markerless roots cleanly in safeWrite
-- chore: refresh anchors, spec observations, and llms bundle after follow-up fixes
-- fix: report consolidated .docguard/ paths, stop mcp-retrieval on total-byte cap, and harden tests
-- fix: align SEC010 pattern fallback, tracked .env check, and git-unavailable fallback
-- fix: clarify v4 README freeze history and add --smoke-mcp verification mode
-- fix: compute anchor extractor identity over full transitive import closure
-- docs: document package.json releaseDate rebase step for v0.53.0
-- fix: allow inside-project symlink writes in safeWrite and fail cleanly on escaping symlinks
-- fix: preserve real directory paths over redundant directory symlinks in walkFiles
-- fix: parse IPv6 bind hosts and Host headers cleanly in MCP HTTP
-- fix: resolve file-kinds, glossary-compat, release-ab, git-hermeticity, and verdict-contract regressions
-- chore: refresh llms bundle, spec observations, and individually verified anchors
-- test: align @req tags, remove vacuous checks, and add Phase 1 behavior tests
-- fix: keep @implements docblocks attached to landingCommits and readRatchetSources
-- fix: restore baseline limitations, AGENTS.md rules, and align specs 119-122 and CHANGELOG
-- fix: configure git safe.directory /workspace in Dockerfile for bind mounts
-- fix: bound mcp-retrieval/js-ast caches, paginate freshness git log, and freeze cached lists
-- fix: align CLI banner, support PHP 7.3+ heredocs, fix changelog ping-pong and sensor-cache keys
-- fix: evaluate SEC010 .gitignore rules with git check-ignore and pattern fallback
-- fix: follow inside-repo symlinks in walkFiles and record escaping symlinks
-- fix: allow wildcard MCP HTTP Host headers with API key and add --allowed-hosts
-- fix: reject dangling symlinks in ratchet insideProject and guard safeWrite
-- fix: include lexer submodules in extractor and memory-plan identity hashes
-- fix: update package.json releaseDate in scheduled release workflow
-- fix: complete .docguard/ state path resolution, gitattributes, and duplicate warnings
-- fix: preserve existing baseline on init --baseline and refuse on coverage gaps
-- fix: wire DocGuard MCP server for v4 mcp-retrieval trials and record tool calls
-- fix: revert self-approval and completion footers on specs 119-122
-- fix: avoid passing array index as max length to clean() in spec-outcomes
-- fix: remove duplicate CHANGED_FILES env key in action.yml
-- chore: record approval and verified completion for specs/119-trust-and-safety-fixes, specs/120-fast-core-and-architecture, specs/121-dx-onboarding-and-ux, specs/122-benchmarks-and-mcp-retrieval
-- chore: clear SPK003/SPK004 on specs/121-dx-onboarding-and-ux and specs/122-benchmarks-and-mcp-retrieval and pin v4 codex-cli 0.177.4
-- chore: add SC-@req tags and fixture assetPaths for specs/119-trust-and-safety-fixes, specs/120-fast-core-and-architecture, specs/121-dx-onboarding-and-ux, specs/122-benchmarks-and-mcp-retrieval
-- feat: Phase 4 precision corpus expansion, bounded MCP retrieval tools & agent benchmark v4 (specs/122)
-- feat: Phase 3 Day-1 onboarding, --alcoa, .docguard/ state consolidation, warning exit ergonomics & concise AGENTS.md (specs/121)
-- perf: Phase 2 fast core, unified validator registry, lazy CLI, modular lexer & slim tarball (specs/120)
-- fix: Phase 1 trust, safety, security, CLI, scanner and validator fixes (specs/119-trust-and-safety-fixes)
+- maint: 2026-12-14 — REF003 one-word members, OS env vars in ENV003 (issue 740 trial) (#748)
+- docs(spec-119): describe the write-through symlink behavior of safeWrite (#749)
 
 ## [0.53.0] - 2026-12-14
 
@@ -2205,7 +2227,7 @@ Exit codes: unchanged. A project that does not set `specKit.specRoots` gets no n
 
 - **Lifecycle visibility and the warning gate (spec 110, `docguard.lifecycle-visibility`, issue 636).** New **SPR012** (warn, disposition `act`, never gates): a spec whose `**Status**:` line says Complete, Delivered, Done or Implemented, or whose tasks are all checked, while `.docguard-specs.json` still records `draft` or `planned`; it names the approve and complete commands. `specs --check` ends with a lifecycle summary ("43 specs: 0 approved, 0 delivered"). New read-only `specs approve --all --plan` (the delivery each draft or planned spec's evidence supports, with its command) and `specs complete --all --plan` (every approved open spec, READY or its SPC blockers, one guard run). `ci` names both warning-gate steps (`guard --update-baseline`, then `ci --fail-on-warning`) when warnings pass ungated. `guard` and `ci` JSON carry `blockedBy`, every cause that blocks (`errors`, `unexamined`, `undecided`, `warnings`, `threshold`, `unknown`); `outcome` keeps its values. `init --with ci` writes a new workflow with `--fail-on-warning` and a baseline of today's findings; an existing workflow, and `upgrade`, are unchanged.
 
-Exit codes: unchanged. SPR012 is a new warning: a project with a spec that says done while its registry entry is draft or planned gets one per spec (exit 2 under standard; no change under strict, where warnings do not gate).
+Exit codes: unchanged. SPR012 is a new warning: a project with a spec that says done while its registry entry is draft or planned gets one per spec (exit 2 under standard and under strict; it never makes a run fail).
 
 ### Changed
 
@@ -2431,15 +2453,8 @@ Exit codes: a project with `"security": true` (or `architecture: true`, or the `
     keep working.
   - **Moved.** When no line matches (both branches reviewed the link, then the
     merge produced code neither saw), the link is reported as `ANC001` or
-    `ANC002` with its `docguard anchors accept` command, where `ANC009` alone
-    used to appear. That is a link that does need a review.
-  - **Fixed.** `anchors accept` and `anchors disposition` dropped every
-    conflicted key they did not rewrite, so a reviewed link became `ANC004`
-    (info). Every writer now leaves one line per link, in order.
-  - **Added.** `docguard anchors merge --check` (exit 2 when the lock is not one
-    line per link) and `--write` (normalize it, list each link that still needs
 
-<!-- truncated: 7002 more lines — read CHANGELOG.md directly -->
+<!-- truncated: 7009 more lines — read CHANGELOG.md directly -->
 
 ---
 
@@ -2448,7 +2463,7 @@ Exit codes: a project with `"security": true` (or `architecture: true`, or the `
 
 # DocGuard Roadmap
 
-<!-- docguard:last-reviewed 2026-11-03 -->
+<!-- docguard:last-reviewed 2026-12-15 -->
 
 This file contains current product intent only. Released work belongs in
 `CHANGELOG.md`; implementation history remains recoverable from Git. Completed or
@@ -2463,23 +2478,33 @@ structural score is useful, but it is not proof that arbitrary prose is true.
 
 Specs 014–051 shipped in v0.43.0 (2026-10-01); specs 036 and 052–064 in
 v0.44.0, 065–067 in v0.44.1, 068–069 in v0.44.2 and 071 in v0.44.3 (all
-2026-10-11); specs 070 and 072–078 in v0.45.0 (2026-10-13). Native
-suppressions for claimspec (issue #420) shipped as spec 057. Two amendments to
-verified specs are merged and wait for the next release: spec 051's CI runtime
-budget is a per-test ceiling (FR-007), and spec 028 reads an over-budget
-reconciliation range in batches (FR-008–FR-010). The `[Unreleased]` section of
-`CHANGELOG.md` lists them. Each spec's `tasks.md` is its checklist.
+2026-10-11); specs 070 and 072–078 in v0.45.0 (2026-10-13). Specs 081–092
+(the DocGuard × AI-DLC program, issue #607, closed) shipped in v0.46.0
+(2026-11-04). Native suppressions for claimspec (issue #420) shipped as spec 057.
+Each spec's `tasks.md` is its checklist.
 
-Specs 081 to 092 (issue #607) wait for the next release in `[Unreleased]`.
-- **Ideas taken from AWS AI-DLC and DORA, re-implemented:**
-  - closed verdicts with observation gaps (081);
-  - an enforcement ladder (083);
-  - accountable waivers (084);
-  - Spec Kit chain coverage (085);
-  - decision records (086).
-- **AWS AI-DLC as a target:** its workspaces are read natively (089), its agent memory is governed (091), and DocGuard runs as an AI-DLC plugin (090).
-- **DORA evidence** (092).
-- **Maintainer tooling:** the release trend gate (087) and the parser fuzz harness (088).
+Later specs, by release:
+
+| Release | Date | Specs |
+|---------|------|-------|
+| v0.48.0 | 2026-11-13 | 094, 095, 097 (strict by default) |
+| v0.49.0 | 2026-11-17 | 093, 098–104 |
+| v0.50.0 | 2026-11-23 | 105 (glossary and plain writing) |
+| v0.51.0 | 2026-11-28 | 106–109 |
+| v0.52.0 | 2026-12-07 | 110–115 (ratchet gate, agent approvals) |
+| v0.53.0 | 2026-12-14 | 116–118 (product secrets, native declarations) |
+| v0.54.0 | 2026-12-15 | 119–123 (trust and safety, fast core, onboarding, MCP retrieval, trial fixes) |
+
+Open work:
+
+- **Issue 740, native language trial:** the report on C++, Swift and Objective-C++
+  has two parts. Spec 123 shipped the REF003 and environment fixes. The part that
+  lets a project list SDK macros for the tree-sitter tier to ignore is in review
+  (spec 124).
+- **Public text after 0.54.0:** spec 126 makes the README, the guides and the
+  canonical docs agree with the CLI.
+- **Spec approval:** several shipped specs still read draft or planned in the spec
+  registry. A person decides when to record their approval.
 
 New work starts with a reviewed specification and measurable acceptance
 criteria rather than an evergreen task list that can become stale.
@@ -2680,7 +2705,7 @@ workspace-root discovery. Verification passed 1,765 tests on Node 18, 20, 22,
 and 24, package extraction without the optional parser, schema and source syntax
 checks, and the frozen corpus with 24 evaluable cases passing plus one expected
 unsupported dynamic-Python case. Self-guard has no errors; its three DSP001
-warnings are low-confidence review prompts for canonical documents already
+warnings are low-confidence review prompts for canonical docs already
 updated in the same change set.
 
 ### R7 — Task-specific agent context (released in v0.40.0)

@@ -39,11 +39,11 @@ By the end of this guide, you have these files:
 | `docs-canonical/`, `docs-implementation/` | `generate --plan --write`, `init` | Yes |
 | `AGENTS.md`, `CHANGELOG.md`, `DRIFT-LOG.md` | `init --fix` (skipped when they exist) | Yes |
 | `.docguardignore` | `init` (skeleton path) or `init --fix` | Yes |
-| `.docguard.baseline.json` | `guard --update-baseline` | Yes |
+| `.docguard.baseline.json` (or `.docguard/baseline.json` after `upgrade --consolidate-state`) | `guard --update-baseline`, or `init --baseline` | Yes |
 | Agent skills and commands (`.claude/skills/`, `.agent/`, …) | `init` | Yes, if your team shares agent setup |
 | `.specify/` | `init`, when the Spec Kit CLI is installed | Yes, if you use Spec Kit |
 | `.github/workflows/docguard.yml` | `init --with ci` | Yes |
-| `.docguard/` | Most commands (local state) | No. It contains a `.gitignore` that ignores the whole directory |
+| `.docguard/` | Most commands (local state: plan cache, score history, fix memory) | No. Its own `.gitignore` ignores everything in it, except the state files that `upgrade --consolidate-state` moves in (see [State files](../configuration.md#state-files)) |
 
 > **Note:** Avoid `--force` on the first run. It overwrites existing files
 > (keeping a `.bak` copy). Without it, DocGuard skips files that already exist.
@@ -59,13 +59,13 @@ same release:
 
 ```bash
 npm install --save-dev docguard-cli
-npx docguard --version
+npx docguard-cli --version
 ```
 
 Or install it globally with `npm i -g docguard-cli`.
 [Installation](../installation.md) covers the other channels (PyPI, Homebrew,
 Docker, the Spec Kit extension). The rest of this guide writes `docguard`. Use
-`npx docguard` if you installed it as a dev dependency.
+`npx docguard-cli` if you installed it as a dev dependency.
 
 ## 3. Run `init` on the existing code
 
@@ -147,7 +147,7 @@ still install. The `starter` profile skips Spec Kit unless you pass
 with commas: `agents`, `hooks`, `ci`, `badge`, `llms`, `publish`. Steps 8 and 9
 use `ci` and `hooks`.
 
-## 4. Generate the canonical documents from the code
+## 4. Generate the canonical docs from the code
 
 Preview first:
 
@@ -266,8 +266,9 @@ The "Check coverage" line says how many validators checked something. A
 validator with "no matches" found nothing to check. That is not the same as
 passing.
 
-Guard exits `0` on pass, `1` on blocking errors, `2` on warnings only, and `3`
-when the project has no `.docguard.json`. [Troubleshooting](troubleshooting.md)
+Guard exits `0` on pass, `1` on blocking errors, `2` on warnings only, `3` on
+errors when the project has no `.docguard.json`, and `4` when a check that
+applies to the project examined nothing (strict). [Troubleshooting](troubleshooting.md)
 explains every exit code and the five fields on each finding. The
 [Commands Reference](../commands.md) lists every command and flag.
 
@@ -280,7 +281,12 @@ docguard guard --update-baseline
 git add .docguard.baseline.json
 ```
 
-This writes `.docguard.baseline.json` at the repository root. From then on,
+This writes `.docguard.baseline.json` at the repository root. (On a new
+project, `docguard init --baseline` does the same step right after setup. It
+writes nothing when a check failed to run, and tells you to run
+`guard --update-baseline` once the project is healthy. Run
+[`docguard upgrade --consolidate-state --write`](../commands.md#docguard-upgrade)
+to move the file to `.docguard/baseline.json`.) From then on,
 `guard`, `ci` and `report` suppress the frozen findings and gate only new ones.
 The baseline covers errors and warnings alike.
 
@@ -330,7 +336,7 @@ has more detail, under "Adoption baseline".
 
 A profile sets which documents are required and which validators run.
 
-| Profile | Required canonical documents | Use it for |
+| Profile | Required canonical docs | Use it for |
 |---|---|---|
 | `starter` | `ARCHITECTURE.md` | Side projects and prototypes. Turns off drift, architecture, test-spec, security, environment and freshness checks |
 | `standard` (default) | `ARCHITECTURE.md`, `DATA-MODEL.md`, `SECURITY.md`, `TEST-SPEC.md`, `ENVIRONMENT.md` | Team projects. Architecture (import graph) and security (secrets) checks are off |

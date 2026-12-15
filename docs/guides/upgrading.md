@@ -50,13 +50,17 @@ Validation commands such as `guard` make no network calls.
 | `docguard upgrade --check-only` | Report, then exit `1` if the CLI, the schema or the agent files are behind. Use it in a scheduled CI job |
 | `docguard upgrade --apply --schema-only` | Skip npm. Migrate `.docguard.json` and refresh agent files |
 | `docguard upgrade --apply` | Also install the newer CLI with `npm install -g docguard-cli@latest` |
+| `docguard upgrade --consolidate-state` | Show which root state files (`.docguard-specs.json`, `.docguard.baseline.json`, ...) would move into `.docguard/`. Writes nothing |
+| `docguard upgrade --consolidate-state --write` | Move them, and allow them in `.docguard/.gitignore` so you can commit them. See [State files](../configuration.md#state-files) |
 
 ### How DocGuard tells you a release is old
 
 When the installed release is more than 14 days old, guard's text output, the
 MCP server's `initialize` instructions and the context pack say so. They suggest
-`docguard upgrade`. DocGuard reads its own release date from the `CHANGELOG.md`
-that ships with it. The note makes no network call. It never claims that a
+`docguard upgrade`. DocGuard reads its own release date from `releaseDate` in
+the `package.json` that ships with it. (The npm package no longer includes
+`CHANGELOG.md`. A source checkout reads the release heading in `CHANGELOG.md`
+first.) The note makes no network call. It never claims that a
 newer version exists. It only says this one is old.
 
 The note does not appear in these cases: DocGuard cannot read the date for

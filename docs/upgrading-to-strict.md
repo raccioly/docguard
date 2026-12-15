@@ -119,8 +119,10 @@ warning, because a test path never fails a strict build. From 0.48.0 to 0.50.0 s
 them even then; this was fixed in issue 711.
 
 A possible secret in product code (SEC001 to SEC006) is the exception: it fails
-under strict by default, even when `security` is not turned on (since the
-release after 0.52.0, `specs/116-product-secrets-fail`). If a project needs time,
+under strict by default, even when `security` is not turned on (since 0.53.0,
+`specs/116-product-secrets-fail`). A value that says demo, sample or test, in a
+file or folder named demo, seed, fixture, example or sample, is a warning, not a
+failure (SEC001 to SEC004, since 0.53.0). Either signal alone still fails. If a project needs time,
 it opts out explicitly with `"enforcement": { "mode": "strict",
 "productSecrets": "warn" }`; guard then prints the count on every run, and
 `--format json` carries it as `strict.demotedProductSecrets`.
@@ -214,6 +216,24 @@ A project with no `.docguard.json` keeps `standard`: guard exits 3 and says
 `Enforcement: standard — this project has no .docguard.json; run docguard init
 to adopt DocGuard (strict applies once it is initialized)`.
 
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| `0` | Pass. Also warnings only, when you pass `--warnings-exit-zero` |
+| `1` | Errors. Also warnings, when you pass `--fail-on-warning` |
+| `2` | Warnings only |
+| `3` | Errors in a project with no `.docguard.json` |
+| `4` | Strict: a check that applies examined nothing, or a check could not decide |
+
+Errors win over exit 4. A run that has both exits `1`. The JSON result names
+every cause in `blockedBy`. `docguard ci` exits `0`, `1` or `2` only: a strict
+block is `BLOCKED`, exit `1`. See [Troubleshooting](guides/troubleshooting.md#exit-codes).
+
+On an existing codebase, `docguard init --write --baseline` writes the documents
+it can draft and freezes today's findings in the baseline, so only a new finding
+fails.
+
 ## In CI
 
 A pipeline that fails on any non-zero exit also fails on exit 4. See
@@ -228,7 +248,7 @@ leaves the exit code alone. But Freshness checks nothing until you fetch the ful
 history, so set `fetch-depth: 0` anyway:
 
 ```yaml
-- uses: actions/checkout@v5
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
   with:
     fetch-depth: 0
 ```

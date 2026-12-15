@@ -2,16 +2,16 @@
 
 <!-- docguard:quality negation-load off — an environment doc precisely describes the ABSENCE of requirements (no install step, no database, no credential for the CLI); the prohibitive phrasing is accurate and intentional, not sloppy writing -->
 
-<!-- docguard:version 0.15.0 -->
+<!-- docguard:version 0.17.0 -->
 <!-- docguard:status active -->
-<!-- docguard:last-reviewed 2026-11-03 -->
+<!-- docguard:last-reviewed 2026-12-15 -->
 
-> The DocGuard CLI needs no environment variables. Four optional ones exist: `DOCGUARD_API_KEY` for the HTTP MCP server, `DOCGUARD_BIN` for the DocGuard AI-DLC sensor wrapper, `DOCGUARD_SPECIFY_TIMEOUT_MS` for the calls `docguard init` and `docguard upgrade --apply` make to the `specify` CLI, and `DOCGUARD_NO_UPDATE_HINT` to silence the version-age note. DocGuard has a single optional-load npm dependency (`@babel/parser`) and optionally uses the developer's own `python3`; everything else is Node.js built-ins.
+> The DocGuard CLI needs no environment variables. Five optional ones exist: `DOCGUARD_API_KEY` and `DOCGUARD_ALLOWED_HOSTS` for the HTTP MCP server, `DOCGUARD_BIN` for the DocGuard AI-DLC sensor wrapper, `DOCGUARD_SPECIFY_TIMEOUT_MS` for the calls `docguard init` and `docguard upgrade --apply` make to the `specify` CLI, and `DOCGUARD_NO_UPDATE_HINT` to silence the version-age note. DocGuard has a single optional-load npm dependency (`@babel/parser`) and optionally uses the developer's own `python3`; everything else is Node.js built-ins.
 
 | Metadata | Value |
 |----------|-------|
 | **Status** | ![Status](https://img.shields.io/badge/status-active-brightgreen) |
-| **Version** | `0.15.0` |
+| **Version** | `0.17.0` |
 
 ---
 
@@ -32,11 +32,12 @@
 > credential of any kind. (Its one npm dependency, `@babel/parser`, needs no
 > configuration.)
 
-Four **optional** variables exist:
+Five **optional** variables exist:
 
 | Variable | When it applies | Purpose |
 |----------|-----------------|---------|
 | `DOCGUARD_API_KEY` | `docguard mcp --transport http`: optional on loopback; **required to bind a non-loopback host** | Shared secret for the HTTP MCP server. Equivalent to `--api-key <key>`, which takes precedence. When set, every request must carry `Authorization: Bearer <key>` or `X-API-Key: <key>`, else `401`. |
+| `DOCGUARD_ALLOWED_HOSTS` | `docguard mcp --transport http` | Comma-separated list of `Host` header names the HTTP MCP server accepts. Equivalent to `--allowed-hosts <csv>`, which takes precedence. A request whose `Host` header is not allowed gets `403`. Without a list, a loopback server accepts loopback names, a server bound to another address accepts that address, and a wildcard bind with an API key accepts any name. |
 | `DOCGUARD_BIN` | The DocGuard AI-DLC plugin's sensor wrapper (`extensions/aidlc/docguard/tools/aidlc-sensor-docguard-guard.ts`) | The DocGuard executable the wrapper runs. Defaults to `docguard` on `PATH`. A path that cannot start makes the sensor report `could-not-run`, never a pass (spec 090). |
 | `DOCGUARD_NO_UPDATE_HINT` | guard text output, the MCP server's instructions, `memory --pack` | `1` turns off the note that the installed release is more than 14 days old (spec 038). The note makes no network call; `CI` set to a non-empty value other than `false` or `0` also silences it in guard's text output. |
 | `DOCGUARD_SPECIFY_TIMEOUT_MS` | `docguard init` and `docguard upgrade --apply` with the `specify` CLI installed | Timeout in milliseconds for each `specify` call. Defaults: 15000 for `specify --version` and `specify init --help`, 60000 for `specify init` and `specify extension add`. A missing, zero or non-numeric value uses the default. |
@@ -107,7 +108,7 @@ node cli/docguard.mjs ci --threshold 70 --format json
 
 ## Running inside an agent sandbox
 
-DocGuard needs no network access and no credentials, so a sandbox such as ai-jail can run it
+Analysis commands need no network access and no credentials. Only `upgrade` contacts the npm registry. So a sandbox such as ai-jail can run it
 with the default read-write project mount. `docguard guard` runs fine under `--lockdown`, which
 makes everything read-only. Commands that write into the project need the normal mount:
 `init`, `generate`, `hooks`, `fix --write`, `sync --write`, `review --accept` / `--prune`,
@@ -152,6 +153,7 @@ What must be visible:
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
+| 0.17.0 | 2026-12-15 | DocGuard Team | Freshness review after v0.54.0: `DOCGUARD_ALLOWED_HOSTS` for the HTTP MCP server (five optional variables); the marker and metadata version follow the revision table |
 | 0.16.0 | 2026-11-03 | DocGuard Team | Freshness review after specs 081–092: `DOCGUARD_BIN` for the AI-DLC plugin's sensor wrapper; no other variable was added |
 | 0.15.0 | 2026-10-13 | DocGuard Team | Freshness review after specs 070–078: `CI` turns off the anchor cache; the commands that write the anchor lock and the trace matrix; Python anchors without `python3`; the local per-test runtime check (spec 051 FR-007) |
 | 0.14.0 | 2026-10-11 | DocGuard Team | A global `core.hooksPath` makes `hooks` refuse; `/dev/null` falls back to `.git/hooks` (spec 065) |

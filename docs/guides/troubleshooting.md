@@ -18,9 +18,16 @@ general questions, see the [FAQ](../faq.md).
 | Code | Meaning | What usually treats it as failure |
 |---|---|---|
 | `0` | Pass | Nothing |
-| `1` | At least one blocking finding, or an invalid flag combination (such as `--update-baseline --changed-only`) | Everything |
-| `2` | Warnings only | Any wrapper that treats non-zero as failure: `set -e` scripts, the pre-commit framework, most CI steps |
+| `1` | At least one blocking finding, warnings when you pass `--fail-on-warning`, or an invalid flag combination (such as `--update-baseline --changed-only`) | Everything |
+| `2` | Warnings only. `--warnings-exit-zero` makes this `0` | Any wrapper that treats non-zero as failure: `set -e` scripts, the pre-commit framework, most CI steps |
 | `3` | Blocking findings in a project with no `.docguard.json` | Same as `1` for CI. The Git hooks DocGuard installs let the commit through, because the project never adopted DocGuard |
+| `4` | Strict: a check that applies to the project examined nothing, or a check could not decide (`--fail-on-inconclusive`, or a `requiredChecks` entry) | Everything. The output lists each check with its cause and fix. See [Upgrading to Strict](../upgrading-to-strict.md) |
+
+Errors win: a run with blocking findings exits `1` (or `3`), never `4`. The JSON
+result carries the same number as `exitCode`, with `outcome` (`pass`,
+`warnings`, `errors`, `not-initialized`, `unexamined` or `undecided`) and
+`blockedBy` (every cause that blocks the run). Gate on `exitCode` or `outcome`,
+not on `status`. Fix loops repeat until `guard` exits `0`.
 
 Exit `3` usually means you ran guard in the wrong directory, or before
 `docguard init`. Check the `Directory:` line at the top of the output, and see
@@ -31,15 +38,18 @@ Effective severity decides what blocks, not how a finding looks.
 promote warnings to blocking (`"high"`). They can also demote warnings so they
 never fail (`"low"`).
 
-`guard --fail-on-warning` is accepted, but guard already exits `2` on warnings.
-To make warnings exit `1`, use `docguard ci --fail-on-warning`, or
-`fail-on-warning: 'true'` in the GitHub Action.
+To make warnings exit `1`, use `docguard guard --fail-on-warning`,
+`docguard ci --fail-on-warning`, or `fail-on-warning: 'true'` in the GitHub
+Action. To make warnings exit `0` (for example in a hook that must not block),
+use `guard --warnings-exit-zero`, or set
+`"enforcement": { "mode": "strict", "warningsExitZero": true }`. Errors and
+exit `4` still fail.
 
 ### Other commands
 
 | Command | Exit codes |
 |---|---|
-| `docguard ci` | `0` pass; `1` errors, a score under `--threshold`, or warnings with `--fail-on-warning`; `2` warnings only |
+| `docguard ci` | `0` pass; `1` blocked (errors, a score under `--threshold`, warnings with `--fail-on-warning`, a bad `--threshold` value, or a strict block); `2` warnings only. It never exits `3` or `4`. With `--ratchet`: `0` no total got worse, `1` one did, `2` an input cannot be compared |
 | `docguard upgrade --check-only` | `1` when the CLI, the schema or the agent files are behind |
 | `docguard specs --check` | `2` when the committed registry is missing, stale or inconsistent |
 | `docguard specs require` | `1` a change is not covered by a spec; `2` inconclusive (for example, a missing base ref or shallow history) |
@@ -47,7 +57,7 @@ To make warnings exit `1`, use `docguard ci --fail-on-warning`, or
 | `docguard report` | Always `0`. It produces evidence; it is not a gate |
 
 The GitHub Action maps guard's `2` to a passing step with a `::warning`, unless
-you set `fail-on-warning: 'true'`.
+you set `fail-on-warning: 'true'`. It fails the step on exit `4`.
 
 ## Reading a finding
 
@@ -280,8 +290,10 @@ streams apart:
 docguard guard --format json > guard.json 2> guard.log
 ```
 
-The exit code is the same in JSON mode, so read it separately from the
-document. `--compact` (with `--format json`) prints each fact once. The MCP
+The exit code is the same in JSON mode, and the document repeats it as
+`exitCode`. The JSON also holds `outcome`, `blockedBy`, `enforcement` (the mode
+and where it came from) and `checkCoverage` (how many checks examined
+something, and why the others did not). `--compact` (with `--format json`) prints each fact once. The MCP
 guard tool returns this form.
 
 ## Slow runs

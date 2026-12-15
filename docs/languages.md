@@ -17,7 +17,7 @@ and what is still open.
 
 A label is a structural word that DocGuard must find to judge a document:
 
-- the required headings of the canonical documents (`ARCHITECTURE.md`,
+- the required headings of the canonical docs (`ARCHITECTURE.md`,
   `DATA-MODEL.md`, `SECURITY.md`, `TEST-SPEC.md`, `ENVIRONMENT.md`) and the
   Test-Spec source-to-test map,
 - the README's Installation, Usage and License sections,

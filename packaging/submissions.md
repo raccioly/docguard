@@ -1,7 +1,8 @@
-# DocGuard — Distribution-Channel Submissions (v0.29.0)
+# DocGuard — Distribution-Channel Submissions
 
 Prepared texts and owner checklists for each distribution channel. Everything
-here is copy-paste ready; steps marked **(owner)** need Ricardo's accounts.
+here is copy-paste ready. Steps marked **(owner)** need the maintainer's accounts.
+Replace `X.Y.Z` with the version in `package.json` when you use a command.
 
 ---
 
@@ -18,7 +19,7 @@ codebase · 🏠 local service (stdio, runs on the user's machine).
 ```
 
 **PR title:** `Add DocGuard (deterministic doc-drift detection)`
-**PR body:** one sentence — "Adds DocGuard, an official, zero-dependency Node.js MCP server (npm: `docguard-cli`, `docguard mcp`) exposing 5 read-only doc-governance tools."
+**PR body:** one sentence — "Adds DocGuard, an official, Node.js MCP server with one runtime dependency (npm: `docguard-cli`, `docguard mcp`) exposing 14 doc-governance tools."
 
 ---
 
@@ -32,15 +33,17 @@ codebase · 🏠 local service (stdio, runs on the user's machine).
 - **Description:** Deterministic doc-drift detection for AI agents. DocGuard
   validates a project's canonical docs against its actual code — no LLM
   guessing, every finding has a stable code and a suggested fix. The MCP
-  server exposes 5 read-only tools over stdio: `docguard_guard` (run all
-  validators, structured findings), `docguard_score` (CDD maturity 0-100 with
-  grade), `docguard_explain` (what a finding code means + suppression),
-  `docguard_verify_claims` (extract documented numbers/limits/enums as a
-  verification task list), `docguard_diagnose` (only what needs fixing,
-  shaped for an agent to act on).
-- **Capabilities:** tools only (no resources/prompts); read-only; zero npm
-  dependencies at runtime beyond Node.js >= 18; optional per-call `projectDir`
-  argument so one server can inspect multiple projects.
+  server exposes 14 tools over stdio, or over HTTP on loopback. They include
+  `docguard_guard` (run all validators, structured findings), `docguard_score`
+  (CDD maturity 0-100 with grade), `docguard_explain` (what a finding code
+  means + suppression), `docguard_verify_claims` (extract documented
+  numbers/limits/enums as a verification task list), `docguard_diagnose` (only
+  what needs fixing, shaped for an agent to act on), `docguard_search_docs`
+  and `docguard_requirement` (bounded retrieval of doc sections and
+  requirements).
+- **Capabilities:** tools only (no resources/prompts); read-only; one runtime
+  dependency (`@babel/parser`) and Node.js >= 18; optional per-call `projectDir`
+  argument so one server can inspect the project roots it serves (`--root`).
 
 ### Glama (https://glama.ai/mcp/servers — claimed via GitHub)
 
@@ -51,8 +54,9 @@ codebase · 🏠 local service (stdio, runs on the user's machine).
   deterministic ground truth about documentation health: which docs drifted
   from code, the project's CDD maturity score, and a pre-digested fix list —
   so the agent spends tokens on judgment, not discovery.
-- **Tools:** `docguard_guard`, `docguard_score`, `docguard_explain`,
-  `docguard_verify_claims`, `docguard_diagnose`
+- **Tools:** 14, including `docguard_guard`, `docguard_score`, `docguard_explain`,
+  `docguard_verify_claims`, `docguard_diagnose`, `docguard_search_docs` and
+  `docguard_requirement`. `docguard mcp --help` and `docs/reference/mcp.md` list all of them.
 - **Server command:** `npx -y docguard-cli mcp`
 - Glama auto-indexes from GitHub; claiming the server (Sign in with GitHub →
   claim `raccioly/docguard`) unlocks editing the listing and adds the
@@ -61,8 +65,8 @@ codebase · 🏠 local service (stdio, runs on the user's machine).
 ### mcp.market (https://mcp.market — auto-indexed from the official MCP Registry)
 
 - No submission needed: it scans every server in the official registry.
-- **Grade:** A (92/100) as of 2026-11-09, no critical or high findings.
-  Report: https://mcp.market/is-it-safe/raccioly-docguard
+- **Grade:** shown on the report page and changes with each scan:
+  https://mcp.market/is-it-safe/raccioly-docguard
 - **Badge:** in the README, `https://mcp.market/badge/raccioly-docguard.svg`
   linking to `https://mcp.market/server/raccioly-docguard`. It updates itself
   after every scan.
@@ -80,7 +84,7 @@ Compliance", icon `shield`, color `blue`). To list it:
 1. **(owner)** Ensure the repo is public and `action.yml` is at the repo root
    (it is), with unique `name` in the Marketplace namespace.
 2. **(owner)** Create a release: on GitHub → Releases → "Draft a new release" →
-   tag `v0.29.0`. The release page shows a "Publish this Action to the
+   tag `vX.Y.Z`. The release page shows a "Publish this Action to the
    GitHub Marketplace" checkbox — tick it.
 3. Accept the GitHub Marketplace Developer Agreement (first time only) and
    pick two categories — suggested: **Continuous integration** and
@@ -88,7 +92,7 @@ Compliance", icon `shield`, color `blue`). To list it:
 4. GitHub validates `name`/`description`/`branding` from `action.yml`
    automatically; fix any flagged fields and publish.
 5. Keep the moving major tag updated so users can pin `@v0`:
-   `git tag -f v0 v0.29.0 && git push -f origin v0`.
+   `git tag -f v0 vX.Y.Z && git push -f origin v0`.
 
 ---
 
@@ -117,12 +121,12 @@ GitLab components must live in their own GitLab project:
        description: "DocGuard component $CI_COMMIT_TAG"
    ```
 
-5. Push a semver tag (`0.29.0`). The release publishes the component; consumers
+5. Push a semver tag (`X.Y.Z`). The release publishes the component; consumers
    then use:
 
    ```yaml
    include:
-     - component: gitlab.com/raccioly/docguard-component/docguard@0.29.0
+     - component: gitlab.com/raccioly/docguard-component/docguard@X.Y.Z
    ```
 
 Docs: https://docs.gitlab.com/ci/components/#publish-a-new-release
@@ -165,8 +169,8 @@ with GitHub → Add server → point it at `raccioly/docguard`. Smithery reads
 
 ## g) Homebrew tap (owner)
 
-Formula staged at `packaging/homebrew/docguard.rb` (real sha256 of the
-published 0.29.0 npm tarball). Create `github.com/raccioly/homebrew-tap`,
+Formula staged at `packaging/homebrew/docguard.rb` (the release workflow fills in the version and the sha256 of the
+published npm tarball). Create `github.com/raccioly/homebrew-tap`,
 copy the file to `Formula/docguard.rb`, then:
 
 ```bash
@@ -177,7 +181,7 @@ brew install raccioly/tap/docguard
 ## h) pre-commit (no submission needed)
 
 `.pre-commit-hooks.yaml` at the repo root makes the repo a pre-commit hook
-source as soon as the `v0.29.0` git tag exists — consumers reference
-`repo: https://github.com/raccioly/docguard, rev: v0.29.0`. Optionally submit
+source as soon as the `vX.Y.Z` git tag exists — consumers reference
+`repo: https://github.com/raccioly/docguard, rev: vX.Y.Z`. Optionally submit
 to https://pre-commit.com/hooks.html via PR to pre-commit/pre-commit.com
 (`all-hooks.json` is generated; add the repo to `all-repos.yaml`).

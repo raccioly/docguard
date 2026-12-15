@@ -96,18 +96,26 @@ Under `strict`, `--format json` also carries `strict: { evaluated, unexamined[],
 
 Under `strict`, the errors of `security` and `architecture` are warnings, because the defaults before 0.48 did not run these two validators. This applies only when the project did not turn the validator on. With `"validators": { "security": true }`, or a profile that turns it on (`enterprise`), the validator's errors stay errors, as under `standard`, except in a test path, which never fails a strict build.
 
-One exception: a possible secret in product code (SEC001 to SEC006) fails under strict by default, whether or not `security` is turned on (`specs/116-product-secrets-fail`). A secret in a test path stays a warning. To make product secrets warnings, opt out explicitly:
+One exception: a possible secret in product code (SEC001 to SEC006) fails under strict by default, whether or not `security` is turned on (`specs/116-product-secrets-fail`). A secret in a test path stays a warning. To make product secrets warnings, opt out explicitly with `enforcement.productSecrets`:
 
 ```json
 { "enforcement": { "mode": "strict", "productSecrets": "warn" } }
+```
+
+After the opt out, every run says how many possible secrets it reports as warnings and how to make them fail again. `"findingSeverity"` for one SEC code still sets that code's level exactly. A value that says demo, sample or test, in a file or folder named demo, seed, fixture, example or sample, is a warning with `context: demo`, not a failure (SEC001–SEC004, since 0.53.0). One signal alone still fails.
+
+**Warnings and the exit code.** Advisory warnings make `guard` exit `2`. Two switches change that. Both are opt in, and both leave `outcome: "warnings"` in the JSON:
+
+```json
 { "enforcement": { "mode": "strict", "warningsExitZero": true } }
 ```
 
-Setting `warningsExitZero: true` (or passing `--warnings-exit-zero` on `docguard guard`) makes advisory warnings exit `0` instead of `2` while keeping `outcome: "warnings"`. Conversely, passing `--fail-on-warning` on `docguard guard` makes any warning fail with exit `1`.
+- `enforcement.warningsExitZero: true`, or `--warnings-exit-zero` on `docguard guard`, exits `0` instead of `2`. Use it for a hook that must not block.
+- `--fail-on-warning` on `docguard guard` (or `ci`) fails on any warning with exit `1`.
 
-Then every run says how many there are and how to make them fail again. `"findingSeverity"` for one SEC code still sets that code's level exactly.
+`enforcement` needs `"mode"` whenever it is an object, so `warningsExitZero` and `productSecrets` always sit next to it.
 
-Every `--format json` result of `guard` carries `exitCode` (the process exit code) and `outcome` (`pass`, `warnings`, `errors`, `not-initialized`, `unexamined` or `undecided`). Gate on these two fields. `errors` and `warnings` count findings at their intrinsic severity; `effectiveErrors` and `effectiveWarnings` are the counts after enforcement. `ci --format json` carries `exitCode` and `outcome` (`pass`, `warnings`, `blocked`). The schemas are `schemas/docguard-guard-result.schema.json` and `schemas/docguard-ci-result.schema.json`.
+Every `--format json` result of `guard` carries `exitCode` (the process exit code: `0` pass, `1` errors, `2` warnings only, `3` errors with no `.docguard.json`, `4` strict) and `outcome` (`pass`, `warnings`, `errors`, `not-initialized`, `unexamined` or `undecided`). Gate on these two fields. `blockedBy` lists every cause that blocks the run (`errors`, `unexamined`, `undecided`, `warnings`, `threshold`), and `checkCoverage` counts the checks that ran, did not apply or could not run. `errors` and `warnings` count findings at their intrinsic severity; `effectiveErrors` and `effectiveWarnings` are the counts after enforcement. `ci --format json` carries `exitCode` and `outcome` (`pass`, `warnings`, `blocked`). The schemas are `schemas/docguard-guard-result.schema.json` and `schemas/docguard-ci-result.schema.json`.
 
 `guard --format json` also carries `unanalyzed`: one entry per language DocGuard recognizes but some check does not read, `{ language, name, files, missing, example }`, where `missing` names the checks (`secrets`, `traceability`). It is for visibility only and never changes the exit code; the text output prints it on one line, and SEC012 (informational) counts the files the secret scan left out. The secret scan reads code, shell scripts, YAML, `.properties`, `appsettings*.json`, Mule flow XML and Salesforce Flow metadata; config files are read by key (`password`, `secret`, `token`, `api_key`, `client-secret`…), and placeholders such as `${VAR}`, `${secure::key}`, `${{ secrets.X }}`, `{cipher}…` and `ENC(…)` are not reported.
 Each `unexamined` entry is `{ validator, name, verdict, cause, reason, howToConfigure, newIn, blocking, documents? }`.
@@ -143,28 +151,58 @@ The `profile` field sets a baseline preset. User config overrides profile defaul
 |---------|-------------|-------------------|
 | `starter` | Minimal CDD — ARCHITECTURE + CHANGELOG | structure, docsSync, changelog |
 | `standard` | Full CDD — all 5 canonical docs (default) | Most validators |
+| `cli` | Command line tool: ARCHITECTURE, TEST-SPEC, SECURITY, ENVIRONMENT. No API reference or data model | The standard set |
+| `library` | Package: ARCHITECTURE, API-REFERENCE, TEST-SPEC. No HTTP or database docs | The standard set |
 | `enterprise` | Strict — all docs + all validators | All validators + freshness |
 
-See [Profiles](./profiles.md) for details.
+The profile changes the documents `structure` requires, and under `"enforcement": "standard"` the `validators` block it writes. Under the default `strict` enforcement every registered validator runs for every profile. See [Profiles](./profiles.md) for details.
 
 ## Validators
+
+`guard` runs 37 validators. The registry lists 38 entries, because Doc Sections runs under Structure and has its own key (see the [counting note](https://github.com/raccioly/docguard#-validators) in the README). Every key below can be set in `validators`. A key you do not set is on, except `architecture` and `security`.
+
+Under `"enforcement": "standard"`, `"validators": { "<key>": false }` switches a validator off. Under the default `strict` it does not (see [Enforcement mode](#enforcement-mode)).
 
 | Validator | Default | What It Checks |
 |-----------|---------|----------------|
 | `structure` | `true` | `docs-canonical/` exists, required files present (STR001, STR002, STR004, STR005) |
 | `docSections` | follows `structure` | Each canonical doc has its expected sections (STR003). DocGuard reports it as its own result, with key `docSections` and `parent: "structure"`. Until a config names `docSections`, `validators.structure`, `severity.structure` and a `structure` N/A marker apply to it as before |
-| `docsSync` | `true` | AGENTS.md references DocGuard workflow |
+| `docsSync` | `true` | Each route file and service file is named in a canonical doc (DSY001, DSY002), and route paths appear in the OpenAPI spec when one exists (DSY003). It does not check `AGENTS.md` |
 | `drift` | `true` | DRIFT-LOG.md exists and has entries when code deviates |
 | `changelog` | `true` | CHANGELOG.md has [Unreleased] section, version entries |
-| `architecture` | varies | Component map, layer boundaries, import graph analysis |
+| `architecture` | `false` (on under `strict`, errors shown as warnings) | Component map, layer boundaries, import graph analysis |
 | `testSpec` | `true` | Test framework, coverage, critical flows documented |
-| `security` | varies | Auth, secrets, RBAC documentation |
+| `security` | `false` (on under `strict`, errors shown as warnings) | Auth, secrets, RBAC documentation |
 | `environment` | `true` | Setup steps, env vars, prerequisites, .env.example |
-| `freshness` | varies | Docs updated recently relative to code changes (git-based) |
+| `freshness` | `true` | Docs updated recently relative to code changes (git-based). `freshness.referenceShare` (default `0.5`) is the share of a named file's lines added since the review that makes FRS006 report |
+| `traceability` | `true` | Requirement IDs (FR, SC, NFR, US, AC, T) trace to tests |
+| `docsDiff` | `true` | Code artifacts (routes, entities, env vars, tech stack) match the documented ones |
+| `apiSurface` | `true` | API-REFERENCE.md endpoints match the real routes |
+| `metadataSync` | `true` | Version references are the same across docs |
+| `docsCoverage` | `true` | Code features are referenced in the documentation |
+| `docQuality` | `true` | Writing quality and plain writing (DQ001–DQ010). `docQuality.deepScan` (default `false`) runs the 31 metric analysis of the `understanding` CLI when it is on `PATH` |
+| `todoTracking` | `true` | Untracked TODOs and FIXMEs, skipped tests. `todoTracking.includeTestFiles` (default `false`) also scans test files |
+| `schemaSync` | `true` | Database models are documented in DATA-MODEL.md |
+| `specKit` | `true` | Spec quality: FR-IDs, mandatory sections, phased tasks, unique spec numbers |
+| `documentLifecycle` | `true` | Exact terminal states, advisory completion signals, incomplete coverage |
+| `specRegistry` | `true` | Spec identities, evidence projection, reviewed lifecycle, archive consistency |
+| `docDependency` | `true` | A doc section that declares `covers=` whose covered code changed in meaning (DLK001–DLK005). Opt in by declaring `covers=` |
+| `requirementAnchors` | `true` | Reports these findings. Reviewed code→requirement links whose code (ANC001) or requirement (ANC002) changed. Reviewed links whose tag is gone (ANC003). An unreadable anchor lock (ANC005, error). Tags that cite an undeclared (ANC007) or retired (ANC008) requirement. Files read below their exact tier (ANC010). Not applicable until the anchor lock exists (`.docguard/anchor-lock.jsonl` or the legacy `.docguard-anchor-lock.jsonl`) or `anchors.enabled` is set |
+| `pathScopedRules` | `true` | Agent instruction files per harness: scopes that match no file, pointers to missing paths, byte budget, unreadable scopes (PSR001–PSR008) |
+| `docOwnership` | `true` | With an `ownership` map: source directories no doc section owns, equal owners, patterns that match nothing, missing docs (OWN001–OWN008) |
+| `evidence` | `true` | Declared Markdown statements match typed JSON, bounded collections or saved reports |
+| `crossReference` | `true` | Internal Markdown links and anchors resolve |
+| `generatedStaleness` | `true` | `source=code` sections match the scanner output (GST002). `draftStalenessDays` (top level, default `14`) is how many days a `status: draft` doc may stay unchanged before it warns |
+| `canonicalSync` | `true` | DocGuard's own README count claims match the code. Applies to the DocGuard repository only |
+| `metricsConsistency` | `true` | Hardcoded numbers match the real counts, including runtime dependency claims |
+| `surfaceSync` | `true` | Names in doc lists match the code. Not applicable until `surfaceSync.surfaces` is declared |
+| `diffSuspicion` | `true` | A doc or agent instruction file that names code which changed since the ref, and shares removed symbols with it |
+| `referenceExistence` | `true` | A doc names a backticked code symbol that existed at the last doc update and is gone now (REF001–REF003) |
+| `apiDocSmells` | `true` | Bloated or lazy API documentation units |
 | `suppressions` | `true` | `.docguardignore` entries that expired (IGN001), cannot be read (IGN003), or have no reason while `suppressions.requireReason` is set (IGN002) |
-| `aidlc` | `true` | AWS AI-DLC records after the workflow. It reports traceability targets that no longer exist, gaps left in completed stages, and unit deliverables removed later. It also reports unreadable records (AID001–AID004, informational by default) |
 | `decisionRecords` | `true` | ADR status, supersession links and index rows, and unanswered Spec Kit clarifications or `[Answer]:` tags (DEC001–DEC006, informational by default) |
-| `requirementAnchors` | `true` | Reports these findings. Reviewed code→requirement links whose code (ANC001) or requirement (ANC002) changed. Reviewed links whose tag is gone (ANC003). An unreadable anchor lock (ANC005, error). Tags that cite an undeclared (ANC007) or retired (ANC008) requirement. Files read below their exact tier (ANC010). Not applicable until `.docguard-anchor-lock.jsonl` exists or `anchors.enabled` is set |
+| `aidlc` | `true` | AWS AI-DLC records after the workflow. It reports traceability targets that no longer exist, gaps left in completed stages, and unit deliverables removed later. It also reports unreadable records (AID001–AID004, informational by default) |
+| `glossary` | `true` | Documents that use a term the project glossary says to avoid (GLS001) and unreadable glossary rows (GLS002–GLS004). See [Glossary](#glossary--docsglossary) |
 
 ## Severity overrides
 
@@ -391,9 +429,29 @@ at any depth, with nothing in `.docguardignore` (`DEFAULT_IGNORE_DIRS` in
 
 A `bin` directory is skipped only when the directory holding it also holds a .NET project file (`*.csproj`, `*.fsproj`, `*.vbproj`). There it is build and publish output. Every other `bin/` is read, such as a Node CLI's `bin/cli.js`, Ruby binstubs or shell scripts. To skip a directory this list does not name, add it to `.docguardignore`.
 
+## State files
+
+DocGuard keeps nine files that record decisions: the baseline, the spec registry, the locks and reviews, the evidence file, the ratchet and its exceptions, and the archive. A project commits them. Each has two names.
+
+| Purpose | Canonical name | Legacy root name | Committed |
+|---------|----------------|------------------|-----------|
+| Finding baseline (`guard --update-baseline`) | `.docguard/baseline.json` | `.docguard.baseline.json` | Yes |
+| Spec registry (`specs --write`) | `.docguard/specs.json` | `.docguard-specs.json` | Yes |
+| Doc lock (`review --accept`) | `.docguard/doc-lock.json` | `.docguard-doc-lock.json` | Yes |
+| Doc reviews | `.docguard/doc-reviews.json` | `.docguard-doc-reviews.json` | Yes |
+| Anchor lock (`anchors accept`) | `.docguard/anchor-lock.jsonl` | `.docguard-anchor-lock.jsonl` | Yes |
+| Declared evidence (`verify --evidence`) | `.docguard/evidence.json` | `.docguard-evidence.json` | Yes |
+| Ratchet (`ratchet --update`) | `.docguard/ratchet.json` | `.docguard-ratchet.json` | Yes |
+| Ratchet exceptions | `.docguard/ratchet-exceptions.json` | `.docguard-ratchet-exceptions.json` | Yes |
+| Archive (`retire`) | `.docguard/archive.json` | `.docguard-archive.json` | Yes |
+
+DocGuard reads the canonical name first and falls back to the legacy root name. New projects still write the root names. `docguard upgrade --consolidate-state` moves the files into `.docguard/` (add `--write` to apply it) and un-ignores them in `.docguard/.gitignore`. Both layouts work, so you can move when you choose.
+
+Everything else in `.docguard/` is local: the plan cache, the score history (`history.jsonl`), fix memory, feedback records, the nudge state, the context pack and the active context. `.docguard/.gitignore` holds `*`, so before consolidation the whole directory is ignored. After it, only the nine state files and the `.gitignore` itself are committed.
+
 ## Adoption baseline — `baseline`
 
-When a committed `.docguard.baseline.json` exists (written by
+When a committed baseline exists (`.docguard/baseline.json`, or the legacy `.docguard.baseline.json`; written by
 `docguard guard --update-baseline`), guard/ci suppress the frozen findings
 and gate only new drift. Set `"baseline": false` in `.docguard.json` to
 ignore the file entirely (same as always passing `--no-baseline`):
@@ -703,7 +761,7 @@ doc section declares the code it describes:
 ```
 
 `docguard review --accept <doc>#<id> --reason "<what you checked>"` records the
-review in `.docguard-doc-lock.json` (commit it). Set
+review in the doc lock (`.docguard/doc-lock.json`, or the legacy `.docguard-doc-lock.json`; commit it). Set
 `"validators": { "docDependency": false }` to turn the check off. See
 [`docguard review`](commands.md#docguard-review).
 
@@ -713,7 +771,7 @@ review in `.docguard-doc-lock.json` (commit it). Set
 anchors to.
 
 Guard reports on anchors only once the project opts in. That means either a
-committed `.docguard-anchor-lock.jsonl` or this setting:
+committed anchor lock (`.docguard/anchor-lock.jsonl`, or the legacy `.docguard-anchor-lock.jsonl`) or this setting:
 
 ```json
 "anchors": { "enabled": true }
@@ -897,7 +955,7 @@ Validation and `trace --features` share definition parsing and reference resolut
 
 ## Version-age note — `DOCGUARD_NO_UPDATE_HINT`
 
-When the installed DocGuard was released more than 14 days ago, guard's text output, the MCP server's `initialize` instructions and the context pack say so. They also suggest `docguard upgrade` to check npm. DocGuard reads its own release date from the `CHANGELOG.md` it ships with. The note makes no network call and never claims a newer version exists. The threshold is fixed.
+When the installed DocGuard was released more than 14 days ago, guard's text output, the MCP server's `initialize` instructions and the context pack say so. They also suggest `docguard upgrade` to check npm. DocGuard reads its own release date from `CHANGELOG.md` when that file is present, and otherwise from `releaseDate` in its `package.json`. The npm package ships no `CHANGELOG.md`, so an installed copy uses `releaseDate`. The note makes no network call and never claims a newer version exists. The threshold is fixed.
 
 It is silent when the date cannot be read for certain, in a DocGuard source
 checkout, and in guard's text output when `CI` is set. Machine outputs (JSON,

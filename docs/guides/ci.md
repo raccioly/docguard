@@ -18,7 +18,7 @@ The maintained source for these recipes is
 ## Before you add a gate
 
 - **Adopt DocGuard in the repository first.** Commit `.docguard.json`. Without
-  it, guard exits `3`, which means "not initialised". See
+  it, guard exits `3`, which means "not initialized". See
   [Existing Projects](existing-projects.md).
 - **On an existing codebase, commit a baseline.** Otherwise the first run fails
   on every finding that already exists. See [Baselines in CI](#baselines-in-ci).
@@ -39,9 +39,9 @@ The maintained source for these recipes is
 | Runs | Every enabled validator | `guard`, then the structural maturity score |
 | Fails on a low score | No | Yes, with `--threshold <n>` |
 | Output formats | text, `json`, `sarif`, `junit` | text, `json` |
-| Strict on warnings | Warnings already exit `2` | `--fail-on-warning` turns warnings into exit `1` |
+| Fail on warnings | `--fail-on-warning` turns warnings into exit `1`. `--warnings-exit-zero` turns them into exit `0`. | `--fail-on-warning` turns warnings into exit `1` |
 | History | Not recorded | Appends to `.docguard/history.jsonl` unless `--no-history` |
-| Uninitialized project | Exit `3` | Exit `1` |
+| Project with no `.docguard.json` | Exit `3` when there are errors | Exit `1` when there are errors |
 
 Use `guard` when you need SARIF or JUnit. Use `ci` when you also want a minimum
 score, or a single READY / ATTENTION / BLOCKED verdict in JSON. Both use the
@@ -56,17 +56,19 @@ neither.
 
 | Command | `0` | `1` | `2` | `3` |
 |---|---|---|---|---|
-| `guard` (any format) | Pass | Errors, or an invalid flag combination | Warnings only | Errors in a project with no `.docguard.json` |
+| `guard` (any format) | Pass | Errors, warnings with `--fail-on-warning`, or an invalid flag combination | Warnings only (`0` with `--warnings-exit-zero`) | Errors in a project with no `.docguard.json` |
 | `ci` | READY | BLOCKED: guard errors, a score below `--threshold`, or warnings with `--fail-on-warning` | ATTENTION: warnings only | (not used) |
 | `specs require` | Covered | A governed change names no spec | Inconclusive: unknown base, shallow history or an oversized inventory | (not used) |
 | `specs --check` | Registry current | (not used) | Registry missing, stale or inconsistent | (not used) |
 | `verify --evidence` | Every declaration verified | A contradiction, or an invalid manifest | Stale, inconclusive or unsupported evidence | (not used) |
 
-`guard` and `ci` also exit `4` under the strict default. This happens when a
+`guard` also exits `4` under the strict default. This happens when a
 validator that applies to the project examined nothing for a reason the project
-can resolve, or could not observe at all. The output lists each one with its
-cause and fix. A plain shell step fails on `4`, and so does the Action. To hold
-a project at the checks it already passes, use
+can resolve, when a check could not decide and you set `--fail-on-inconclusive`,
+or when a `requiredChecks` entry is undecided. The output lists each one with
+its cause and fix. `ci` never exits `4`: it reports the same run as BLOCKED and
+exits `1`. A plain shell step fails on `4`, and so does the Action. To hold a
+project at the checks it already passes, use
 `"enforcement": { "mode": "strict", "asOf": "0.47" }`. To stay on the earlier
 behavior, use `"enforcement": "standard"`. See
 [Upgrading to Strict](../upgrading-to-strict.md).
@@ -83,10 +85,11 @@ npx --yes docguard-cli@X.Y.Z guard || status=$?
 Any other status is a failure, including a missing executable or a crash. Do
 not treat it as a clean scan.
 
-`guard` accepts `--fail-on-warning`, but it does not change guard's exit code,
-because warnings already exit `2`. To make warnings fail, treat `2` as a failure
-(the shell default), use `ci --fail-on-warning`, or set the action's
-`fail-on-warning: 'true'`.
+To make warnings fail, use `guard --fail-on-warning` (exit `1`), treat `2` as a
+failure (the shell default), use `ci --fail-on-warning`, or set the action's
+`fail-on-warning: 'true'`. To let warnings pass with exit `0`, use
+`guard --warnings-exit-zero`, or set `"enforcement": { "mode": "strict",
+"warningsExitZero": true }` in `.docguard.json`. Errors and exit `4` still fail.
 
 ## Report formats
 
@@ -150,7 +153,7 @@ jobs:
   docguard:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
       - uses: raccioly/docguard@vX.Y.Z
         with:
@@ -167,7 +170,8 @@ a full commit SHA and keep the release tag in a comment.
 |---|---|---|
 | `command` | `guard` | `guard`, `score`, `spec-first`, `fix`, `sync`, `audit` or `diff`. Any other value is passed to the CLI as a command name. |
 | `format` | `text` | `text` or `json`. SARIF and JUnit are not available through this input; see [SARIF to code scanning](#sarif-to-code-scanning). |
-| `fail-on-warning` | `false` | With `guard`: fail on warnings. Without it, warnings (exit `2`) pass with a `::warning`. |
+| `fail-on-warning` | `false` | With `guard`: fail on warnings. Without it, warnings (exit `2`) pass with a `::warning`. Exit `4` always fails the step. |
+| `fail-on-inconclusive` | `false` | With `guard`: fail when a check could not decide (verdict `inconclusive` or `blocked`). Checks with nothing to judge, or declared not applicable, never fail it. |
 | `score-threshold` | `0` | With `score`: fail when the score is below this value. |
 | `working-directory` | `.` | Project directory to check, for example one package of a [monorepo](monorepo.md). |
 | `node-version` | `20` | Node.js version to set up. |
@@ -230,9 +234,9 @@ jobs:
   docguard:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: '20' }
       - name: DocGuard (SARIF)
         id: docguard
@@ -258,7 +262,7 @@ job fails.
 Make every pull request that changes governed code name its spec:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
   with: { fetch-depth: 0 }
 - uses: raccioly/docguard@vX.Y.Z
   with: { command: spec-first }
@@ -311,7 +315,7 @@ include:
       command: ci            # guard, score or ci
       threshold: 70          # enforced by ci only
       fail_on_warning: false
-      version: 'X.Y.Z'       # always set it; the file's default is an old release
+      version: 'X.Y.Z'       # set it to pin the CLI; the file's default is the release it shipped with
 ```
 
 The job uses `node:20` (input `node_image`) and `GIT_DEPTH: 0`. Exit `2` from
@@ -430,8 +434,9 @@ npx --yes docguard-cli@X.Y.Z ci --format json --threshold 70 --no-history > docg
 
 The JSON has `status` (`PASS`, `WARN`, `FAIL`), `assessment.status` (`READY`,
 `ATTENTION`, `BLOCKED`), `score`, `threshold`, `thresholdMet` and a `guard`
-block with `dispositionCounts` (`act`, `escalate`, `unclassified`). The exit
-code follows `status`.
+block with `dispositionCounts` (`act`, `escalate`, `unclassified`). It also has
+`exitCode` and `outcome` (`pass`, `warnings` or `blocked`). The exit code
+follows `status`.
 
 ## Score history across runs
 
