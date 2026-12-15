@@ -209,3 +209,35 @@ describe('FR-019: invalid input is refused, not run silently', () => {
     assert.equal(JSON.parse(json.stdout).exitCode, 1);
   });
 });
+
+describe('FR-021: shipped text is American English and points at what ships', () => {
+  // @req docguard.audit-code-fixes#FR-021
+  it('the complete command says check off, and DDF001 links the published languages page', async () => {
+    assert.doesNotMatch(read('extensions/spec-kit-docguard/commands/complete.md'), /\bTick\b|\bthe tick\b/);
+    const { CODES } = await import('../cli/findings.mjs');
+    assert.doesNotMatch(CODES.DDF001.help, /docs\/reference\/languages\.md/);
+    assert.match(CODES.DDF001.help, /https:\/\/raccioly\.github\.io\/docguard\/reference\/languages\.html/);
+  });
+});
+
+describe('FR-022: a message that names a state file names both locations', () => {
+  const PAIRS = Object.entries({
+    '.docguard.baseline.json': '.docguard/baseline.json', '.docguard-specs.json': '.docguard/specs.json',
+    '.docguard-doc-lock.json': '.docguard/doc-lock.json', '.docguard-doc-reviews.json': '.docguard/doc-reviews.json',
+    '.docguard-anchor-lock.jsonl': '.docguard/anchor-lock.jsonl', '.docguard-evidence.json': '.docguard/evidence.json',
+    '.docguard-archive.json': '.docguard/archive.json',
+  });
+  // @req docguard.audit-code-fixes#FR-022
+  it('explain, finding help, the MCP tool list, verify, report, ignore and the AGENTS.md template', () => {
+    const files = ['cli/commands/explain.mjs', 'cli/findings.mjs', 'cli/commands/mcp.mjs', 'cli/commands/verify.mjs', 'cli/commands/report.mjs',
+      'cli/commands/ignore.mjs', 'cli/validators/evidence.mjs', 'templates/AGENTS.md.template'];
+    const misses = [];
+    for (const file of files) {
+      read(file).split('\n').forEach((line, i) => {
+        if (/^\s*(\/\/|\*)/.test(line)) return;
+        for (const [legacy, canonical] of PAIRS) if (line.includes(legacy) && !line.includes(canonical)) misses.push(`${file}:${i + 1} ${legacy}`);
+      });
+    }
+    assert.deepEqual(misses, []);
+  });
+});

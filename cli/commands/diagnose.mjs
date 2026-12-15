@@ -432,7 +432,7 @@ function outputJSON(guardData, scoreData, issues, assessment) {
     checkCoverage: guardData.checkCoverage,
     issueCount: issues.length,
     // The split an automated consumer must respect before it edits anything.
-    // `unclassified` is a legacy string-only validator, not a licence to fix.
+    // `unclassified` is a legacy string-only validator, not a license to fix.
     dispositionCounts: {
       act: issues.filter(i => i.disposition === 'act').length,
       escalate: issues.filter(isEscalation).length,

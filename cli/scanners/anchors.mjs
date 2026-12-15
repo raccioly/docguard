@@ -549,7 +549,7 @@ export function computeAnchorStatus(projectDir, config = {}, options = {}) {
   if (lock.exists && !gitattributesDeclaresUnion(projectDir)) {
     notes.push(`.gitattributes does not declare the anchor lock merge=union, so two branches that review links can conflict. Add the line \`${gitattributesLineFor(projectDir)}\`, or run \`docguard anchors accept … --gitattributes\`.`);
   }
-  if (lock.exists) notes.push('DocGuard records reasons and bulk flags but authenticates nobody: require human review of .docguard-anchor-lock.jsonl through CODEOWNERS.');
+  if (lock.exists) notes.push('DocGuard records reasons and bulk flags but authenticates nobody: require human review of .docguard/anchor-lock.jsonl (or .docguard-anchor-lock.jsonl) through CODEOWNERS.');
   // A key with several lines is resolved against the link as it is now; a duplicate is never a finding.
   const lockEntries = resolveLockLinks(lock, new Map(base.links.map(l => [l.key, l])));
   if (lock.collapsed > 0) {

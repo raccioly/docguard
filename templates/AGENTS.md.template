@@ -54,7 +54,7 @@ docguard fix --format prompt
 When working on this project, follow this workflow:
 
 1. **Before any work**: Run `docguard guard` to understand current compliance state
-2. **Check declared facts**: If `.docguard-evidence.json` exists, run `docguard verify --evidence --format json`; a pass covers only its selected statement
+2. **Check declared facts**: If `.docguard/evidence.json` (or `.docguard-evidence.json`) exists, run `docguard verify --evidence --format json`; a pass covers only its selected statement
 3. **After making changes**: Run `docguard fix --format prompt` to find remaining issues
 4. **Fix what DocGuard reports**: Each issue includes an `ai_instruction` telling you exactly what to do
 5. **Run guard again**: Verify all issues are resolved before committing

@@ -47,12 +47,12 @@ export function applies(projectDir, config = {}) {
   const claims = extractSemanticClaims(projectDir, config);
   const state = resolveStatePath(projectDir, 'evidence');
   if (!state.exists) {
-    return { applies: false, evidence: `no .docguard-evidence.json manifest is declared${claims.length ? `; the ${claims.length} documented claim(s) with a unit or an enumerated list remain reported by guard's semantic-claims line` : ''}`, first: claims[0] };
+    return { applies: false, evidence: `no .docguard/evidence.json (or .docguard-evidence.json) manifest is declared${claims.length ? `; the ${claims.length} documented claim(s) with a unit or an enumerated list remain reported by guard's semantic-claims line` : ''}`, first: claims[0] };
   }
   return { applies: true, evidence: `${state.rel} is declared`, first: claims[0] };
 }
 
-const MANIFEST_HOW = (d) => `Write ${'.docguard-evidence.json'} with one declaration per claim you want backed. Each ties a sentence in a document (target.document, target.heading, target.statement with one {{value}} slot) to the file that proves it (source: a json-pointer into a JSON file, a collection-count over a glob, a python-literal-count, or a saved oasdiff or buf report) and a predicate (equals, set-equals, count-equals or no-findings). ${d.first ? `Start from the claim at ${d.first.doc}:${d.first.line}; ` : ''}The schema is schemas/docguard-evidence.schema.json, and \`docguard verify --evidence\` runs the declarations. A claim with no file behind it cannot be declared: leave it out.`;
+const MANIFEST_HOW = (d) => `Write .docguard/evidence.json (or .docguard-evidence.json) with one declaration per claim you want backed. Each ties a sentence in a document (target.document, target.heading, target.statement with one {{value}} slot) to the file that proves it (source: a json-pointer into a JSON file, a collection-count over a glob, a python-literal-count, or a saved oasdiff or buf report) and a predicate (equals, set-equals, count-equals or no-findings). ${d.first ? `Start from the claim at ${d.first.doc}:${d.first.line}; ` : ''}The schema is schemas/docguard-evidence.schema.json, and \`docguard verify --evidence\` runs the declarations. A claim with no file behind it cannot be declared: leave it out.`;
 
 export function validateEvidence(projectDir, config = {}) {
   const state = resolveStatePath(projectDir, 'evidence');
@@ -63,7 +63,7 @@ export function validateEvidence(projectDir, config = {}) {
       ...contractFields({
         performed: 0,
         decide: () => applies(projectDir, config),
-        empty: d => ({ emptyCause: 'nothing-of-this-kind', note: `Evidence has no manifest to verify: ${d.evidence}.`, howToConfigure: `Nothing to configure until you declare a manifest: .docguard-evidence.json ties a statement in a document to the file that proves it (json-pointer, collection-count, python-literal-count, or a saved oasdiff or buf report). ${MANIFEST_HOW(d)}` }),
+        empty: d => ({ emptyCause: 'nothing-of-this-kind', note: `Evidence has no manifest to verify: ${d.evidence}.`, howToConfigure: `Nothing to configure until you declare a manifest: .docguard/evidence.json (or .docguard-evidence.json) ties a statement in a document to the file that proves it (json-pointer, collection-count, python-literal-count, or a saved oasdiff or buf report). ${MANIFEST_HOW(d)}` }),
       }),
     };
   }
@@ -96,7 +96,7 @@ export function validateEvidence(projectDir, config = {}) {
       ran: `${performed} evidence declaration(s) evaluated against their sources`,
       decide: () => applies(projectDir, config),
       // A valid manifest declares at least one declaration, so this is a manifest the strict loader refused.
-      empty: d => ({ emptyCause: 'needs-content', note: 'Evidence read .docguard-evidence.json and evaluated no declaration.', howToConfigure: `Add at least one declaration to .docguard-evidence.json. ${MANIFEST_HOW(d)}` }),
+      empty: d => ({ emptyCause: 'needs-content', note: 'Evidence read .docguard/evidence.json (or .docguard-evidence.json) and evaluated no declaration.', howToConfigure: `Add at least one declaration to .docguard/evidence.json (or .docguard-evidence.json). ${MANIFEST_HOW(d)}` }),
     }),
   };
 }
