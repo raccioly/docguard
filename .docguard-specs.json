@@ -4828,7 +4828,7 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
+          "lastReviewedRevision": "8bbb8624b40d52298ee816c60d872a5b0cfa55c4",
           "outcomes": [
             {
               "revision": "d531756de886c5f89d64125a22a8fb07bb9aafe9",
@@ -4914,7 +4914,7 @@
               }
             },
             {
-              "revision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
+              "revision": "8bbb8624b40d52298ee816c60d872a5b0cfa55c4",
               "reason": "spec 125 respelled comments and console text in this spec's evidence files (American English); the behavior its requirements cover is unchanged and its tests pass",
               "evidence": [
                 "cli/commands/score.mjs",
@@ -4925,6 +4925,15 @@
               ],
               "deviations": [],
               "successor": null,
+              "reanchoredFrom": {
+                "revision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
+                "method": "attested",
+                "reason": "PR 756 (spec 125) re-closed this spec on its branch at 397d669, then merged main, which changed the listed evidence; squash merge 8bbb862 carried that review",
+                "differing": [
+                  "docs-canonical/DATA-MODEL.md",
+                  "tests/program-verification.test.mjs"
+                ]
+              },
               "approvedBy": {
                 "kind": "agent",
                 "role": "maintainer-agent",
@@ -4952,7 +4961,7 @@
         "artifacts": [
           {
             "path": "specs/093-configured-canonical-paths/spec.md",
-            "digest": "sha256:1697ccb4128ab7e51bc783a12a9115bed5e18229fc3ad3aa5e55d2310de8f698"
+            "digest": "sha256:5247cc3dbfe05883d0df126692c528180818ce6bfd2877bca75e8a5554850fa3"
           },
           {
             "path": "specs/093-configured-canonical-paths/plan.md",
@@ -8215,7 +8224,7 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
+          "lastReviewedRevision": "8bbb8624b40d52298ee816c60d872a5b0cfa55c4",
           "outcomes": [
             {
               "revision": "f240a8e1d14c9bfa41a6068e690d655625906a46",
@@ -8280,7 +8289,7 @@
               }
             },
             {
-              "revision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
+              "revision": "8bbb8624b40d52298ee816c60d872a5b0cfa55c4",
               "reason": "spec 125 respelled comments and console text in this spec's evidence files (American English); the behavior its requirements cover is unchanged and its tests pass",
               "evidence": [
                 "cli/scanners/semantic-claims.mjs",
@@ -8291,6 +8300,15 @@
               ],
               "deviations": [],
               "successor": null,
+              "reanchoredFrom": {
+                "revision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
+                "method": "attested",
+                "reason": "PR 756 (spec 125) re-closed this spec on its branch at 397d669, then merged main, which changed the listed evidence; squash merge 8bbb862 carried that review",
+                "differing": [
+                  "docs-canonical/DATA-MODEL.md",
+                  "tests/program-verification.test.mjs"
+                ]
+              },
               "approvedBy": {
                 "kind": "agent",
                 "role": "maintainer-agent",
@@ -8315,7 +8333,7 @@
         "artifacts": [
           {
             "path": "specs/109-documented-quantities/spec.md",
-            "digest": "sha256:b94593612b011ddf74baa2043d4f0fe6e1fbef4958e605aba00291108de4dbf3"
+            "digest": "sha256:067db0567795ce578f9ae75e604802b21d001e997893ef045389de76355ae3f0"
           },
           {
             "path": "specs/109-documented-quantities/plan.md",
@@ -10441,7 +10459,7 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
+          "lastReviewedRevision": "8bbb8624b40d52298ee816c60d872a5b0cfa55c4",
           "outcomes": [
             {
               "revision": "02e9f2cb25b3aa9fd30bc5cb0c2fea1934852c0b",
@@ -10557,7 +10575,7 @@
               }
             },
             {
-              "revision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
+              "revision": "8bbb8624b40d52298ee816c60d872a5b0cfa55c4",
               "reason": "spec 125 respelled comments and console text in this spec's evidence files (American English); the behavior its requirements cover is unchanged and its tests pass",
               "evidence": [
                 "cli/enforcement.mjs",
@@ -10572,6 +10590,15 @@
               ],
               "deviations": [],
               "successor": null,
+              "reanchoredFrom": {
+                "revision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
+                "method": "attested",
+                "reason": "PR 756 (spec 125) re-closed this spec on its branch at 397d669, then merged main, which changed the listed evidence; squash merge 8bbb862 carried that review",
+                "differing": [
+                  "docs-canonical/ARCHITECTURE.md",
+                  "tests/program-verification.test.mjs"
+                ]
+              },
               "approvedBy": {
                 "kind": "agent",
                 "role": "maintainer-agent",
@@ -10608,7 +10635,7 @@
         "artifacts": [
           {
             "path": "specs/106-field-report-fixes/spec.md",
-            "digest": "sha256:e5f2d5516475d0c2f0ce91933bae0780247c9a9af7bcf36f0d691a93542c38af"
+            "digest": "sha256:a3ede90a80c40a1dbff2c2e939030719b7f2c9506a7a28d616cc2c468fa56d81"
           },
           {
             "path": "specs/106-field-report-fixes/plan.md",
