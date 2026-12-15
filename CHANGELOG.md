@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-15
+
 ### Added
 
 - **Phase 4 precision corpus expansion, bounded MCP retrieval, and agent benchmark v4 (spec 122, `docguard.benchmarks-and-mcp-retrieval`).**
@@ -40,6 +42,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Safe mechanical writers & file transactions**: `replace-version` scopes by package name without corrupting unrelated tools or prereleases; `replace-count` refuses null `actualSource` and honors `docguard.collections.*` singular/plural stems; `replace-anchor` stays scoped to the matching file and line without mutating external URLs; `fix-memory` records consistent fingerprints; `sections.mjs` and `api-reference.mjs` ignore markdown/tilde fences; `commitFileTransaction()` rejects normalized duplicates and symlinks and reports rollback failures.
   - **Distribution & security hardening**: `action.yml` runs the pinned `docguard` binary, uses `$RUNNER_TEMP`, randomized heredocs, JSON.parse, paginated PR comments, exit-4 fail status, and explicit file staging; added `.dockerignore`, `git`, and non-root `USER node` in `Dockerfile`; pinned `docguard_cli/wrapper.py` and bounded `find_local_cli()`; added `ConfigError` / `throwOnError` and prototype-safe `deepMerge` in `cli/config.mjs`; hardened `docguard mcp` stdio/HTTP checks, `docguard_diagnose` verdicts, `docguard_anchors` filtered totals, `readSection` UTF-8 advancement, ReDoS-safe/symlink-safe `shared-ignore`, NUL-delimited `sensor-cache` renames, atomic `sensor` cache writes, root-confined `ratchet`, `{{value}}` evidence bounds, and `.env.*` / `.gitignore` security scanning.
   - **CLI, scanners & validators**: fixed `--help` subcommand routing, `retire --evidence` value parsing, `ci --threshold` validation, `guard --changed-only` working-tree union + role/kebab severity overrides, NUL-delimited git rename/diff helpers, `task-context` doc/chunk ranking, `import-graph` index/TS-ESM/`typeOnly` handling, multi-line Zod & balanced Go/Java/Kotlin/Rails schema extraction, Python `\U` / f-string / `match` / blueprint prefix fixes, lexer control-flow regex & PHP heredocs, Rust `r#"..."#` & `multilineStrings`, Go/Rust char classification, Express/Next `scanTier`, `spec-ids`/`spec-registry` cycle removal, `docs-sync` App Router `DSY003`, `doc-quality` fences/frontmatter/`DQ010` negations, `freshness` staged/gap handling, `SPR013` unapproved specs, `SPK010` `.git/` ignore, `REF` URL/fence skipping, and `docs-diff` tilde fences.
+
+### Commits
+
+- docs(spec-119): describe the write-through symlink behavior of safeWrite (#749)
+- maint: 2026-12-14 — REF003 one-word members, OS env vars in ENV003 (issue 740 trial) (#748)
+- test, benchmarks: fix the two CI failures on main after specs 119-122 (#747)
+- test: update english-identity golden for v0.53.0 measuredOnRunningVersion
+- chore: regenerate llms bundles after merging v0.53.0
+- Merge remote-tracking branch 'origin/main'
+- chore: refresh spec observations after safeWrite fix
+- fix: resolve non-existent parent dirs and markerless roots cleanly in safeWrite
+- chore: refresh anchors, spec observations, and llms bundle after follow-up fixes
+- fix: report consolidated .docguard/ paths, stop mcp-retrieval on total-byte cap, and harden tests
+- fix: align SEC010 pattern fallback, tracked .env check, and git-unavailable fallback
+- fix: clarify v4 README freeze history and add --smoke-mcp verification mode
+- fix: compute anchor extractor identity over full transitive import closure
+- docs: document package.json releaseDate rebase step for v0.53.0
+- fix: allow inside-project symlink writes in safeWrite and fail cleanly on escaping symlinks
+- fix: preserve real directory paths over redundant directory symlinks in walkFiles
+- fix: parse IPv6 bind hosts and Host headers cleanly in MCP HTTP
+- fix: resolve file-kinds, glossary-compat, release-ab, git-hermeticity, and verdict-contract regressions
+- chore: refresh llms bundle, spec observations, and individually verified anchors
+- test: align @req tags, remove vacuous checks, and add Phase 1 behavior tests
+- fix: keep @implements docblocks attached to landingCommits and readRatchetSources
+- fix: restore baseline limitations, AGENTS.md rules, and align specs 119-122 and CHANGELOG
+- fix: configure git safe.directory /workspace in Dockerfile for bind mounts
+- fix: bound mcp-retrieval/js-ast caches, paginate freshness git log, and freeze cached lists
+- fix: align CLI banner, support PHP 7.3+ heredocs, fix changelog ping-pong and sensor-cache keys
+- fix: evaluate SEC010 .gitignore rules with git check-ignore and pattern fallback
+- fix: follow inside-repo symlinks in walkFiles and record escaping symlinks
+- fix: allow wildcard MCP HTTP Host headers with API key and add --allowed-hosts
+- fix: reject dangling symlinks in ratchet insideProject and guard safeWrite
+- fix: include lexer submodules in extractor and memory-plan identity hashes
+- fix: update package.json releaseDate in scheduled release workflow
+- fix: complete .docguard/ state path resolution, gitattributes, and duplicate warnings
+- fix: preserve existing baseline on init --baseline and refuse on coverage gaps
+- fix: wire DocGuard MCP server for v4 mcp-retrieval trials and record tool calls
+- fix: revert self-approval and completion footers on specs 119-122
+- fix: avoid passing array index as max length to clean() in spec-outcomes
+- fix: remove duplicate CHANGED_FILES env key in action.yml
+- chore: record approval and verified completion for specs/119-trust-and-safety-fixes, specs/120-fast-core-and-architecture, specs/121-dx-onboarding-and-ux, specs/122-benchmarks-and-mcp-retrieval
+- chore: clear SPK003/SPK004 on specs/121-dx-onboarding-and-ux and specs/122-benchmarks-and-mcp-retrieval and pin v4 codex-cli 0.177.4
+- chore: add SC-@req tags and fixture assetPaths for specs/119-trust-and-safety-fixes, specs/120-fast-core-and-architecture, specs/121-dx-onboarding-and-ux, specs/122-benchmarks-and-mcp-retrieval
+- feat: Phase 4 precision corpus expansion, bounded MCP retrieval tools & agent benchmark v4 (specs/122)
+- feat: Phase 3 Day-1 onboarding, --alcoa, .docguard/ state consolidation, warning exit ergonomics & concise AGENTS.md (specs/121)
+- perf: Phase 2 fast core, unified validator registry, lazy CLI, modular lexer & slim tarball (specs/120)
+- fix: Phase 1 trust, safety, security, CLI, scanner and validator fixes (specs/119-trust-and-safety-fixes)
 
 ## [0.53.0] - 2026-12-14
 
