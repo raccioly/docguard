@@ -649,9 +649,15 @@ export function reanchorSpec(projectDir, config, flags) {
   for (const move of moves) {
     const hadBlobs = readOutcomeBlobs(specContent, move.from) !== null;
     if (rec.lastReviewedRevision === move.from) rec.lastReviewedRevision = move.to;
-    rec.outcomes = rec.outcomes.map(outcome => (outcome.revision === move.from
-      ? { ...outcome, revision: move.to, reanchoredFrom: { revision: move.from, method: move.method, ...(move.reason ? { reason: move.reason } : {}), ...(move.differing?.length ? { differing: move.differing } : {}) }, ...(move.method === 'attested' && approver.approvedBy ? { approvedBy: approver.approvedBy } : {}) }
-      : outcome));
+    // approvedBy follows reanchoredFrom, as the projection writes it. An outcome an agent
+    // completed already carries approvedBy; spreading it first kept the old key order, the
+    // registry no longer matched its projection, and the write rolled back.
+    rec.outcomes = rec.outcomes.map(outcome => {
+      if (outcome.revision !== move.from) return outcome;
+      const { approvedBy: priorApprover, ...rest } = outcome;
+      const approvedBy = move.method === 'attested' && approver.approvedBy ? approver.approvedBy : priorApprover;
+      return { ...rest, revision: move.to, reanchoredFrom: { revision: move.from, method: move.method, ...(move.reason ? { reason: move.reason } : {}), ...(move.differing?.length ? { differing: move.differing } : {}) }, ...(approvedBy ? { approvedBy } : {}) };
+    });
     specContent = rewriteOutcomeRevision(specContent, move.from, move.to);
     // docguard.completion-one-commit#FR-008: a record moved by blob equality gains the
     // evidence blobs for its latest outcome, so the next squash or rebase cannot strand it.
