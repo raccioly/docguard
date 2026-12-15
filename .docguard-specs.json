@@ -6383,7 +6383,7 @@
         "artifacts": [
           {
             "path": "specs/126-docs-audit-0-54/spec.md",
-            "digest": "sha256:b9dbe6047d0ec0f0877c63e6693e84675de2e824c79b8ba4710547c38677dc14"
+            "digest": "sha256:9461de15186419f3e00bcbbd65d8c114e7ff2ce9198929d5e1ccd58a476aaf35"
           },
           {
             "path": "specs/126-docs-audit-0-54/plan.md",
@@ -8982,15 +8982,15 @@
         "artifacts": [
           {
             "path": "specs/121-dx-onboarding-and-ux/spec.md",
-            "digest": "sha256:fe49609f11b54863b1a6c13a62c871f76550f3fe3a4a471d27a1fa9a2b01fa17"
+            "digest": "sha256:b36da013fcaac3f447c14685d49b414bbdebe096ba3bac12874c11a729bbecb1"
           },
           {
             "path": "specs/121-dx-onboarding-and-ux/plan.md",
-            "digest": "sha256:b25634fa04e4e304847c537ec6e32e2cbb5e6f0b2a9dc92786b51ec1b0c759bf"
+            "digest": "sha256:95118712c9373d237328e3c5a7c7a30d56dcb77a6ba3630befe9e86caaa346fe"
           },
           {
             "path": "specs/121-dx-onboarding-and-ux/tasks.md",
-            "digest": "sha256:36348716555ee85e418fa01b7ecaf4fd7e002a22eb95a5aaa2c82081eee5c848"
+            "digest": "sha256:b7ae6930889124a97b0d4e820998aae7298f9c18ff3435ec8c8b8302cdb8f950"
           }
         ],
         "taskCompletion": {
@@ -10159,7 +10159,7 @@
         "artifacts": [
           {
             "path": "specs/120-fast-core-and-architecture/spec.md",
-            "digest": "sha256:d20132d72c0f449615da863dbf21a21dead03d45f3c46b498c20ca8fece3ae83"
+            "digest": "sha256:40dbe97f24e5c325f7c20bd87d681081befeaf331723004be732f9757b633a2b"
           },
           {
             "path": "specs/120-fast-core-and-architecture/plan.md",
@@ -24968,7 +24968,7 @@
         "artifacts": [
           {
             "path": "specs/119-trust-and-safety-fixes/spec.md",
-            "digest": "sha256:4d30d7c4441d6133dd6543bf842243ecf8b62cab21edd49b86d77846e47857fc"
+            "digest": "sha256:45fd8152732b309c311dabffb7b92ec3210e35d8e03ce21d5cd30809af89dfeb"
           },
           {
             "path": "specs/119-trust-and-safety-fixes/plan.md",
