@@ -241,8 +241,8 @@
           "description": "An unresolved specs/<dir> reference counts as covered.",
           "faultClass": "condition-forced",
           "file": "cli/scanners/spec-first.mjs",
-          "find": "    add('path', `specs/${dir}`, inventory.dirs.has(dir) ? `specs/${dir}` : null);",
-          "replace": "    add('path', `specs/${dir}`, `specs/${dir}`);",
+          "find": "      add('path', `specs/${dir}`, dirs.has(`specs/${dir}`) ? `specs/${dir}` : null);",
+          "replace": "      add('path', `specs/${dir}`, `specs/${dir}`);",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (#455)"
@@ -283,7 +283,7 @@
           "description": "The Spec Kit tier is never assigned.",
           "faultClass": "statement-deleted",
           "file": "cli/commands/guard.mjs",
-          "find": "    if (SPEC_KIT_FEATURE_DOC_RE.test(rel) || rel === constitution?.rel) { specKit++; continue; }",
+          "find": "    if (specFeatureDoc(rel) || rel === constitution?.rel) { specKit++; continue; }",
           "replace": "",
           "producedBy": {
             "producer": "agent",
@@ -368,8 +368,8 @@
           "description": "STR005 loses its registered informational default.",
           "faultClass": "statement-deleted",
           "file": "cli/findings.mjs",
-          "find": "    defaultLevel: 'info',\n",
-          "replace": "",
+          "find": "  STR005: {\n    validator: 'structure',\n    defaultLevel: 'info',\n",
+          "replace": "  STR005: {\n    validator: 'structure',\n",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (STR005 informational fix)"
@@ -530,8 +530,8 @@
           "description": "A span closes on a backtick run of any length.",
           "faultClass": "condition-forced",
           "file": "cli/shared-html-comments.mjs",
-          "find": "      if (m - k === run) { close = k; break; }",
-          "replace": "      close = k; break;",
+          "find": "      if (m - k === run) { close = k; break; }\n      k = m;\n    }\n    if (close < 0) { out += line.slice(i, j); i = j; continue; }",
+          "replace": "      close = k; break;\n      k = m;\n    }\n    if (close < 0) { out += line.slice(i, j); i = j; continue; }",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (spec 073)"
@@ -1491,7 +1491,7 @@
           "description": "Outcome-only spec edits count as changes, so batches block.",
           "faultClass": "condition-forced",
           "file": "cli/scanners/revision-anchor.mjs",
-          "find": "        && stripImplementationOutcomes(committed.out) === stripImplementationOutcomes(current)) continue;",
+          "find": "        && withoutCompletionWrites(committed.out) === withoutCompletionWrites(current)) continue;",
           "replace": "        && false) continue;",
           "producedBy": {
             "producer": "agent",
@@ -1515,8 +1515,8 @@
           "description": "A revision off HEAD's history is not reported.",
           "faultClass": "condition-forced",
           "file": "cli/scanners/revision-anchor.mjs",
-          "find": "      else if (!isAncestorOf(projectDir, revision)) out.push({ specId: spec.specId, revision, reason: 'not-ancestor' });",
-          "replace": "      else if (false) out.push({ specId: spec.specId, revision, reason: 'not-ancestor' });",
+          "find": "      verdicts.set(revision, !revisionResolves(projectDir, revision) ? 'missing' : !isAncestorOf(projectDir, revision) ? 'not-ancestor' : null);",
+          "replace": "      verdicts.set(revision, !revisionResolves(projectDir, revision) ? 'missing' : false ? 'not-ancestor' : null);",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (#455 spec 028)"
@@ -1551,8 +1551,8 @@
           "description": "The off-default-branch warning is never raised.",
           "faultClass": "condition-forced",
           "file": "cli/commands/specs.mjs",
-          "find": "  if (reachableFromDefaultBranch(projectDir) === false) {",
-          "replace": "  if (false) {",
+          "find": "  if (reachableFromDefaultBranch(projectDir) !== false) return [];",
+          "replace": "  if (true) return [];",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (#455 spec 028)"
@@ -1869,9 +1869,9 @@
           "id": "F9",
           "description": "Guard skips Doc-Dependency by default.",
           "faultClass": "literal-changed",
-          "file": "cli/config.mjs",
-          "find": "      docDependency: true,",
-          "replace": "      docDependency: false,",
+          "file": "cli/validator-registry.mjs",
+          "find": "  freezeEntry({ key: 'docDependency', name: 'Doc-Dependency', inConfigDefaults: true, changedOnly: true }),",
+          "replace": "  freezeEntry({ key: 'docDependency', name: 'Doc-Dependency', defaultEnabled: false, inConfigDefaults: true, changedOnly: true }),",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (#455 spec 030)"
@@ -2034,7 +2034,7 @@
           "id": "F11",
           "description": "Layout markers at a span edge enter the floor, so a trailing comment changes it.",
           "faultClass": "statement-deleted",
-          "file": "cli/scanners/pattern-lexer.mjs",
+          "file": "cli/scanners/lexer/floor.mjs",
           "find": "  while (last > first && out[last - 1].layout) last--;",
           "replace": "",
           "producedBy": {
@@ -2079,18 +2079,6 @@
           "file": "cli/scanners/anchors.mjs",
           "find": "  const reqSame = link.req === null || entry.req === link.req;",
           "replace": "  const reqSame = true;",
-          "producedBy": {
-            "producer": "agent",
-            "by": "claude-opus-5.5 (spec 070, user story 2)"
-          }
-        },
-        {
-          "id": "F3",
-          "description": "Two different lock lines for one link: the first one silently wins.",
-          "faultClass": "statement-deleted",
-          "file": "cli/scanners/anchor-lock.mjs",
-          "find": "    if (conflicted.has(key)) continue; // fail closed: neither side counts",
-          "replace": "",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (spec 070, user story 2)"
@@ -2299,7 +2287,7 @@
           "description": "The completing spec's own failing anchors count toward SPC007.",
           "faultClass": "return-altered",
           "file": "cli/commands/specs.mjs",
-          "find": "  const anchorFindings = spec ? ownFailingAnchors(projectDir, config, spec.specId) : [];",
+          "find": "  const anchorFindings = spec ? ownFailingAnchors(projectDir, config, spec.specId, options.shared) : [];",
           "replace": "  const anchorFindings = [];",
           "producedBy": {
             "producer": "agent",
@@ -3673,7 +3661,7 @@
           "description": "Instruction files in test fixtures are checked as this project's instructions.",
           "faultClass": "call-removed",
           "file": "cli/validators/path-scoped-rules.mjs",
-          "find": "  const entries = all.filter(e => !isNonProductPath(e.file, config));",
+          "find": "  const entries = all.filter(e => !instructionLeftOut(e.file, config));",
           "replace": "  const entries = all;",
           "producedBy": {
             "producer": "agent",
@@ -3757,8 +3745,8 @@
           "description": "Files deleted from the working tree still keep a scope alive.",
           "faultClass": "call-removed",
           "file": "cli/shared-git.mjs",
-          "find": "    return [...new Set(files)].filter(f => !deleted.has(f)).sort();",
-          "replace": "    return [...new Set(files)].sort();",
+          "find": "    const result = Object.freeze([...new Set(files)].filter(f => !deleted.has(f)).sort());",
+          "replace": "    const result = Object.freeze([...new Set(files)].sort());",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (#455 spec 033)"
@@ -4058,8 +4046,8 @@
           "description": "Test and fixture files are ranked.",
           "faultClass": "call-removed",
           "file": "cli/scanners/symbol-map.mjs",
-          "find": "    .filter(f => isSource(f) && !isGenerated(f) && !isNonProductPath(f, config))",
-          "replace": "    .filter(f => isSource(f) && !isGenerated(f))",
+          "find": "    .filter(f => isSource(f) && !isGenerated(f, config) && !isNonProductPath(f, config))",
+          "replace": "    .filter(f => isSource(f) && !isGenerated(f, config))",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (#455 spec 036)"
@@ -4166,8 +4154,8 @@
           "description": "A v2 or v3 manifest edited after freezing still loads.",
           "faultClass": "statement-deleted",
           "file": "benchmarks/agent-context/run.mjs",
-          "find": "  assert(sha256(stableJson(manifest)) === digest, `the ${label} manifest changed after it was frozen`);\n",
-          "replace": "",
+          "find": "  assert(sha256(stableJson(manifest)) === digest, `the ${label} manifest changed after it was frozen`);\n  if (label === 'v3') {",
+          "replace": "  if (label === 'v3') {",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (#455 spec 036)"
@@ -4352,8 +4340,8 @@
           "description": "A specific applicability reason is replaced by its status's standard reason.",
           "faultClass": "other",
           "file": "cli/shared-guard-json.mjs",
-          "find": "  if (Object.hasOwn(STANDARD_APPLICABILITY_REASONS, status) && reason === STANDARD_APPLICABILITY_REASONS[status]) {",
-          "replace": "  if (Object.hasOwn(STANDARD_APPLICABILITY_REASONS, status)) {",
+          "find": "  if (Object.hasOwn(STANDARD_APPLICABILITY_REASONS, status) && reason === STANDARD_APPLICABILITY_REASONS[status]) reasons[status] = reason;",
+          "replace": "  if (Object.hasOwn(STANDARD_APPLICABILITY_REASONS, status)) reasons[status] = reason;",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (#455 spec 037 FR-007)"
@@ -4364,8 +4352,8 @@
           "description": "A standard reason is dropped instead of stated once.",
           "faultClass": "statement-deleted",
           "file": "cli/shared-guard-json.mjs",
-          "find": "    reasons[status] = reason;\n",
-          "replace": "",
+          "find": " reasons[status] = reason;\n  else if (reason !== undefined) out.reason = reason;",
+          "replace": " {}\n  else if (reason !== undefined) out.reason = reason;",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (#455 spec 037 FR-007)"
@@ -5036,9 +5024,9 @@
           "id": "F16",
           "description": "A package segment counts as a non-product directory.",
           "faultClass": "other",
-          "file": "cli/shared-ignore.mjs",
-          "find": "  return segments.some((seg, i) => DEFAULT_DETECTION_IGNORE_DIRS.has(seg) && !isPackageSegment(segments, i));",
-          "replace": "  return segments.some(seg => DEFAULT_DETECTION_IGNORE_DIRS.has(seg));",
+          "file": "cli/shared-file-kind.mjs",
+          "find": "      if (isPackageSegment(segments.map(s => s.toLowerCase()), i)) continue;",
+          "replace": "",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (spec 043)"
@@ -5049,8 +5037,8 @@
           "description": "isNonProductDir ignores the parent path.",
           "faultClass": "other",
           "file": "cli/shared-ignore.mjs",
-          "find": "  if (!parentRel) return true;",
-          "replace": "  return true;",
+          "find": "  const segments = [...(parentRel ? String(parentRel).split('/').filter(s => s && s !== '.') : []), dirName];",
+          "replace": "  const segments = [dirName];",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (spec 043)"
@@ -5106,10 +5094,10 @@
         },
         {
           "id": "F22",
-          "description": "The symbol map omits the unanalysed-languages line.",
+          "description": "The symbol map omits the unanalyzed-languages line.",
           "faultClass": "other",
           "file": "cli/scanners/symbol-map.mjs",
-          "find": "    if (files.length > 0 && unanalysed.length > 0) footer.push(",
+          "find": "    if (files.length > 0 && unanalyzed.length > 0) footer.push(",
           "replace": "    if (false) footer.push(",
           "producedBy": {
             "producer": "agent",
@@ -5482,8 +5470,8 @@
           "description": "`rules --for` scaffolds, as when it was missing from the read-only list.",
           "faultClass": "other",
           "file": "cli/docguard.mjs",
-          "find": "      runRules(projectDir, config, flags);",
-          "replace": "      (await import('./ensure-skills.mjs')).ensureSkills(projectDir, flags);\n      runRules(projectDir, config, flags);",
+          "find": "      (await loadCommand('./commands/rules.mjs', 'runRules'))(projectDir, config, flags);",
+          "replace": "      (await import('./ensure-skills.mjs')).ensureSkills(projectDir, flags);\n      (await loadCommand('./commands/rules.mjs', 'runRules'))(projectDir, config, flags);",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (spec 042)"
@@ -6024,7 +6012,7 @@
           "description": "An include_router/mount prefix is dropped.",
           "faultClass": "statement-deleted",
           "file": "cli/scanners/python-routes.mjs",
-          "find": "        next = evalPrefix(e.prefixFile ? { file: e.prefixFile } : obj, e.prefix, base);",
+          "find": "        next = evalPrefix(e.file ? { file: e.file } : obj, e.prefix, base);",
           "replace": "        next = base;",
           "producedBy": {
             "producer": "agent",
@@ -6960,9 +6948,9 @@
           "id": "F16",
           "description": "Doc Sections shares the structure key again.",
           "faultClass": "other",
-          "file": "cli/commands/guard.mjs",
-          "find": "{ key: 'docSections', parent: 'structure', name: 'Doc Sections',",
-          "replace": "{ key: 'structure', name: 'Doc Sections',",
+          "file": "cli/validator-registry.mjs",
+          "find": "  freezeEntry({ key: 'docSections', name: 'Doc Sections', parent: 'structure' }),",
+          "replace": "  freezeEntry({ key: 'structure', name: 'Doc Sections' }),",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (spec 049)"
@@ -7516,8 +7504,8 @@
           "description": "A new section gets no heading.",
           "faultClass": "statement-deleted",
           "file": "cli/writers/sections.mjs",
-          "find": "    block = `## ${heading}\\n\\n${block}`;\n",
-          "replace": "",
+          "find": "      block = `## ${heading}\\n${headingId ? `<!-- docguard:heading ${headingId} -->\\n` : ''}\\n${block}`;",
+          "replace": "      void headingId;",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (spec 044)"
@@ -7720,7 +7708,7 @@
           "description": "Plan writes to DocGuard's own docs always leave a .bak.",
           "faultClass": "other",
           "file": "cli/writers/generate-io.mjs",
-          "find": "  if (isDocguardAuthored(filePath, before) && preservesUnownedContent(before, after)) {",
+          "find": "  if (isDocguardAuthored(target, before) && preservesUnownedContent(before, after)) {",
           "replace": "  if (false) {",
           "producedBy": {
             "producer": "agent",
@@ -7732,7 +7720,7 @@
           "description": "A person's document loses its .bak.",
           "faultClass": "other",
           "file": "cli/writers/generate-io.mjs",
-          "find": "  if (isDocguardAuthored(filePath, before) && preservesUnownedContent(before, after)) {",
+          "find": "  if (isDocguardAuthored(target, before) && preservesUnownedContent(before, after)) {",
           "replace": "  if (preservesUnownedContent(before, after)) {",
           "producedBy": {
             "producer": "agent",
@@ -7864,8 +7852,8 @@
           "description": "TSP007 misses Go, pytest and Django test files.",
           "faultClass": "other",
           "file": "cli/validators/test-spec.mjs",
-          "find": "        || /_test\\.go$|^test_[^/]+\\.py$|_test\\.py$|^tests\\.py$/.test(entry)) {",
-          "replace": "        ) {",
+          "find": "      || /_test\\.go$|^test_[^/]+\\.py$|_test\\.py$|^tests\\.py$/.test(entry)\n      || isTestSource(rel)) { found = true; return; }",
+          "replace": "      || (isTestSource(rel) && !/\\.(go|py)$/.test(rel))) { found = true; return; }",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (spec 044)"
@@ -7954,7 +7942,7 @@
           "id": "F6",
           "description": "The floor fingerprint ignores marked lines.",
           "faultClass": "condition-forced",
-          "file": "cli/scanners/pattern-lexer.mjs",
+          "file": "cli/scanners/lexer/floor.mjs",
           "find": "        else if (volatile.size && t.t !== 'semi' && volatile.has(t.line) && lineOf(lexed.lineStarts, Math.max(t.s, t.e - 1)) === t.line) {",
           "replace": "        else if (false) {",
           "producedBy": {
@@ -7966,7 +7954,7 @@
           "id": "F7",
           "description": "A floor token that only starts on a marked line is replaced too.",
           "faultClass": "condition-forced",
-          "file": "cli/scanners/pattern-lexer.mjs",
+          "file": "cli/scanners/lexer/floor.mjs",
           "find": "        else if (volatile.size && t.t !== 'semi' && volatile.has(t.line) && lineOf(lexed.lineStarts, Math.max(t.s, t.e - 1)) === t.line) {",
           "replace": "        else if (volatile.size && t.t !== 'semi' && volatile.has(t.line)) {",
           "producedBy": {
@@ -7978,7 +7966,7 @@
           "id": "F8",
           "description": "Layout tokens on a marked line are absorbed into the placeholder.",
           "faultClass": "condition-forced",
-          "file": "cli/scanners/pattern-lexer.mjs",
+          "file": "cli/scanners/lexer/floor.mjs",
           "find": "        else if (volatile.size && t.t !== 'semi' && volatile.has(t.line) && lineOf(lexed.lineStarts, Math.max(t.s, t.e - 1)) === t.line) {",
           "replace": "        else if (volatile.size && volatile.has(t.line) && lineOf(lexed.lineStarts, Math.max(t.s, t.e - 1)) === t.line) {",
           "producedBy": {
@@ -8074,7 +8062,7 @@
           "id": "F16",
           "description": "A partly marked anchor is reported as made only of marked lines.",
           "faultClass": "condition-forced",
-          "file": "cli/scanners/pattern-lexer.mjs",
+          "file": "cli/scanners/lexer/floor.mjs",
           "find": "  return tokens.length > 0 && tokens.every(t => t === VOLATILE_PLACEHOLDER);",
           "replace": "  return tokens.some(t => t === VOLATILE_PLACEHOLDER);",
           "producedBy": {
@@ -8309,8 +8297,8 @@
           "description": "Diff-Suspicion finds the path as a substring, so othersrc/a.mjs is a path reference to src/a.mjs.",
           "faultClass": "condition-forced",
           "file": "cli/validators/diff-suspicion.mjs",
-          "find": "if (namesToken(line, normalized)) return 'path';",
-          "replace": "if (line.includes(normalized)) return 'path';",
+          "find": "    const k = namesToken(line, normalized) ? 'path' : (stemRe.test(line) ? 'module' : null);",
+          "replace": "    const k = line.includes(normalized) ? 'path' : (stemRe.test(line) ? 'module' : null);",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (spec 077)"
@@ -8387,7 +8375,7 @@
           "description": "A <!-- inside a code span opens a comment again.",
           "faultClass": "condition-forced",
           "file": "cli/shared-html-comments.mjs",
-          "find": "    const open = maskCodeSpans(rest).indexOf('<!--');",
+          "find": "    const open = openerOutsideCode(rest);",
           "replace": "    const open = rest.indexOf('<!--');",
           "producedBy": {
             "producer": "agent",
@@ -8411,8 +8399,8 @@
           "description": "Any backtick run closes a span, whatever its length.",
           "faultClass": "condition-forced",
           "file": "cli/shared-html-comments.mjs",
-          "find": "      if (m - k === run) { close = k; break; }",
-          "replace": "      close = k; break;",
+          "find": "      if (m - k === run) { close = k; break; }\n      k = m;\n    }\n    i = close < 0 ? j : close + run;",
+          "replace": "      close = k; break;\n      k = m;\n    }\n    i = close < 0 ? j : close + run;",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (spec 074)"
@@ -8501,8 +8489,8 @@
           "description": "Import declarations are not read from the syntax tree.",
           "faultClass": "condition-forced",
           "file": "cli/scanners/import-graph.mjs",
-          "find": "        const spec = node.source.value;\n        add(spec, false);",
-          "replace": "        const spec = node.source.value;",
+          "find": "        add(spec, false, isTypeOnly);\n",
+          "replace": "",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (spec 076)"
@@ -8513,8 +8501,8 @@
           "description": "Re-exports with a source are not edges.",
           "faultClass": "condition-forced",
           "file": "cli/scanners/import-graph.mjs",
-          "find": "        if (node.source) { add(node.source.value, false); entry(node.source.value).all = true; }",
-          "replace": "        // re-exports ignored",
+          "find": "          add(node.source.value, false, isTypeOnly);\n          entry(node.source.value).all = true;",
+          "replace": "          // re-exports ignored",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (spec 076)"
@@ -8549,8 +8537,8 @@
           "description": "Dynamic edges enter cycle adjacency.",
           "faultClass": "condition-forced",
           "file": "cli/scanners/import-graph.mjs",
-          "find": "          if (!imp.dynamic) resolvedImports.push(resolved);",
-          "replace": "          resolvedImports.push(resolved);",
+          "find": "          if (!imp.dynamic && !imp.typeOnly) resolvedImports.push(resolved);",
+          "replace": "          if (!imp.typeOnly) resolvedImports.push(resolved);",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (spec 076)"
@@ -9128,7 +9116,7 @@
           "description": "A newer --since is accepted while the recorded range can be reconciled, silently skipping commits.",
           "faultClass": "condition-forced",
           "file": "cli/commands/specs.mjs",
-          "find": "  if (full.status !== 'BLOCKED' || !['too-large', 'timeout'].includes(full.range?.status) || skippedCommits === null) {",
+          "find": "  if (!['too-large', 'timeout'].includes(full.status) || skippedCommits === null) {",
           "replace": "  if (false) {",
           "producedBy": {
             "producer": "agent",
@@ -9152,8 +9140,8 @@
           "description": "A narrowed completion does not record narrowedFrom on its outcome.",
           "faultClass": "return-altered",
           "file": "cli/commands/specs.mjs",
-          "find": "    ...(plan.narrowedFrom ? { narrowedFrom: plan.narrowedFrom } : {}),\n  });",
-          "replace": "  });",
+          "find": "    ...(plan.narrowedFrom ? { narrowedFrom: plan.narrowedFrom } : {}),\n    ...(approvedBy ? { approvedBy } : {}),",
+          "replace": "    ...(approvedBy ? { approvedBy } : {}),",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (spec 028 FR-008/FR-009)"
@@ -9164,8 +9152,8 @@
           "description": "The spec's outcome line omits the range that was not reconciled.",
           "faultClass": "return-altered",
           "file": "cli/writers/spec-outcomes.mjs",
-          "find": "Successor: ${successor}.${skipped}`;",
-          "replace": "Successor: ${successor}.`;",
+          "find": "Successor: ${successor}.${skipped}${recorded}",
+          "replace": "Successor: ${successor}.${recorded}",
           "producedBy": {
             "producer": "agent",
             "by": "claude-opus-5.5 (spec 028 FR-008/FR-009)"
@@ -9206,8 +9194,8 @@
           "description": "ENV002 goes back to its own case-sensitive regex, so a sentence-case heading is reported missing.",
           "faultClass": "condition-forced",
           "file": "cli/validators/environment.mjs",
-          "find": "  if (docHasSection(content, '## Environment Variables')) {",
-          "replace": "  if (/^#{2,3}\\s+Environment Variables\\b/m.test(content)) {",
+          "find": "  const variables = sectionState(content, '## Environment Variables', labels);",
+          "replace": "  const variables = /^#{2,3}\\s+Environment Variables\\b/m.test(content) ? 'present' : 'missing';",
           "producedBy": {
             "producer": "agent",
             "by": "claude-sonnet-5.5 (spec 079)"
@@ -9566,7 +9554,7 @@
           "description": "A heading the author added no longer makes a document edited.",
           "faultClass": "statement-deleted",
           "file": "cli/shared-scaffold.mjs",
-          "find": "  if ([...doc.headings].some(heading => !template.headings.has(heading))) return false;\n",
+          "find": "  if ([...doc.headings].some(heading => !inTemplate(heading))) return false;\n",
           "replace": "",
           "producedBy": {
             "producer": "agent",
