@@ -67,7 +67,7 @@ function suggestionFor(projectDir, p) {
       return { kind: 'review', text: `Restore ${ANCHOR_LOCK_PATH} from git, or delete it and baseline again with \`docguard anchors accept --baseline --bulk --reason "…"\`` };
     case 'ANC007': return { kind: 'review', text: 'Qualify the tag with the Spec ID that declares the requirement, fix the ID, or remove the tag' };
     case 'ANC008': return { kind: 'review', text: 'Point the tag at the requirement that replaced the retired one, or remove it' };
-    default: return { kind: 'review', text: 'Install the missing parser or fix the file; untrack a committed .docguard/ with `git rm --cached -r .docguard`' };
+    default: return { kind: 'review', text: 'Install the missing parser or fix the file. For a tracked cache or other local file under .docguard/, run `git rm --cached` on that file; DocGuard state files stay committed' };
   }
 }
 

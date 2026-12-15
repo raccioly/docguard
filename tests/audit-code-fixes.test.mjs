@@ -27,6 +27,7 @@ import { fixtureGit } from './helpers/git.mjs';
 import { PROFILES } from '../cli/shared.mjs';
 import { loadConfig } from '../cli/config.mjs';
 import { STATE_FILES } from '../cli/shared-state-paths.mjs';
+import { CODES } from '../cli/findings.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLI = join(ROOT, 'cli', 'docguard.mjs');
@@ -37,6 +38,16 @@ const commit = (dir, message) => { fixtureGit(dir, ['add', '-A']); fixtureGit(di
 const unixOnly = { skip: process.platform === 'win32' ? 'bash scripts' : false };
 
 describe('FR-001: committed state files keep the anchor cache trusted', () => {
+  it('the ANC010 help never tells a consolidated project to untrack .docguard/', () => {
+    const help = CODES.ANC010.help;
+    assert.doesNotMatch(help, /git rm --cached -r \.docguard/);
+    assert.match(help, /not a DocGuard state file or `\.docguard\/\.gitignore`/);
+    assert.match(help, /upgrade --consolidate-state/);
+    for (const file of ['cli/commands/explain.mjs', 'cli/validators/requirement-anchors.mjs']) {
+      assert.doesNotMatch(read(file), /git rm --cached -r \.docguard/, file);
+    }
+  });
+
   function consolidated(t) {
     const dir = makeTempDir('dg-125-anc-', t);
     fixtureGit(dir, ['init', '-q']);

@@ -775,7 +775,7 @@ No longer reported (spec 102, `docguard.anchor-lock-merge`); the code stays regi
 
 ### ANC010: Requirement anchors were read at a lower tier
 
-Some links could not be compared or placed at their exact tier: a parser is unavailable (Babel, python3), a file does not parse, a different interpreter version recorded the lock, or the anchor cache under `.docguard/` is tracked by git and was ignored. Those links fall back to the pattern or file tier, which is less precise. Install the parser or fix the file; untrack `.docguard/` with `git rm --cached -r .docguard`.
+Some links could not be compared or placed at their exact tier: a parser is unavailable (Babel, python3), a file does not parse, a different interpreter version recorded the lock, or git tracks a file under `.docguard/` that is not a DocGuard state file or `.docguard/.gitignore`, so the anchor cache was ignored. Those links fall back to the pattern or file tier, which is less precise. Install the parser or fix the file. For a tracked cache or other local file, run `git rm --cached` on that file; the state files that `docguard upgrade --consolidate-state` moves into `.docguard/` stay committed.
 
 ### ANC011: Requirement anchor covers only volatile lines
 
