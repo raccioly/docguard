@@ -9868,27 +9868,27 @@
           {
             "requirementId": "FR-004",
             "file": "tests/fast-core-and-architecture.test.mjs",
-            "line": 168
+            "line": 170
           },
           {
             "requirementId": "FR-005",
             "file": "tests/fast-core-and-architecture.test.mjs",
-            "line": 205
+            "line": 207
           },
           {
             "requirementId": "FR-006",
             "file": "tests/fast-core-and-architecture.test.mjs",
-            "line": 220
+            "line": 222
           },
           {
             "requirementId": "FR-007",
             "file": "tests/fast-core-and-architecture.test.mjs",
-            "line": 287
+            "line": 289
           },
           {
             "requirementId": "SC-002",
             "file": "tests/fast-core-and-architecture.test.mjs",
-            "line": 206
+            "line": 208
           }
         ]
       }
@@ -24461,7 +24461,7 @@
         "artifacts": [
           {
             "path": "specs/119-trust-and-safety-fixes/spec.md",
-            "digest": "sha256:c0d8361b5b4917c21c2995f6baeb71df45ef5c0a9f41c496dd0fea6193fa8c4c"
+            "digest": "sha256:563cc9bf4ff1d79027ae146c13c74eef1a70572561ef3960827ad84caa7ff60c"
           },
           {
             "path": "specs/119-trust-and-safety-fixes/plan.md",
