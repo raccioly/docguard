@@ -16114,7 +16114,7 @@
         "artifacts": [
           {
             "path": "specs/123-native-trial-fixes/spec.md",
-            "digest": "sha256:1712c6d75e49a8928993415892a9c0c178cf8d2f61b2070c36c2f3ed3caafbb6"
+            "digest": "sha256:8e606fa86b79ab3e83da456cc58d50dea2f28d8cda5a48a41b17071eef406d24"
           },
           {
             "path": "specs/123-native-trial-fixes/plan.md",
@@ -16122,11 +16122,11 @@
           },
           {
             "path": "specs/123-native-trial-fixes/tasks.md",
-            "digest": "sha256:e0b54492ae7a255094d1cb01734a734adc90ce9d4f4ef4091d5736be4e897edb"
+            "digest": "sha256:3dcf7a874e5ca97c4108de75841e1931294f94f0e1b214e990e8e52f2b44ca43"
           }
         ],
         "taskCompletion": {
-          "checked": 0,
+          "checked": 5,
           "total": 6
         },
         "implementationEvidence": [

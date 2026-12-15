@@ -5,15 +5,15 @@
 
 ## Phase 1: Tests
 
-- [ ] T001 `tests/native-trial-fixes.test.mjs`: one test per user story, with the controls; each fails on main.
+- [x] T001 `tests/native-trial-fixes.test.mjs`: one test per user story, with the controls; each fails on main.
 
 ## Phase 2: Implementation
 
-- [ ] T002 FR-001: one-word members of declared types in `nativeRefs`.
-- [ ] T003 FR-002: shared system-variable list; ENV003 and `diffEnvVars` skip system variables on the code side.
+- [x] T002 FR-001: one-word members of declared types in `nativeRefs`.
+- [x] T003 FR-002: shared system-variable list; ENV003 and `diffEnvVars` skip system variables on the code side.
 
 ## Phase 3: Verification
 
-- [ ] T004 FR-003: CHANGELOG, findings reference.
-- [ ] T005 Full suite, DocGuard's guard, budget, hermetic A/B.
+- [x] T004 FR-003: CHANGELOG, findings reference.
+- [x] T005 Full suite, DocGuard's guard, budget, hermetic A/B.
 - [ ] T006 Scrub check, pull request, CI.

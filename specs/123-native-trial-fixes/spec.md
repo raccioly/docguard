@@ -43,4 +43,6 @@
 
 ## Implementation Outcomes
 
-To be filled after verification.
+- **SC-001**: `tests/native-trial-fixes.test.mjs` (the `nativeRefs()` unit test and the four environment tests) and the two REF003 parse cases in `tests/native-declarations.test.mjs`: all six behavior tests failed on main f7c84a3 and pass on this branch. The two controls (the system-variable list, a declared one-word member) pass on both.
+- **SC-002**: The full suite (6,174 tests) passes by exit code. DocGuard's own guard exits 2, as on main. `npm run budget` against main passes every metric.
+- **SC-003**: A hermetic A/B against main f7c84a3 on DocGuard and 62 local projects (fresh `clone --local` per CLI, run one at a time): no exit code changed, and one finding changed in one project. Its ENV003 message dropped `PATH`, a read of an operating-system variable (FR-002), and keeps the two application variables. No REF003 changed: no local project turns on the tree-sitter tier.
