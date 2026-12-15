@@ -578,6 +578,16 @@ const COMMAND_HELP = {
   },
 };
 
+// The --format values each command produces besides text. A command not listed reads no --format.
+const FORMATS_BY_COMMAND = {
+  __proto__: null,
+  agent: ['json'], anchors: ['json'], badge: ['json'], ci: ['json'], diagnose: ['json', 'prompt'], diff: ['json'],
+  explain: ['json'], feedback: ['json'], fix: ['json', 'prompt'], generate: ['json'], guard: ['json', 'sarif', 'junit'],
+  audit: ['json', 'sarif', 'junit'], ignore: ['json', 'claimspec'], impact: ['json'], memory: ['json'], policy: ['json'],
+  ratchet: ['json'], reconcile: ['json'], report: ['json'], retire: ['json'], review: ['json'], rules: ['json'],
+  score: ['json'], specs: ['json'], sync: ['json'], trace: ['json', 'csv', 'reqif'], verify: ['json'],
+};
+
 // Aliases print their target's page, with one line that says so.
 const HELP_ALIASES = {
   __proto__: null,
@@ -1024,10 +1034,31 @@ async function main() {
       flags.debate = true;
     } else if (args[i] === '--stdout') {
       flags.stdout = true;
+    } else if (args[i].startsWith('-')) {
+      // Nothing above read it: a misspelled flag (`--fail-on-warnng`) must not
+      // silently drop the gate it meant to set.
+      (flags.unknownFlags ||= []).push(args[i]);
     }
   }
 
   const projectDir = resolve(flags.dir);
+  const usageError = (message) => {
+    if (flags.format === 'json') process.stdout.write(`${JSON.stringify({ status: 'ERROR', error: message, exitCode: 1 }, null, 2)}\n`);
+    else console.error(`${c.red}Error: ${message}${c.reset}`);
+    process.exit(1);
+  };
+  const isCommand = command && !command.startsWith('-');
+  if (isCommand && flags.unknownFlags?.length && !flags.help) {
+    usageError(`unknown option ${flags.unknownFlags.join(', ')} for \`docguard ${command}\`. Run \`docguard ${command} --help\` for its options.`);
+  }
+  // A --format the command does not produce is an error, not a silent fall back to text.
+  const formats = FORMATS_BY_COMMAND[command];
+  if (isCommand && formats && flags.format !== 'text' && !formats.includes(flags.format) && !flags.help) {
+    usageError(`\`docguard ${command}\` has no --format ${flags.format}; use ${['text', ...formats].join(', ')}.`);
+  }
+  if (isCommand && flags.dirExplicit && !existsSync(projectDir) && command !== 'init') {
+    usageError(`directory not found: ${flags.dir}`);
+  }
 
   if (!command || command === '--help' || command === '-h') {
     printHelp();

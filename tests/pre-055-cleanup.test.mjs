@@ -159,3 +159,53 @@ describe('FR-018: every command and alias has its own help page', () => {
     }
   });
 });
+
+describe('FR-020: the Action runs audit as guard and has a ci branch', () => {
+  // Run the Action's main step with a stub docguard that records its arguments and exits rc.
+  function action(t, { command, rc, failOnWarning = 'false', threshold = '0' }) {
+    const text = read('action.yml');
+    const start = text.indexOf('      run: |\n', text.indexOf('INPUT_COMMAND: ${{ inputs.command }}')) + '      run: |\n'.length;
+    const end = text.indexOf('\n    - name:', start);
+    const script = text.slice(start, end).split('\n').map(l => l.replace(/^ {8}/, '')).join('\n');
+    const dir = makeTempDir('dg-action-', t);
+    writeFileSync(join(dir, 'docguard'), `#!/bin/sh\necho "$*" > "${join(dir, 'args.txt')}"\nexit ${rc}\n`, { mode: 0o755 });
+    const r = spawnSync('bash', ['-c', script], { cwd: dir, encoding: 'utf8', env: { ...AMBIENT, PATH: `${dir}:${process.env.PATH}`, INPUT_COMMAND: command, INPUT_FORMAT: 'text',
+      INPUT_FAIL_ON_WARNING: failOnWarning, INPUT_FAIL_ON_INCONCLUSIVE: 'false', INPUT_SCORE_THRESHOLD: threshold, GITHUB_OUTPUT: join(dir, 'out.txt') } });
+    return { status: r.status, out: r.stdout, args: existsSync(join(dir, 'args.txt')) ? readFileSync(join(dir, 'args.txt'), 'utf8').trim() : '' };
+  }
+  const unixOnly = { skip: process.platform === 'win32' ? 'bash' : false };
+  // @req docguard.audit-code-fixes#FR-020
+  it('audit takes the guard branch: exit 2 passes, 4 fails with a message', unixOnly, (t) => {
+    assert.equal(action(t, { command: 'audit', rc: 2 }).status, 0);
+    assert.match(action(t, { command: 'audit', rc: 2 }).args, /^guard/);
+    const four = action(t, { command: 'audit', rc: 4 });
+    assert.equal(four.status, 1);
+    assert.match(four.out, /exited 4/);
+    assert.equal(action(t, { command: 'audit', rc: 2, failOnWarning: 'true' }).status, 1);
+  });
+  // @req docguard.audit-code-fixes#FR-020
+  it('ci passes the threshold and fail-on-warning, and exit 2 passes', unixOnly, (t) => {
+    const ci = action(t, { command: 'ci', rc: 2, threshold: '70', failOnWarning: 'true' });
+    assert.match(ci.args, /^ci .*--threshold 70 --fail-on-warning/);
+    assert.equal(action(t, { command: 'ci', rc: 2 }).status, 0);
+    assert.equal(action(t, { command: 'ci', rc: 1 }).status, 1);
+    assert.equal(action(t, { command: 'ci', rc: 0 }).status, 0);
+  });
+});
+
+describe('FR-019: invalid input is refused, not run silently', () => {
+  // @req docguard.audit-code-fixes#FR-019
+  it('an unknown flag, an unknown --format and a missing --dir exit 1 with a message', () => {
+    const typo = run(['guard', '--fail-on-warnng']);
+    assert.equal(typo.status, 1);
+    assert.match(typo.out, /unknown option --fail-on-warnng for `docguard guard`/);
+    const xml = run(['guard', '--format', 'xml']);
+    assert.equal(xml.status, 1);
+    assert.match(xml.out, /`docguard guard` has no --format xml; use text, json, sarif, junit/);
+    const missing = run(['guard', '--dir', join(ROOT, 'no-such-directory')]);
+    assert.equal(missing.status, 1);
+    assert.match(missing.out, /directory not found: /);
+    const json = run(['guard', '--format', 'json', '--dir', join(ROOT, 'no-such-directory')]);
+    assert.equal(JSON.parse(json.stdout).exitCode, 1);
+  });
+});
