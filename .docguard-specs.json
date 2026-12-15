@@ -2246,7 +2246,7 @@
         "artifacts": [
           {
             "path": "specs/125-audit-code-fixes/spec.md",
-            "digest": "sha256:18554ecf2b470dd6e9f8312db19541a4695e2c652bcdd766bdf85a1e5b653e4f"
+            "digest": "sha256:8c2b54fb114a3ffe988364f69c0c33f55fd7300e481c913ae630117ed100d333"
           },
           {
             "path": "specs/125-audit-code-fixes/plan.md",
@@ -4823,7 +4823,7 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "661be3c93918978efe7d826e354c31c99107f0bb",
+          "lastReviewedRevision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
           "outcomes": [
             {
               "revision": "d531756de886c5f89d64125a22a8fb07bb9aafe9",
@@ -4907,6 +4907,24 @@
                 "role": "implementation-agent",
                 "model": "gemini"
               }
+            },
+            {
+              "revision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
+              "reason": "spec 125 respelled comments and console text in this spec's evidence files (American English); the behavior its requirements cover is unchanged and its tests pass",
+              "evidence": [
+                "cli/commands/score.mjs",
+                "cli/shared-doc-roles.mjs",
+                "docs-canonical/DATA-MODEL.md",
+                "tests/configured-canonical-paths.test.mjs",
+                "tests/program-verification.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "maintainer-agent",
+                "model": "claude-opus-5-5"
+              }
             }
           ]
         }
@@ -4929,7 +4947,7 @@
         "artifacts": [
           {
             "path": "specs/093-configured-canonical-paths/spec.md",
-            "digest": "sha256:f2434231fff0e1ba0d513326e8e27b24e2895e25fe7f3ae6c8ab2f651bfaeb6f"
+            "digest": "sha256:1697ccb4128ab7e51bc783a12a9115bed5e18229fc3ad3aa5e55d2310de8f698"
           },
           {
             "path": "specs/093-configured-canonical-paths/plan.md",
@@ -8059,7 +8077,7 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "05dcd3a8235708253aa1612b65a33111194317ca",
+          "lastReviewedRevision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
           "outcomes": [
             {
               "revision": "f240a8e1d14c9bfa41a6068e690d655625906a46",
@@ -8122,6 +8140,24 @@
                 "role": "maintainer-agent",
                 "model": "claude-opus-5-5"
               }
+            },
+            {
+              "revision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
+              "reason": "spec 125 respelled comments and console text in this spec's evidence files (American English); the behavior its requirements cover is unchanged and its tests pass",
+              "evidence": [
+                "cli/scanners/semantic-claims.mjs",
+                "cli/validators/metrics-consistency.mjs",
+                "docs-canonical/DATA-MODEL.md",
+                "tests/documented-quantities.test.mjs",
+                "tests/program-verification.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "maintainer-agent",
+                "model": "claude-opus-5-5"
+              }
             }
           ]
         }
@@ -8141,7 +8177,7 @@
         "artifacts": [
           {
             "path": "specs/109-documented-quantities/spec.md",
-            "digest": "sha256:481c6f2f5d36520ea1117a4264a538d29bb32924a7ac8ebb838240e70063588d"
+            "digest": "sha256:b94593612b011ddf74baa2043d4f0fe6e1fbef4958e605aba00291108de4dbf3"
           },
           {
             "path": "specs/109-documented-quantities/plan.md",
@@ -10267,7 +10303,7 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "661be3c93918978efe7d826e354c31c99107f0bb",
+          "lastReviewedRevision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
           "outcomes": [
             {
               "revision": "02e9f2cb25b3aa9fd30bc5cb0c2fea1934852c0b",
@@ -10381,6 +10417,28 @@
                 "role": "implementation-agent",
                 "model": "gemini"
               }
+            },
+            {
+              "revision": "397d669b972adb9ef7ded1146651ee4408f7e9f4",
+              "reason": "spec 125 respelled comments and console text in this spec's evidence files (American English); the behavior its requirements cover is unchanged and its tests pass",
+              "evidence": [
+                "cli/enforcement.mjs",
+                "cli/scanners/requirement-evidence.mjs",
+                "cli/shared-languages.mjs",
+                "cli/validators/security.mjs",
+                "cli/validators/test-spec.mjs",
+                "docs-canonical/ARCHITECTURE.md",
+                "tests/field-report-fixes.test.mjs",
+                "tests/program-verification.test.mjs",
+                "tests/security-test-or-placeholder.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "maintainer-agent",
+                "model": "claude-opus-5-5"
+              }
             }
           ]
         }
@@ -10412,7 +10470,7 @@
         "artifacts": [
           {
             "path": "specs/106-field-report-fixes/spec.md",
-            "digest": "sha256:e618a6885f80ca227d13ad2a0bff80947c94dace261abd84ac5aad9d37acd275"
+            "digest": "sha256:e5f2d5516475d0c2f0ce91933bae0780247c9a9af7bcf36f0d691a93542c38af"
           },
           {
             "path": "specs/106-field-report-fixes/plan.md",
