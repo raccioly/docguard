@@ -1,6 +1,8 @@
 /**
  * Report Command — Compliance-evidence bundle for audits.
  *
+ * @implements docguard.audit-code-fixes#FR-009
+ *
  * `docguard report` runs guard + score internally and emits a deterministic
  * evidence report: who/what/when (git commit, branch, tool version), the
  * guard verdict per validator, the findings summary, the CDD score with its

@@ -2276,6 +2276,11 @@
             "requirementId": "FR-004",
             "file": "extensions/spec-kit-docguard/scripts/bash/docguard-suggest-fix.sh",
             "line": 3
+          },
+          {
+            "requirementId": "FR-009",
+            "file": "cli/commands/report.mjs",
+            "line": 4
           }
         ],
         "testEvidence": [
@@ -2313,6 +2318,11 @@
             "requirementId": "FR-006",
             "file": "tests/audit-code-fixes.test.mjs",
             "line": 11
+          },
+          {
+            "requirementId": "FR-007",
+            "file": "tests/action-yml.test.mjs",
+            "line": 91
           },
           {
             "requirementId": "FR-007",

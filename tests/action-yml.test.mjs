@@ -88,6 +88,7 @@ export function findDuplicateYamlKeys(yamlText) {
   return duplicates;
 }
 
+// @req docguard.audit-code-fixes#FR-007
 describe('action.yml YAML validity', () => {
   it('rejects duplicate mapping keys and confirms action.yml has none', () => {
     const synthetic = [
