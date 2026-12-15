@@ -50,7 +50,7 @@ docguard guard
 
 ## Flags
 
-- `--since <ref>` — also report which code files changed since this git ref (context for prose updates).
+- `--since <ref>` — refresh only the sections whose source files changed since this git ref; the others are listed as skipped.
 - `--write` — apply the mechanical refreshes. Default is a dry-run preview.
 - `--force` — sync unmarked default-path docs. It never bypasses mapped-document section ownership.
 - `--format json` — machine-readable output (`updates`, `reviews`, `skipped`).

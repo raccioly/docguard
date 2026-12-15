@@ -46,8 +46,9 @@ ownership.
 docguard diagnose --format json
 ```
 
-Each issue is tagged `fixKind: mechanical` (mostly handled by step 1) or
-`fixKind: agent`. Focus on the agent ones.
+Each issue is tagged `fixKind: mechanical` (mostly handled by step 1),
+`fixKind: agent` (prose an agent writes) or `fixKind: review` (a judgment a
+person makes; do not change code or docs to clear it). Focus on the agent ones.
 
 ### Step 3 — Use the deep doc prompt for content rewrites
 

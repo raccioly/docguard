@@ -165,6 +165,11 @@ export function loadConfig(projectDir, opts = {}) {
       // list (docguard.dogfood-findings#FR-001).
       if (typeof merged.requiredFiles?.agentFile === 'string') merged.requiredFiles.agentFile = [merged.requiredFiles.agentFile];
       merged.profile = profileName;
+      // The `validators: false` entries the project wrote, itself or through its profile. A key
+      // the registry defaults to off is not one: strict runs it without saying it ignored a setting.
+      const writtenOff = Object.entries({ ...(profilePreset?.validators || {}), ...(normalizeConfig(userConfig).validators || {}) })
+        .filter(([, value]) => value === false).map(([key]) => key);
+      Object.defineProperty(merged, 'validatorsWrittenOff', { value: writtenOff, enumerable: false });
 
       // v0.24: severity accepts only high|medium|low and changes EXIT-CODE
       // weight — it never mutes a warning from display. A value like "off"

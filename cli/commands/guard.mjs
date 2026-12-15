@@ -513,8 +513,10 @@ export function runGuardInternal(projectDir, config) {
   if (strict && !lite) {
     validators = {};
     for (const [key, value] of Object.entries(config.validators || {})) {
-      if (value === false) ignoredDisabled.push(key);
-      else validators[key] = value;
+      if (value !== false) validators[key] = value;
+      // Only an entry the project (or its profile) wrote is reported as not honored; a registry
+      // default of off is not a setting anyone made.
+      else if (!Array.isArray(config.validatorsWrittenOff) || config.validatorsWrittenOff.includes(key)) ignoredDisabled.push(key);
     }
   }
   const gatingContext = strict ? strictFindingContext({ gating: deriveGatingSet(undefined, CLI_VERSION), enforcement, runningVersion: CLI_VERSION, config }) : null;

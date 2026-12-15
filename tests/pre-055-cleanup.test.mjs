@@ -241,3 +241,42 @@ describe('FR-022: a message that names a state file names both locations', () =>
     assert.deepEqual(misses, []);
   });
 });
+
+describe('FR-023: the pre-commit framework comments say what each hook does', () => {
+  // @req docguard.audit-code-fixes#FR-023
+  it('says that --changed-only never evaluates the exit 4 rule and that the installed hook tolerates exit 2 itself', () => {
+    const text = read('.pre-commit-hooks.yaml');
+    assert.match(text, /`--changed-only` reads a subset of the validators, so it\n# never evaluates that rule/);
+    assert.match(text, /runs\n# plain `docguard guard` and lets exit 2 through itself/);
+    assert.doesNotMatch(text, /like the hooks `docguard init --with hooks` writes/);
+  });
+});
+
+describe('FR-024: shipped command files and prompts match the code', () => {
+  // @req docguard.audit-code-fixes#FR-024
+  it('fix.md names all three fixKind values, sync.md says what --since does, the template points at the JSON that carries ai_instruction', async () => {
+    const fixMd = read('extensions/spec-kit-docguard/commands/fix.md');
+    for (const kind of ['mechanical', 'agent', 'review']) assert.match(fixMd, new RegExp(`fixKind: ${kind}`));
+    assert.match(read('cli/commands/diagnose.mjs'), /fixKind: isEscalation\(i\) \? 'review' : i\.mechanical \? 'mechanical' : 'agent'/);
+    assert.match(read('extensions/spec-kit-docguard/commands/sync.md'), /--since <ref>` — refresh only the sections whose source files changed/);
+    assert.doesNotMatch(read('packaging/submissions.md'), /`docguard mcp --help` and `docs\/reference\/mcp\.md` list all of them/);
+    const template = read('templates/AGENTS.md.template');
+    assert.match(template, /Run `docguard fix --format json` to find remaining issues/);
+  });
+  // @req docguard.audit-code-fixes#FR-024
+  it('fix --format prompt never prints a stray ". ."', (t) => {
+    const dir = makeTempDir('dg-fix-prompt-', t);
+    mkdirSync(join(dir, 'docs-canonical'));
+    writeFileSync(join(dir, '.docguard.json'), JSON.stringify({ projectName: 'fixture' }));
+    writeFileSync(join(dir, 'docs-canonical', 'SECURITY.md'), '# Security\n\n<!-- TODO: fill -->\n\n## Authentication\n\n[TODO]\n');
+    const out = run(['fix', '--format', 'prompt', '--dir', dir]).out;
+    assert.doesNotMatch(out, /\. \.(\s|$)/);
+  });
+  // @req docguard.audit-code-fixes#FR-024
+  it('guard does not report a validators:false entry the project never wrote', (t) => {
+    const dir = makeTempDir('dg-not-honored-', t);
+    writeFileSync(join(dir, '.docguard.json'), JSON.stringify({ projectName: 'fixture', validators: { changelog: false } }));
+    const out = run(['guard', '--dir', dir]).out;
+    assert.match(out, /Not honored under strict \(these validators run\): "validators": false for changelog\n/);
+  });
+});
