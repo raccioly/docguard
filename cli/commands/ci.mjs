@@ -190,7 +190,7 @@ export function runCI(projectDir, config, flags) {
       const parts = [];
       if (dispositionCounts.act > 0) parts.push(`${c.cyan}${dispositionCounts.act} to fix${c.reset}${c.dim}`);
       if (dispositionCounts.escalate > 0) parts.push(`${c.yellow}${dispositionCounts.escalate} to review${c.reset}${c.dim}`);
-      console.log(`  ${c.dim}        ${parts.join(' · ')}${c.reset}${c.dim} (fix = DocGuard names the correction; review = the judgement is yours)${c.reset}`);
+      console.log(`  ${c.dim}        ${parts.join(' · ')}${c.reset}${c.dim} (fix = DocGuard names the correction; review = the judgment is yours)${c.reset}`);
     }
     if (guardData.baselineSuppressed > 0) {
       console.log(`  ${c.dim}📋 ${guardData.baselineSuppressed} pre-existing finding(s) suppressed by the committed baseline${c.reset}`);

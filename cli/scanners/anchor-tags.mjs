@@ -15,7 +15,7 @@
  *   - a leading header directly above a declaration: still the file, flagged
  *     ambiguous (ANC006), never silently reinterpreted;
  *   - inside a function body, or above any other top-level statement: that
- *     statement; above a recognised route registration: the route;
+ *     statement; above a recognized route registration: the route;
  *   - inside a Python docstring: the docstring's owner.
  *
  * Three tiers resolve positions: Babel for JS/TS, one batched `python3` run

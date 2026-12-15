@@ -3,7 +3,7 @@
  * Regenerate with: npm run generate:precision-evidence
  * Source: benchmarks/baseline.json (reviewed precision benchmark).
  *
- * Every ratio here is benchmark precision on labelled, deliberately balanced
+ * Every ratio here is benchmark precision on labeled, deliberately balanced
  * cases. It is not the probability that a finding in a user's repository is
  * real, and a code absent from `byCode` has no benchmark evidence at all.
  *
@@ -75,7 +75,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
     },
     "architecture": {
       "cases": 2,
@@ -98,7 +98,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
     },
     "changelog": {
       "cases": 2,
@@ -121,7 +121,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
     },
     "crossReference": {
       "cases": 2,
@@ -144,7 +144,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
     },
     "docQuality": {
       "cases": 2,
@@ -167,7 +167,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
     },
     "docSections": {
       "cases": 2,
@@ -190,7 +190,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
     },
     "drift": {
       "cases": 2,
@@ -213,7 +213,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
     },
     "environment": {
       "cases": 2,
@@ -236,7 +236,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
     },
     "generatedStaleness": {
       "cases": 2,
@@ -259,7 +259,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
     },
     "pathScopedRules": {
       "cases": 8,
@@ -305,7 +305,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
     },
     "security": {
       "cases": 20,
@@ -351,7 +351,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 3 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+      "notQuotableReason": "Only 3 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
     },
     "testSpec": {
       "cases": 2,
@@ -374,7 +374,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
     },
     "todoTracking": {
       "cases": 2,
@@ -397,7 +397,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
     },
     "traceability": {
       "cases": 2,
@@ -420,7 +420,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
     }
   },
   "byCode": {
@@ -449,7 +449,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
@@ -505,7 +505,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
@@ -561,7 +561,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
@@ -617,7 +617,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
@@ -673,7 +673,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
@@ -729,7 +729,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
@@ -785,7 +785,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
@@ -841,7 +841,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 2 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 2 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "validator",
         "key": "pathScopedRules",
@@ -897,7 +897,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "validator",
         "key": "pathScopedRules",
@@ -953,7 +953,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "validator",
         "key": "pathScopedRules",
@@ -1009,7 +1009,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "validator",
         "key": "pathScopedRules",
@@ -1065,7 +1065,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
@@ -1121,7 +1121,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 2 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 2 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "validator",
         "key": "security",
@@ -1177,7 +1177,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 2 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 2 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "validator",
         "key": "security",
@@ -1233,7 +1233,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "validator",
         "key": "security",
@@ -1321,7 +1321,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
@@ -1377,7 +1377,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
@@ -1433,7 +1433,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
@@ -1489,7 +1489,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
@@ -1545,7 +1545,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
@@ -1601,7 +1601,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
@@ -1657,7 +1657,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
@@ -1713,7 +1713,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
         1
       ],
       "quotable": false,
-      "notQuotableReason": "Only 1 labelled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",

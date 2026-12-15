@@ -90,7 +90,7 @@ export function runGenerateAsBuilt(projectDir, config, flags) {
           if (projection.issues.length || !entry) {
             throw new Error(projection.issues.map(i => i.message).join(' ') || `The new spec ${specId} did not register.`);
           }
-          // Current behaviour, living document, not yet reviewed by a human.
+          // Current behavior, living document, not yet reviewed by a human.
           entry.reviewed.lifecycle.delivery = 'implemented';
           entry.reviewed.lifecycle.persistenceModel = 'living';
           entry.reviewed.lifecycle.origin = 'as_built';

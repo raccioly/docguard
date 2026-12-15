@@ -580,7 +580,7 @@ function dispatchMessage(msg, serving) {
       }
     }
     default:
-      // Notifications (initialized, cancelled, …) get no response by spec.
+      // Notifications (initialized, canceled, …) get no response by spec.
       if (isNotification) return null;
       return error(id, E_METHOD_NOT_FOUND, `Method not found: ${method}`);
   }

@@ -719,7 +719,7 @@ export function validateSecurity(projectDir, config) {
           }
         }
 
-        // v0.27 (#8): honour an inline `// docguard:ignore SEC00x` pragma on the
+        // v0.27 (#8): honor an inline `// docguard:ignore SEC00x` pragma on the
         // line or the line above — per-line suppression instead of blinding the
         // whole file via `securityIgnore`.
         if (code && lineSuppresses(code, matchLine, prevLine)) continue;

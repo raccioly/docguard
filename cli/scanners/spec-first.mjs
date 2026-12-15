@@ -35,7 +35,7 @@ const SPEC_PATH_RE = /\bspecs\/([0-9]{3,}[a-z0-9._-]*)/gi;
 const SPEC_ID_RE = /\b([a-z0-9][a-z0-9_-]*(?:\.[a-z0-9][a-z0-9_-]*)+)\b/gi;
 // `Spec: acme.x`, `**Spec ID**: \`acme.x\``: a word written as a reference.
 // Only these are reported when unresolved; any dotted word (a file name, a
-// version) has the Spec ID shape, so unlabelled ones would be noise.
+// version) has the Spec ID shape, so unlabeled ones would be noise.
 const LABELLED_ID_RE = /\bSpec(?:[ \t]+ID)?\b[*_]*[ \t]*:[*_]*[ \t]*`?([a-z0-9][a-z0-9_-]*(?:\.[a-z0-9][a-z0-9_-]*)+)`?/gi;
 const EXEMPT_RE = /^\s*Spec-Exempt:\s*([A-Za-z-]+)\s*[—–-]+\s*(.*)$/gim;
 const DEFAULT_TEST_RE = /(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[^/]+$|_test\.[^/]+$|(^|\/)test_[^/]*\.py$/;

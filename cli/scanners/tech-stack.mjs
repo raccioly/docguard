@@ -21,7 +21,7 @@ import { DEFAULT_IGNORE_DIRS, shouldIgnore, isNonProductPath, walkFiles } from '
 import { CODE_EXTENSIONS, collectPackageJsons, findDockerManifest, readScannable } from '../shared-source.mjs';
 import { detectEcosystems } from './project-type.mjs';
 
-/** Technologies the tech-stack drift check (DDF001) and `diff` recognise by name. */
+/** Technologies the tech-stack drift check (DDF001) and `diff` recognize by name. */
 export const TECH_PATTERNS = ['React', 'Next.js', 'Vue', 'Angular', 'Svelte', 'Express', 'Fastify', 'Hono',
   'PostgreSQL', 'MySQL', 'MongoDB', 'DynamoDB', 'Redis', 'Prisma', 'Drizzle', 'TypeORM', 'Sequelize',
   'TypeScript', 'Tailwind', 'Docker', 'Terraform'];
@@ -57,7 +57,7 @@ export const UNIVERSAL_TECH = Object.freeze(['Docker', 'Terraform']);
  * technology reached through a generic SDK (boto3, aws-sdk-go v1, the PHP AWS
  * SDK), a build feature (sqlx `postgres`), a PHP extension or a Gradle version
  * catalog leaves no dependency to find, so it is detected when present but
- * never reported as "documented but not found". Node keeps today's behaviour:
+ * never reported as "documented but not found". Node keeps today's behavior:
  * a package.json covers every technology in TECH_PATTERNS.
  */
 const ECOSYSTEM_TECH = {

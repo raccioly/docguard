@@ -70,9 +70,9 @@ Calculate `Potential Gain` for each category = (weight - current points).
 | Grade | Score | Description |
 |-------|:-----:|------------|
 | A+ | 95-100 | Exemplary — production-grade documentation, CDD fully adopted |
-| A | 85-94 | Strong — minor improvements possible, CI-gate ready |
-| B | 70-84 | Good — documentation covers essentials, some gaps exist |
-| C | 50-69 | Fair — significant documentation debt, multiple gaps |
+| A | 80-94 | Strong — minor improvements possible, CI-gate ready |
+| B | 65-79 | Good — documentation covers essentials, some gaps exist |
+| C | 50-64 | Fair — significant documentation debt, multiple gaps |
 | D | 30-49 | Poor — major structural gaps, limited doc coverage |
 | F | 0-29 | Critical — documentation infrastructure missing |
 
@@ -105,7 +105,7 @@ Cross-reference the score with guard results. Run `guard --format json` (not the
 text output) so each finding's channels are available:
 
 - For each failing guard check, show which score category it impacts
-- **Split the findings on `disposition` before you count points.** `act` findings are correctable and belong in the roadmap. `escalate` findings are signals a human must judge — list them separately, under "decisions pending", with no point value attached. Promising points for clearing an escalation is an instruction to edit a document until a message stops printing, which is exactly the behaviour the channel exists to prevent. Severity does not settle this: a blocking `error` can be an `escalate`.
+- **Split the findings on `disposition` before you count points.** `act` findings are correctable and belong in the roadmap. `escalate` findings are signals a human must judge — list them separately, under "decisions pending", with no point value attached. Promising points for clearing an escalation is an instruction to edit a document until a message stops printing, which is exactly the behavior the channel exists to prevent. Severity does not settle this: a blocking `error` can be an `escalate`.
 - Calculate: "If you fix these N `act` findings, score will increase from X to Y"
 - Show the **minimum set of fixes** needed to reach the next grade level, counting only `act` findings
 - Note any finding whose `parserTier` is `regex-fallback`, `fallback-language` or `mixed`: no syntax tree was available, so the projected gain rests on a pattern match rather than parsed code
@@ -114,7 +114,7 @@ text output) so each finding's channels are available:
 ### Path to Next Grade
 
 **Current**: B (78/100)
-**Next Grade**: A (85/100) — need +7 points
+**Next Grade**: A (80/100) — need +2 points
 
 **Minimum fixes for grade A**:
 1. Fix Structure (3 checks failing, all `act`) → +5 points
@@ -129,7 +129,9 @@ Total effort: ~30 minutes
 
 ### Step 6: ALCOA+ Compliance Summary
 
-If the score engine reports ALCOA+ attributes, include:
+`docguard score --format json` leaves ALCOA+ out. For the full table below, run
+`docguard score --alcoa` (or `docguard score --alcoa --format json`, key `alcoa`),
+then include:
 
 | Attribute | Status | Description |
 |-----------|--------|------------|

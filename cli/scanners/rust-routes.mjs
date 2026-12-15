@@ -736,7 +736,7 @@ const FRAMEWORK_OF = { actix: 'Actix Web', axum: 'Axum', rocket: 'Rocket' };
 const BUILDER_CALL = /\.\s*(route|service|configure|nest|merge|mount|to|to_async|route_service)\s*\(/g;
 const ROUTE_MACRO = /#\[\s*(get|post|put|delete|patch|head|options)\s*\(/g;
 
-/** `/x`, `x` → normalised served path. */
+/** `/x`, `x` → normalized served path. */
 const servedPath = p => (p.startsWith('/') ? p : '/' + p).replace(/\/{2,}/g, '/');
 const joinPrefix = (a, b) => (a === null || b === null ? null : b === '' ? a : joinRoutePath(a, b));
 
@@ -757,7 +757,7 @@ const joinPrefix = (a, b) => (a === null || b === null ? null : b === '' ? a : j
  * A handler macro (`#[get("/p")]`) takes the prefix of every node that
  * registers it; one nothing registers keeps its own path. A registration on a
  * receiver the reader cannot evaluate keeps its literal path, as the one-line
- * patterns did. A recognised declaration that yields no route is recorded in
+ * patterns did. A recognized declaration that yields no route is recorded in
  * `unresolved`, never guessed (FR-005).
  *
  * @implements docguard.real-project-route-gaps#FR-001

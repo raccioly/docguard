@@ -28,7 +28,7 @@ import { declaresApexTest, isApexPath } from '../shared-languages.mjs';
  */
 function detectTests(projectDir, config) {
   // 1. Check top-level test dirs
-  // Match by normalised name rather than exact spelling: `Tests/`, `testing/`,
+  // Match by normalized name rather than exact spelling: `Tests/`, `testing/`,
   // `e2e/` and `integration/` are the same signal as `tests/`, and probing for
   // literal names was case-insensitive only by accident (it matched on macOS
   // and not on Linux, so CI and a laptop disagreed).

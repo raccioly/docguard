@@ -100,7 +100,7 @@ const ADR_CITE_SRC = String.raw`\bADR[- ]?(\d{1,5})\b`;
  * comment. A citation only counts when it sits inside a comment — `ADR-NN`
  * in a string literal or identifier is data, not a citation. Whole-line
  * comments (incl. `*` block-comment continuations) count from column 0;
- * trailing comments are recognised by their marker. ` # ` requires spacing so
+ * trailing comments are recognized by their marker. ` # ` requires spacing so
  * `"#fff"`-style literals don't read as Python/shell comments.
  */
 function commentIndex(line) {

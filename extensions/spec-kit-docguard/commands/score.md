@@ -47,10 +47,12 @@ docguard score $ARGUMENTS
 
 | Score | Grade | Status |
 |-------|-------|--------|
-| 90-100 | A | Strong CDD compliance |
-| 75-89 | B | Good, some gaps |
-| 50-74 | C | Needs work |
-| < 50 | D | Significant gaps |
+| 95-100 | A+ | Exemplary CDD compliance |
+| 80-94 | A | Strong CDD compliance |
+| 65-79 | B | Good, some gaps |
+| 50-64 | C | Needs work |
+| 30-49 | D | Significant gaps |
+| 0-29 | F | Documentation infrastructure missing |
 
 ## Flags
 

@@ -255,6 +255,8 @@ const KEEP = [
   { file: 'cli/commands/guard.mjs', word: 'uninitialised', why: 'option key of guardExitDecision' },
   { file: 'cli/scanners/anchor-tags.mjs', word: 'recognises', why: 'anchor note text, part of finding messages' },
   { file: 'cli/shared-requirement-ids.mjs', word: 'behaviour', why: 'the `{{behaviour}}` slot as templates write it' },
+  { file: 'benchmarks/lib/baseline.mjs', word: 'labelled', why: 'the caveat of the reviewed benchmark envelope (benchmarks/baseline.json)' },
+  { file: 'cli/precision-evidence-data.mjs', word: 'labelled', why: 'the same caveat, generated from the envelope' },
 ];
 
 function shippedFiles() {
@@ -359,7 +361,7 @@ describe('FR-010: shipped command and skill files match the code', () => {
   it('complete.md drops --check and names .docguard/specs.json first', () => {
     const text = read(`${EXT}/commands/complete.md`);
     assert.doesNotMatch(text, /specs complete [^\n]*--check/);
-    assert.match(text, /`\.docguard\/specs\.json` \(or the legacy `\.docguard-specs\.json`\)/);
+    assert.match(text, /`\.docguard\/specs\.json` \(or the legacy\s+`\.docguard-specs\.json`\)/);
   });
 
   it('fix.md names every document fix --doc accepts', () => {

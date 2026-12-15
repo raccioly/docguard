@@ -43,7 +43,7 @@
  *                                       channels below (docguard.calibrated-finding-channels).
  * @property {'act'|'escalate'} disposition  Who decides. 'act' = DocGuard asserts a
  *                                       defect and names the correction; 'escalate' =
- *                                       DocGuard reports a signal whose judgement belongs
+ *                                       DocGuard reports a signal whose judgment belongs
  *                                       to the reader. Orthogonal to severity and confidence:
  *                                       a certain observation can still be an escalation
  *                                       (FRS002: the commit count is a fact; staleness is not).
@@ -52,7 +52,7 @@
  *                                       codes; it is never inherited from a sibling code.
  * @property {ParserTier}  parserTier    Which analyzer tier produced the evidence. Computed
  *                                       at run time; 'not-applicable' for doc-only findings.
- * @property {string}      message       Concise, NO ansi colour.
+ * @property {string}      message       Concise, NO ansi color.
  * @property {string|null} location      'path:line' or 'path'. Always a string or null.
  * @property {string[]} [mirrors]       Present only for mirror copies (AGENTS.md, CLAUDE.md, a skill under two agent roots), in report
  *                                       order with `location` first: every path that carries the same finding when identical copies
@@ -68,7 +68,7 @@
  *
  * @typedef {Object} FindingEvidence
  * @property {'measured'|'not-measured'} status
- * @property {number}  [n]                Labelled findings behind the estimate.
+ * @property {number}  [n]                Labeled findings behind the estimate.
  * @property {number|null} [precision]    Point estimate ONLY when n meets the published floor.
  * @property {number[]} [precisionInterval]  Wilson 95% [lower, upper].
  * @property {boolean} [quotable]
@@ -1633,7 +1633,7 @@ export function lineSuppresses(code, line, prevLine = '') {
 }
 
 /**
- * Flatten a one-line, colour-free rendering of a suggestion — used by JSON
+ * Flatten a one-line, color-free rendering of a suggestion — used by JSON
  * consumers, diagnose, and the feedback body. Guard does its own coloured
  * rendering and does not use this.
  */

@@ -130,7 +130,7 @@ ${c.bold}Options:${c.reset}
                   code-truth skeleton. Add --write to scaffold, --format json
                   for the machine-readable manifest.
   --doc <name>    Generate AI prompt for specific doc (architecture, security, etc.)
-  --profile <p>   Profile: starter, standard, cli, library, enterprise (init command)
+  --profile <p>   Profile: starter, standard, cli, library, enterprise, enterprise-ai (init command)
   --enforcement <m>  strict | standard: the enforcement mode init writes (init command)
   --yes, -y               Skip interactive prompts (alias for --skip-prompts)
   --consolidate-state     Move legacy root .docguard-* files into .docguard/ (with upgrade --write)
@@ -146,6 +146,7 @@ ${c.bold}Profiles:${c.reset}
   ${c.green}cli${c.reset}          CLI tool — no HTTP API / DB (ARCHITECTURE, TEST-SPEC, SECURITY, ENVIRONMENT)
   ${c.green}library${c.reset}      Library — public API, no HTTP/DB (ARCHITECTURE, API-REFERENCE, TEST-SPEC)
   ${c.green}enterprise${c.reset}   Strict CDD — all docs + all validators + freshness enforced
+  ${c.green}enterprise-ai${c.reset} EU AI Act — Annex IV documentation, ALCOA+ alignment, strict freshness
 
 ${c.bold}Examples:${c.reset}
   ${c.dim}# AI auto-diagnose and fix${c.reset}
@@ -187,9 +188,9 @@ const COMMAND_HELP = {
       ['--skeleton', 'Blank templates instead of the smart scan-and-propose'],
       ['--wizard', 'Guided interactive onboarding'],
       ['--with <name>', 'Add a scaffolder: agents, hooks, ci, badge, llms, publish, glossary'],
-      ['--profile <p>', 'starter | standard | cli | library | enterprise (default: standard)'],
+      ['--profile <p>', 'starter | standard | cli | library | enterprise | enterprise-ai (default: standard)'],
       ['--enforcement <m>', 'strict | standard: write the mode into .docguard.json (default: no key, which is strict)'],
-      ['--skip-prompts, -y', 'Non-interactive; create the profile defaults (CI)'],
+      ['--yes, -y, --skip-prompts', 'Non-interactive; create the profile defaults (CI)'],
       ['--fix', 'Headless: create any missing required docs from templates'],
       ['--force', 'Overwrite existing files (.bak backup kept)'],
       ['--no-spec-kit', 'Skip Spec Kit: no `specify` call, no .specify/ (DocGuard\'s own agent skills still install)'],
@@ -230,6 +231,7 @@ const COMMAND_HELP = {
       ['--update-baseline', 'Freeze current findings to .docguard/baseline.json (or .docguard.baseline.json) — adopt on a legacy repo without a red day one'],
       ['--no-baseline', 'Ignore the committed baseline for this run (show everything)'],
       ['--warnings-exit-zero', 'Exit 0 instead of 2 on advisory warnings (useful in non-blocking hooks)'],
+      ['--fail-on-warning', 'Exit 1 instead of 2 on warnings'],
       ['--fail-on-inconclusive', 'Exit 4 when any check could not decide (verdict inconclusive or blocked); empty and skipped checks never trip it'],
     ],
     examples: ['docguard guard', 'docguard guard --format json', 'docguard guard --update-baseline', 'docguard guard --fail-on-inconclusive'],

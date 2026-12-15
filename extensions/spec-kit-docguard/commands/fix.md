@@ -60,6 +60,7 @@ docguard fix --doc api-reference
 docguard fix --doc security
 docguard fix --doc test-spec
 docguard fix --doc environment
+docguard fix --doc glossary
 ```
 
 Execute the research steps in each prompt: read actual code files, map modules,

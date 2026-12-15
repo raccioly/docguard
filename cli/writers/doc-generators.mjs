@@ -10,7 +10,7 @@
  * motion, zero behavior change.
  *
  * Every fact written here comes from the scanner the matching check reads, and
- * every heading is one the structure validators recognise, so guard run
+ * every heading is one the structure validators recognize, so guard run
  * straight after `generate` finds nothing DocGuard caused
  * (docguard.generated-docs-consistency#FR-003, FR-007, FR-010, FR-011).
  * @implements docguard.generated-docs-consistency#FR-003
@@ -42,7 +42,7 @@ export function generateArchitecture(dir, config, stack, scan, flags, docTools) 
     ...Object.entries(stack)
       .filter(([, v]) => v)
       .map(([k, v]) => `| ${k.charAt(0).toUpperCase() + k.slice(1)} | ${v} | | |`),
-    // Every technology the tech-stack drift check recognises in the code.
+    // Every technology the tech-stack drift check recognizes in the code.
     ...((scan.technologies || []).length ? [`| Technologies | ${scan.technologies.join(', ')} | | |`] : []),
   ].join('\n');
   const moduleRows = (scan.modules || []).map(m => `| \`${m.path}\` | ${m.kind} | <!-- one-line responsibility --> |`).join('\n');

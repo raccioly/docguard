@@ -1,17 +1,19 @@
 /**
- * How old the running DocGuard release is, from the CHANGELOG it ships with
- * (specs/038-update-awareness).
+ * How old the running DocGuard release is (specs/038-update-awareness).
  *
  * The deterministic core makes no network call (Constitution VIII), so
  * DocGuard cannot know whether a newer version exists. It can know its own
- * release date: release prep writes `## [X.Y.Z] - YYYY-MM-DD` for every
- * version, and CHANGELOG.md ships in every channel built from `npm pack`.
- * When the release is old, agent-facing text says so and names
- * `docguard upgrade`, which contacts npm only when someone runs it.
+ * release date. Release prep writes `## [X.Y.Z] - YYYY-MM-DD` for every
+ * version in CHANGELOG.md and the same date as `releaseDate` in package.json.
+ * Since 0.54.0 the npm package does not include CHANGELOG.md (`files` in
+ * package.json), so an installed copy reads `releaseDate`; a checkout or a
+ * build that keeps CHANGELOG.md reads the heading. When the release is old,
+ * agent-facing text says so and names `docguard upgrade`, which contacts npm
+ * only when someone runs it.
  *
- * Anything uncertain (no CHANGELOG, no heading for this exact version, a date
- * that does not parse, a clock before the release) produces no note: the
- * note never guesses.
+ * Anything uncertain (no CHANGELOG and no `releaseDate`, no heading for this
+ * exact version, a date that does not parse, a clock before the release)
+ * produces no note: the note never guesses.
  *
  * @implements docguard.update-awareness#FR-001
  * @implements docguard.update-awareness#FR-002
@@ -77,7 +79,7 @@ export function releaseAge({ now = Date.now(), env = process.env, pkgDir = PKG_D
   if (typeof version !== 'string' || !version) return none('no-heading');
   let releasedOn = null;
   let changelog = null;
-  try { changelog = readFileSync(join(pkgDir, 'CHANGELOG.md'), 'utf8'); } catch { /* omitted in trimmed npm tarballs */ }
+  try { changelog = readFileSync(join(pkgDir, 'CHANGELOG.md'), 'utf8'); } catch { /* not in the npm package since 0.54.0: use releaseDate */ }
   if (changelog !== null) {
     releasedOn = releaseDateFromChangelog(changelog, version);
     if (releasedOn === null) return none('no-heading', { version });

@@ -13,8 +13,9 @@
 # Setup:
 #   1. Copy this file to .github/workflows/docguard-autofix.yml
 #   2. Ensure the workflow has the permissions block below (write access).
-#   3. Pinned to the `@v0.25.0` release tag for reproducible CI. Change it to a
-#      newer tag to upgrade, or to `@main` to always track the latest (unpinned).
+#   3. The `uses:` line below is pinned to a release tag for reproducible CI.
+#      Change it to a newer tag to upgrade, or to `@main` to always track the
+#      latest (unpinned).
 #
 # Security note: this workflow makes commits back to the PR branch. It refuses
 # to run on PRs from forks (where pushing back is impossible by design).

@@ -232,7 +232,7 @@ function runInstructionAudit(projectDir, config, flags) {
       findings: deterministic,
       taskCount: tasks.length,
       // How to act on this: findings are proven; tasks need judgment.
-      howToVerify: 'The findings are deterministic — fix them directly (delete the duplicate copy, resolve the negation in favour of one rule, repoint or remove stale paths/commands). For each task, read both rules in context and judge whether they contradict in practice; if so, report which should win, why, and which file to edit. DocGuard cannot judge the tasks — they require understanding intent.',
+      howToVerify: 'The findings are deterministic — fix them directly (delete the duplicate copy, resolve the negation in favor of one rule, repoint or remove stale paths/commands). For each task, read both rules in context and judge whether they contradict in practice; if so, report which should win, why, and which file to edit. DocGuard cannot judge the tasks — they require understanding intent.',
       ...(changeContext ? { changeContext } : {}),
       tasks,
     }, null, 2));

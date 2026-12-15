@@ -45,7 +45,7 @@ export const CONFIG_IGNORE_KEYS = Object.freeze({
 
 const MAX_SCAN_BYTES = 1024 * 1024;
 const SECTION_MARKER_RE = /<!--\s*docguard:section\s+([A-Za-z0-9_-]+)\s+n\/a\b([^>]*?)-->/gi;
-/** The Structure validator honours a section marker only with a reason starting with a letter or digit. */
+/** The Structure validator honors a section marker only with a reason starting with a letter or digit. */
 const SECTION_HONOURED_RE = /^\s*[—-]+\s*[A-Za-z0-9]/;
 
 const lineOf = (text, index) => text.slice(0, index).split('\n').length;
@@ -137,9 +137,9 @@ function sectionMarkers(projectDir, config, today) {
     const re = new RegExp(SECTION_MARKER_RE.source, SECTION_MARKER_RE.flags);
     let m;
     while ((m = re.exec(text)) !== null) {
-      const honoured = SECTION_HONOURED_RE.test(m[2]);
+      const honored = SECTION_HONOURED_RE.test(m[2]);
       const meta = splitWaiverMetadata(m[2].replace(/^\s*[—:-]+\s*/, '').trim() || null);
-      const problem = !honoured ? 'no-reason' : meta.problem ? 'unreadable-metadata' : null;
+      const problem = !honored ? 'no-reason' : meta.problem ? 'unreadable-metadata' : null;
       out.push({
         kind: 'section', key: m[1], scope: `section:${m[1]}`, reason: meta.reason || null, owner: meta.owner, expires: meta.expires,
         state: problem ? 'invalid' : isExpired(meta.expires, today) ? 'expired' : 'active', ...(problem ? { problem } : {}),
