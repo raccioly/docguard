@@ -2198,6 +2198,74 @@
       }
     },
     {
+      "specId": "docguard.audit-code-fixes",
+      "path": "specs/125-audit-code-fixes/spec.md",
+      "reviewed": {
+        "lifecycle": {
+          "approval": "draft",
+          "delivery": "planned",
+          "context": "current",
+          "retirementReason": null,
+          "storage": "working_tree",
+          "persistenceModel": null
+        },
+        "relations": {
+          "extends": [],
+          "duplicates": [],
+          "conflictsWith": [],
+          "supersedes": [],
+          "supersededBy": []
+        },
+        "scope": {
+          "canonicalDocs": []
+        },
+        "reconciliation": {
+          "lastReviewedRevision": null,
+          "outcomes": []
+        }
+      },
+      "intent": {
+        "requirements": [
+          "docguard.audit-code-fixes#FR-001",
+          "docguard.audit-code-fixes#FR-002",
+          "docguard.audit-code-fixes#FR-003",
+          "docguard.audit-code-fixes#FR-004",
+          "docguard.audit-code-fixes#FR-005",
+          "docguard.audit-code-fixes#FR-006",
+          "docguard.audit-code-fixes#FR-007",
+          "docguard.audit-code-fixes#FR-008",
+          "docguard.audit-code-fixes#FR-009",
+          "docguard.audit-code-fixes#FR-010",
+          "docguard.audit-code-fixes#FR-011",
+          "docguard.audit-code-fixes#SC-001",
+          "docguard.audit-code-fixes#SC-002",
+          "docguard.audit-code-fixes#SC-003"
+        ]
+      },
+      "observed": {
+        "artifacts": [
+          {
+            "path": "specs/125-audit-code-fixes/spec.md",
+            "digest": "sha256:7df22ac2bb2adc8b36746592c3e11fb74d20b8f466100df03ab13789a25c7886"
+          },
+          {
+            "path": "specs/125-audit-code-fixes/plan.md",
+            "digest": "sha256:b37236de9171af70c4bacb92c22efcdbf9a87b3cde0d97a59017fff9ac26c64a"
+          },
+          {
+            "path": "specs/125-audit-code-fixes/tasks.md",
+            "digest": "sha256:a6f03948609604f8b9984bbc294fe927c0cf42a783431b4e659da6a5bb230f8a"
+          }
+        ],
+        "taskCompletion": {
+          "checked": 0,
+          "total": 8
+        },
+        "implementationEvidence": [],
+        "testEvidence": []
+      }
+    },
+    {
       "specId": "docguard.authoring-contract",
       "path": "specs/082-authoring-contract/spec.md",
       "reviewed": {
