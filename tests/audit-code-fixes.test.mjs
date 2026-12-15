@@ -405,6 +405,25 @@ describe('FR-011: schemas are published where their URLs point', () => {
     assert.deepEqual(published.sort(), names.sort(), 'no stale copy');
   });
 
+  it('npm run schemas:publish -- --check passes, so the copies cannot drift', () => {
+    const result = spawnSync(process.execPath, [join(ROOT, 'tools', 'publish-schemas.mjs'), '--check'], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+  });
+
+  it('the --check fails on a missing, changed or stale copy', async () => {
+    const { schemaDrift } = await import('../tools/publish-schemas.mjs');
+    const dir = makeTempDir('dg-125-pub-');
+    try {
+      mkdirSync(join(dir, 'schemas')); mkdirSync(join(dir, 'docs', 'schemas'), { recursive: true });
+      writeFileSync(join(dir, 'schemas', 'a.json'), '{"a":1}\n');
+      writeFileSync(join(dir, 'schemas', 'b.json'), '{"b":1}\n');
+      writeFileSync(join(dir, 'docs', 'schemas', 'b.json'), '{"b":2}\n');
+      writeFileSync(join(dir, 'docs', 'schemas', 'old.json'), '{}\n');
+      const drift = schemaDrift(dir);
+      assert.deepEqual({ missing: drift.missing, differs: drift.differs, stale: drift.stale }, { missing: ['a.json'], differs: ['b.json'], stale: ['old.json'] });
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
   it('every schema URL DocGuard writes names a published file', () => {
     const urls = new Set();
     const files = [...shippedFiles(), ...readdirSync(join(ROOT, 'schemas')).filter(n => n.endsWith('.json')).map(n => `schemas/${n}`)];
