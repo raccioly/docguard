@@ -70,6 +70,8 @@ The tree-sitter tier parses source text as written. It does not run the preproce
 - Shipped presets (`"ignoreMacros": ["@aax"]`) if other SDKs report the same problem.
 - Function-like macros: a form that also drops the argument list.
 
-## Implementation Outcomes
+## Verification Notes
 
-Filled in when the work is verified.
+- **SC-001**: `tests/ignore-macros.test.mjs` has 17 tests. Against main with a stub module, the 15 behavior tests failed and the 2 controls passed: the configuration accepts a valid list, and other configuration errors exit 1. All 17 pass on this branch. Each of the three reporter snippets fails to parse without the key and parses with it. REF003 reports the name left only in a comment, and the `partial` note still names a file with an unlisted macro. The `native-initializer` adapter moves from `inconclusive` to `verified-within-scope`. The anchored C++ function moves to the tree-sitter tier at lines 4 to 6, with the same tier label. The Go anchor that uses the same word does not change, and turning the list on or off is never answered from a stale cache.
+- **SC-002**: The full suite passes by exit code (6,191 tests on the closed tree). DocGuard's own guard exits 2, as on main a54cc00, with the same 55 findings; only the FRS002 commit counts differ, by this branch's own commits. `tools/budget.mjs ab` against main passes every metric.
+- **SC-003**: A hermetic A/B against main 3772b8a on 62 local projects, DocGuard included (a fresh `clone --local` per CLI, one project at a time): no exit code and none of the 4,610 findings changed. No project sets the key.
