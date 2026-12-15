@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/raccioly/docguard/schemas/docguard-doc-reviews.schema.json",
+  "$id": "https://raccioly.github.io/docguard/schemas/docguard-doc-reviews.schema.json",
   "title": "DocGuard recorded document reviews",
   "description": "What each document review checked (specs/095-recorded-document-reviews): the commit, the reason and a fingerprint of every file the document referenced. Written only by `docguard review --accept <doc>`. Forward compatibility: a future field goes under an `extensions` object (top level, per document or per reference), which every reader ignores; any other unknown field is an error, reported as FRS010, so an older reader never misreads a newer file silently.",
   "type": "object",

@@ -188,6 +188,8 @@ const COMMAND_HELP = {
       ['--skeleton', 'Blank templates instead of the smart scan-and-propose'],
       ['--wizard', 'Guided interactive onboarding'],
       ['--with <name>', 'Add a scaffolder: agents, hooks, ci, badge, llms, publish, glossary'],
+      ['--type <hook>', 'With --with hooks: install one hook (pre-commit, pre-push, commit-msg); in a project with .docguard.json, --with runs only the scaffolders'],
+      ['--sync, --check', 'With --with agents: regenerate, or check, the agent-file family without scaffolding'],
       ['--profile <p>', 'starter | standard | cli | library | enterprise | enterprise-ai (default: standard)'],
       ['--enforcement <m>', 'strict | standard: write the mode into .docguard.json (default: no key, which is strict)'],
       ['--yes, -y, --skip-prompts', 'Non-interactive; create the profile defaults (CI)'],
@@ -196,7 +198,7 @@ const COMMAND_HELP = {
       ['--no-spec-kit', 'Skip Spec Kit: no `specify` call, no .specify/ (DocGuard\'s own agent skills still install)'],
       ['--spec-kit', 'With --profile starter: initialize Spec Kit too (starter skips it by default)'],
     ],
-    examples: ['docguard init', 'docguard init --skeleton', 'docguard init --profile starter --skip-prompts', 'docguard init --no-spec-kit', 'docguard init --with ci'],
+    examples: ['docguard init', 'docguard init --skeleton', 'docguard init --profile starter --skip-prompts', 'docguard init --no-spec-kit', 'docguard init --with ci', 'docguard init --with hooks --type pre-commit', 'docguard init --with agents --check'],
   },
   generate: {
     summary: 'Reverse-engineer canonical docs from existing code.',
@@ -505,6 +507,64 @@ const COMMAND_HELP = {
     ],
     examples: ['docguard mcp', 'docguard mcp --transport http --port 8585', 'docguard mcp --transport http --host 0.0.0.0 --api-key secret --allowed-hosts proxy.example'],
   },
+  diagnose: {
+    summary: 'Run guard and print one fix prompt per issue, for you or an AI agent.',
+    usage: 'docguard diagnose [--auto [--force]] [--format text|json|prompt] [--debate]',
+    flags: [
+      ['--auto', 'Apply the mechanical fixes first, then print prompts for what is left'],
+      ['--force', 'With --auto: allow edits outside docguard:generated docs'],
+      ['--format json', 'Machine-readable issues with fixKind, command and llmCommand'],
+      ['--format prompt', 'One prompt to paste into an AI agent'],
+      ['--debate', 'Print a multi-perspective review prompt instead of the single AI prompt'],
+    ],
+    examples: ['docguard diagnose', 'docguard diagnose --auto', 'docguard diagnose --format json'],
+  },
+  explain: {
+    summary: 'Explain a finding code, a validator key or warning text: what it means, why, and how to fix it.',
+    usage: 'docguard explain <code | validator | text> [--format json]',
+    flags: [
+      ['--format json', 'Machine-readable explanation'],
+    ],
+    examples: ['docguard explain SEC001', 'docguard explain requirementAnchors', 'docguard explain "is not on this branch"'],
+  },
+  report: {
+    summary: 'Compliance-evidence bundle: guard, score, ALCOA+ and an integrity hash.',
+    usage: 'docguard report [--format json] [--out <file>]',
+    flags: [
+      ['--format json', 'The machine bundle instead of Markdown'],
+      ['--out <file>', 'Write the report to a file instead of stdout'],
+    ],
+    examples: ['docguard report', 'docguard report --format json --out docguard-report.json'],
+  },
+  watch: {
+    summary: 'Run guard again each time a watched file changes.',
+    usage: 'docguard watch [--auto-fix]',
+    flags: [
+      ['--auto-fix', 'When guard finds issues, print the fix prompts too'],
+    ],
+    examples: ['docguard watch', 'docguard watch --auto-fix'],
+  },
+  demo: {
+    summary: 'A 30-second tour: run guard and score against a sample project in a temporary folder.',
+    usage: 'docguard demo [--keep] [--quiet]',
+    flags: [
+      ['--keep', 'Keep the temporary sample project and print its path'],
+      ['--quiet', 'Do not print the cleanup line'],
+    ],
+    examples: ['npx docguard-cli demo'],
+  },
+  hooks: {
+    summary: 'Git hooks (deprecated form of `docguard init --with hooks`) and the Claude Code nudge hook.',
+    usage: 'docguard hooks [--type <hook>] [--list] [--remove] [--auto-fix] | docguard hooks --claude [--remove]',
+    flags: [
+      ['--type <hook>', 'Install one hook: pre-commit, pre-push or commit-msg (installs only the hook)'],
+      ['--list', 'List the hooks and whether each is installed'],
+      ['--remove', 'Remove the hooks DocGuard installed'],
+      ['--auto-fix', 'With pre-commit: apply mechanical fixes before guard'],
+      ['--claude', 'Install (or with --remove, remove) the Claude Code PostToolUse nudge hook; not deprecated'],
+    ],
+    examples: ['docguard init --with hooks --type pre-commit', 'docguard hooks --claude'],
+  },
   reconcile: {
     summary: 'Classify changed implementation facts, approved intent, decisions, and unsupported evidence.',
     usage: 'docguard reconcile --since <ref> [--check|--write] [--format json]',
@@ -518,7 +578,24 @@ const COMMAND_HELP = {
   },
 };
 
+// Aliases print their target's page, with one line that says so.
+const HELP_ALIASES = {
+  __proto__: null,
+  audit: { target: 'guard', note: '`docguard audit` is a permanent alias of `docguard guard`.' },
+  setup: { target: 'init', note: '`docguard setup` is deprecated: use `docguard init --wizard`.' },
+  agents: { target: 'init', note: '`docguard agents` is deprecated: use `docguard init --with agents` (with --sync or --check for maintenance).' },
+  badge: { target: 'init', note: '`docguard badge` is deprecated: use `docguard init --with badge`.' },
+  llms: { target: 'init', note: '`docguard llms` is deprecated: use `docguard init --with llms`.' },
+  publish: { target: 'init', note: '`docguard publish` is deprecated: use `docguard init --with publish`.' },
+  impact: { target: 'diff', note: '`docguard impact` is deprecated: use `docguard diff --since <ref>`.' },
+};
+
 function printCommandHelp(command) {
+  const alias = HELP_ALIASES[command];
+  if (alias) {
+    console.log(`${c.yellow}${alias.note}${c.reset}`);
+    command = alias.target;
+  }
   const h = COMMAND_HELP[command];
   if (!h) { printHelp(); return; } // no focused entry — global help still lists it
   printBanner();

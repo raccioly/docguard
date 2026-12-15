@@ -131,3 +131,31 @@ describe('FR-016: hook pointers name the current commands and install only the h
     assert.ok(existsSync(join(dir, '.git', 'hooks', 'pre-commit')));
   });
 });
+
+describe('FR-017: every schema identifier resolves on the project site', () => {
+  // @req docguard.audit-code-fixes#FR-017
+  it('each schemas/*.schema.json $id and each configs/*.json $schema is a Pages URL', () => {
+    for (const file of readdirSync(join(ROOT, 'schemas')).filter(f => f.endsWith('.schema.json'))) {
+      const { $id } = JSON.parse(read(`schemas/${file}`));
+      assert.equal($id, `https://raccioly.github.io/docguard/schemas/${file}`, file);
+    }
+    for (const file of readdirSync(join(ROOT, 'configs')).filter(f => f.endsWith('.json'))) {
+      assert.equal(JSON.parse(read(`configs/${file}`)).$schema, 'https://raccioly.github.io/docguard/schemas/docguard-config.schema.json', file);
+    }
+  });
+});
+
+describe('FR-018: every command and alias has its own help page', () => {
+  // @req docguard.audit-code-fixes#FR-018
+  it('prints a focused page, never the global help, for these commands and aliases', () => {
+    const globalHelp = run(['--help']).out;
+    const pages = { diagnose: 'diagnose', explain: 'explain', report: 'report', watch: 'watch', demo: 'demo', hooks: 'hooks',
+      audit: 'guard', setup: 'init', agents: 'init', badge: 'init', llms: 'init', publish: 'init', impact: 'diff' };
+    for (const [command, page] of Object.entries(pages)) {
+      const out = run([command, '--help']).out;
+      assert.notEqual(out, globalHelp, command);
+      assert.match(out, new RegExp(`docguard ${page} — `), command);
+      assert.ok(out.split('\n').length < 60, `${command}: ${out.split('\n').length} lines`);
+    }
+  });
+});

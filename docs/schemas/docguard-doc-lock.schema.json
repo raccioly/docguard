@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/raccioly/docguard/schemas/docguard-doc-lock.schema.json",
+  "$id": "https://raccioly.github.io/docguard/schemas/docguard-doc-lock.schema.json",
   "title": "DocGuard doc dependency lock",
   "description": "Reviewed state of doc sections that declare covers= (specs/030-doc-dependency-lock). Written only by `docguard review --accept` and `--prune`.",
   "type": "object",

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/raccioly/docguard/schemas/docguard-dora.schema.json",
+  "$id": "https://raccioly.github.io/docguard/schemas/docguard-dora.schema.json",
   "title": "DocGuard DORA evidence",
   "description": "The `dora` object of `docguard score --dora --format json` (specs/092-dora-evidence): repository evidence for DORA's documentation-quality survey items and AI Capabilities Model. Scores are DocGuard's own, 0-100 or null when there is no evidence; DORA measures these by survey.",
   "type": "object",

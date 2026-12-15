@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/raccioly/docguard/schemas/docguard-guard-result.schema.json",
+  "$id": "https://raccioly.github.io/docguard/schemas/docguard-guard-result.schema.json",
   "title": "DocGuard guard result",
   "description": "The decision fields and counts of `docguard guard --format json` (full and `--compact`), specs/106-field-report-fixes FR-011 and FR-012. Gate on `exitCode` or `outcome`: they are what the process exit code says. `errors` and `warnings` count each finding at its intrinsic severity, before strict mode, `findingSeverity` or `severity` reweight it; `effectiveErrors` and `effectiveWarnings` are the counts after that, and decide the exit code. Other fields are documented in AGENTS.md (Consuming Guard Output) and docs/configuration.md and are not listed here.",
   "type": "object",
