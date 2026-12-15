@@ -38,7 +38,7 @@
           "tier": "ast"
         },
         "cli/commands/specs.mjs#reanchorSpec": {
-          "fingerprint": "sha256:3f804800ce6e7f45ea98a3a69015aacd5d764fefe13e605ac147335a24a05cc1",
+          "fingerprint": "sha256:e1e45e7d5635109f05dd41c7d70e4a53bcb38cba2a4d83eece43210de63ad502",
           "tier": "ast"
         },
         "schemas/docguard-specs.schema.json": {
@@ -46,9 +46,9 @@
           "tier": "content"
         }
       },
-      "reason": "Reviewed spec-registry after Phase 3 resolveStatePath wiring in cli/commands/specs.mjs#reanchorSpec",
-      "reviewedAt": "2026-12-14",
-      "reviewedRevision": "550eb32171868a70e846a0a5156d9f53e4b62176"
+      "reason": "reanchorSpec change only orders approvedBy after reanchoredFrom; the section's outcome fields and reanchor description stay accurate",
+      "reviewedAt": "2026-12-15",
+      "reviewedRevision": "7f0b27f1ad6e58e374b40202011f63d1653e6005"
     }
   }
 }

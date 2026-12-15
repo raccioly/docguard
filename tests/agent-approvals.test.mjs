@@ -215,4 +215,25 @@ describe('the approver follows the record', () => {
     assert.equal(outcome.reanchoredFrom.method, 'attested');
     assert.deepEqual(outcome.approvedBy, { kind: 'agent', role: 'reviewer' });
   });
+
+  // An outcome an agent completed already carries approvedBy; an attested reanchor of it
+  // must write the registry the projection expects, or the transaction rolls back.
+  it('an attested reanchor of an outcome an agent completed writes a current registry', (t) => {
+    const dir = project(t, { complete: ['person', 'agent'] });
+    approve(dir, '--write');
+    commitAll(dir, 'approve');
+    const done = complete(dir, '--as', 'agent', '--role', 'maintainer-agent', '--model', 'test-model');
+    assert.equal(done.status, 0, done.out);
+    commitAll(dir, 'complete');
+    git(dir, ['reset', '-q', '--soft', 'HEAD~2']);
+    put(dir, 'src/alpha.js', '/** @implements acme.alpha#FR-001 */\nexport const alpha = 3;\n');
+    commitAll(dir, 'squashed');
+    const moved = run(dir, ['specs', 'reanchor', '--id', 'acme.alpha', '--to', 'HEAD', '--reason', 'The squash carried the review', '--as', 'agent', '--role', 'reviewer', '--write', '--format', 'json']);
+    assert.equal(json(moved).status, 'REANCHORED', moved.out);
+    const outcome = entry(dir, 'acme.alpha').reviewed.reconciliation.outcomes.at(-1);
+    assert.equal(outcome.reanchoredFrom.method, 'attested');
+    assert.deepEqual(outcome.approvedBy, { kind: 'agent', role: 'reviewer' });
+    commitAll(dir, 'reanchor');
+    assert.equal(run(dir, ['specs', '--check']).status, 0);
+  });
 });
