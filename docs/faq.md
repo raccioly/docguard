@@ -9,7 +9,7 @@ nav_order: 6
 
 ### What is DocGuard?
 
-DocGuard is an AI-native CLI tool that enforces Canonical-Driven Development (CDD). It keeps your project documentation accurate, complete and in sync with your code. AI writes and maintains the docs.
+DocGuard is the enforcement tool for Canonical-Driven Development (CDD). It keeps your project documentation accurate, complete and in sync with your code. AI writes and maintains the docs.
 
 ### What is CDD?
 
@@ -120,7 +120,7 @@ If the tax is HIGH, use the `starter` profile or let your agent do more.
 npx docguard-cli ci --format json --threshold 70
 ```
 
-`ci` exits 0 when everything passes, 1 when the run is blocked (errors, a score under `--threshold`, or `--fail-on-warning` with warnings), and 2 when there are only warnings. Use `--threshold` to set the minimum score. `guard` has more exit codes (0 to 4). See [CI/CD Integration](guides/ci.md) for the full list.
+`ci` exits 0 when everything passes. It exits 1 when the run is blocked: errors, a score under `--threshold`, or `--fail-on-warning` with warnings. It exits 2 when there are only warnings. Use `--threshold` to set the minimum score. `guard` has more exit codes (0 to 4). See [CI/CD Integration](guides/ci.md) for the full list.
 
 ### Is there a GitHub Action?
 

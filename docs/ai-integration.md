@@ -210,7 +210,8 @@ docguard agents --check       # CI gate: exit 2 if any generated variant is stal
 ```
 
 The `agents` command is deprecated since v0.20. It still works until v1.0 and
-prints a notice. `--sync` and `--check` exist only on that form.
+prints a notice. `--sync` and `--check` exist only on that form. They have no
+replacement under `init --with agents` yet, and they stay supported.
 
 Generated variants carry a source-hash marker. DocGuard does not touch files you
 wrote by hand (no marker) unless you pass `--force`.

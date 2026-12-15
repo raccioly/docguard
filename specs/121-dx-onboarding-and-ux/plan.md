@@ -20,5 +20,5 @@ Implement Day-1 Smart Mode onboarding (`init --write --baseline`, `-y`), gate fu
 2. Add `--alcoa` flag and compact human summary in `cli/commands/score.mjs` (`FR-002`).
 3. Create `cli/shared-state-paths.mjs`, integrate `resolveStatePath()` across all 9 state readers/writers with legacy fallback, and add `upgrade --consolidate-state [--write]` (`FR-003`).
 4. Add `--warnings-exit-zero`, `--fail-on-warning`, and `enforcement.warningsExitZero` across `cli/enforcement.mjs`, `cli/commands/guard.mjs`, `cli/docguard.mjs`, and `schemas/docguard-config.schema.json` (`FR-004`).
-5. Move reference prose from `AGENTS.md` to `docs/contributing-agents.md` and organize `docguard --help` into 3 tiers (`FR-005`, `FR-006`).
+5. Move reference prose from `AGENTS.md` to `docs/contributing-agents.md` and organize `docguard --help` into four tiers (`FR-005`, `FR-006`).
 6. Add `tests/dx-onboarding-and-ux.test.mjs`, update docs/CHANGELOG/llms, run full verification, and commit cleanly on `feat/phase-3-dx-and-ux`.

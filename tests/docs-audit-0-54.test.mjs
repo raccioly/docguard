@@ -138,7 +138,7 @@ describe('the public text after 0.54.0 (spec 126)', () => {
     for (const page of ['README.es.md', 'README.pt-BR.md']) {
       const text = read(page);
       assert.match(text, /--warnings-exit-zero/);
-      assert.match(text, /docguard_search_docs/);
+      assert.match(text, /\b14\b/, `${page} gives the number of MCP tools`);
       assert.match(text, /--consolidate-state/);
       assert.match(text, /\.docguard\/</);
       assert.match(text, /docguard:translation source=README\.md lang=[\w-]+ reviewed=\d{4}-\d{2}-\d{2}/, `${page} keeps its review header`);

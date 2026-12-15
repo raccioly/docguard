@@ -210,7 +210,8 @@ Two things to know:
   limit it to one. It does not overwrite your canonical docs.
 - `agents` is a deprecated alias of `init --with agents`. `agents --sync` and
   `agents --check` run only the agent-file sync. They do no scaffolding, skill
-  installation or Spec Kit step.
+  installation or Spec Kit step. They have no replacement under
+  `init --with agents` yet, and they stay supported.
 
 ## What each harness loads
 

@@ -363,7 +363,7 @@ runs its hooks. DocGuard does not install, replace or remove hooks there,
 because the change would reach every one of those repositories. Pick one:
 
 - Add the DocGuard check to the shared hooks yourself. The refusal prints the
-  line, for example `npx docguard-cli guard --changed-only` for `pre-commit`.
+  line, for example `npx docguard-cli guard --changed-only --warnings-exit-zero` for `pre-commit`.
 - Give this repository its own hooks folder, then install. Git then stops
   running the shared hooks in this repository:
 

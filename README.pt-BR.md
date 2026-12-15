@@ -6,7 +6,7 @@
 
 [English](README.md) · **Português (BR)** · [Español](README.es.md)
 
-> **A camada de enforcement para Spec-Driven Development.**
+> **A ferramenta de enforcement para Canonical-Driven Development (CDD).**
 > Valide. Pontue. Garanta. Entregue documentação que agentes conseguem usar de verdade.
 
 [![CI](https://github.com/raccioly/docguard/actions/workflows/ci.yml/badge.svg)](https://github.com/raccioly/docguard/actions/workflows/ci.yml)
@@ -46,7 +46,7 @@ npx docguard-cli guard      # valida — verde significa "docs corretos"
 npx docguard-cli score      # nota de maturidade da documentação (0-100)
 ```
 
-> **O modo estrito é o padrão.** O `docguard guard` termina com código 4 quando uma verificação que se aplica ao seu projeto não examinou nada. Por exemplo, o projeto tem rotas, mas não tem referência de API. O DocGuard então mostra o que adicionar. O DocGuard ignora uma verificação que não se aplica. Ele apenas informa um layout que não consegue ler, e a execução não falha. Atualizou e viu o build ficar vermelho? Leia [Atualizando para o modo estrito](https://raccioly.github.io/docguard/upgrading-to-strict) (em inglês). Para manter o comportamento anterior, defina `"enforcement": "standard"` no `.docguard.json`. No modo estrito, uma entrada `"validators": { "<chave>": false }` não desativa mais uma verificação. Para desativá-la de propósito, escreva uma isenção com motivo (`<!-- docguard:validator <chave> n/a — <motivo> owner:<@handle> expires:<AAAA-MM-DD> -->`) ou escolha `"enforcement": "standard"`. No modo estrito, um possível segredo no código do produto (SEC001 a SEC006) faz a execução falhar. Para que seja apenas um aviso, defina `"enforcement": { "mode": "strict", "productSecrets": "warn" }`.
+> **O modo estrito é o padrão.** O `docguard guard` termina com código 4 quando uma verificação que se aplica ao seu projeto não examinou nada. Por exemplo, o projeto tem rotas, mas não tem referência de API. O DocGuard então mostra o que adicionar. O DocGuard ignora uma verificação que não se aplica. Ele apenas informa uma estrutura que não consegue ler, e a execução não falha. Atualizou e viu o build ficar vermelho? Leia [Atualizando para o modo estrito](https://raccioly.github.io/docguard/upgrading-to-strict) (em inglês). Para manter o comportamento anterior, defina `"enforcement": "standard"` no `.docguard.json`. No modo estrito, uma entrada `"validators": { "<chave>": false }` não desativa mais uma verificação. Para desativá-la de propósito, escreva uma isenção com motivo (`<!-- docguard:validator <chave> n/a — <motivo> owner:<@handle> expires:<AAAA-MM-DD> -->`) ou escolha `"enforcement": "standard"`. No modo estrito, um possível segredo no código do produto (SEC001 a SEC006) faz a execução falhar por padrão. Para que seja apenas um aviso, defina `"enforcement": { "mode": "strict", "productSecrets": "warn" }`.
 
 ### Códigos de saída
 
@@ -72,7 +72,7 @@ npx docguard-cli generate --plan --write   # engenharia reversa: docs a partir d
 
 | Comando | O que faz |
 |:--------|:----------|
-| `init`  | Inicializa o projeto (detecta o stack automaticamente). `--yes` pula as perguntas. `--baseline` congela os achados do primeiro dia. `--with <nome>` adiciona scaffolders: `agents`, `hooks`, `ci`, `badge`, `llms`, `publish`, `glossary`. `--profile`: `starter`, `standard`, `cli`, `library`, `enterprise` |
+| `init`  | Inicializa o projeto (detecta o stack automaticamente). `--yes` pula as perguntas. `--baseline` congela os achados do primeiro dia. `--with <nome>` adiciona scaffolders: `agents`, `hooks`, `ci`, `badge`, `llms`, `publish`, `glossary`. `--profile`: `starter`, `standard`, `cli`, `library`, `enterprise`, `enterprise-ai` |
 | `guard` | Compara os documentos com o código. É a verificação final no CI. `--warnings-exit-zero` termina com 0 se houver só avisos. `--fail-on-warning` termina com 1 |
 | `diff`  | Mostra a diferença entre docs e código (`--since <ref>` para impacto de PR) |
 | `sync`  | Regenera as seções de "verdade do código" nos documentos |
@@ -87,24 +87,24 @@ O DocGuard foi feito para ser usado **por** agentes, não só por pessoas:
 
 - **Servidor MCP** — `claude mcp add docguard -- npx -y docguard-cli mcp` oferece
   14 ferramentas somente de leitura (guard, score, explain, verify, diagnose,
-  busca nos docs com `docguard_search_docs` e `docguard_requirement`)
-  ao Claude, ao Cursor e a qualquer cliente MCP. O servidor HTTP responde 403 a um
-  cabeçalho Host que não é permitido: use `--allowed-hosts`.
+  navegação e busca nos documentos)
+  ao Claude, ao Cursor e a qualquer cliente MCP. O servidor HTTP responde 403 quando o
+  cabeçalho Host da requisição não é permitido: use `--allowed-hosts`.
 - **Contrato JSON estável** — `guard --format json` com códigos de achado
   estáveis. Você pode explicar cada código (`docguard explain <CÓDIGO>`) e suprimi-lo na linha.
 - **SARIF** — `guard --format sarif` integra com o GitHub Code Scanning.
 - **llms.txt / llms-full.txt / context pack** — arquivos de contexto para
   LLMs que leem o repositório.
-- **GitHub Action** — anotações inline no diff do PR + comentário fixo com o
+- **GitHub Action** — anotações no diff do PR + comentário fixo com o
   impacto nos documentos canônicos.
-- **`agents --sync`** — o AGENTS.md é a fonte canônica de CLAUDE.md, das regras
-  do Cursor, das instruções do Copilot e afins. Não há duplicação manual nem drift.
+- **`agents --sync`** (forma legada; continua suportada e ainda não tem substituto) — o AGENTS.md é a fonte canônica de CLAUDE.md, das regras
+  do Cursor, das instruções do Copilot e afins. Não há cópia manual nem divergência (drift).
 
-Guia completo: [docs/ai-integration.md](docs/ai-integration.md) (em inglês).
+Guia completo: [docs/ai-integration.md](https://github.com/raccioly/docguard/blob/main/docs/ai-integration.md) (em inglês).
 
 ## Arquivos de estado
 
-O DocGuard guarda nove arquivos de estado que vão para o git (baseline, specs, doc-lock, doc-reviews, anchor-lock, evidence, ratchet, ratchet-exceptions, archive). Ele procura primeiro `.docguard/<nome>` e depois o nome antigo na raiz (por exemplo `.docguard-specs.json`). Um projeto novo ainda grava os nomes da raiz. O comando `docguard upgrade --consolidate-state --write` move os arquivos para `.docguard/`. O resto de `.docguard/` é local. A tabela completa está no [README em inglês](README.md#state-files).
+O DocGuard guarda nove arquivos de estado que são versionados no git (baseline, specs, doc-lock, doc-reviews, anchor-lock, evidence, ratchet, ratchet-exceptions, archive). Ele procura primeiro `.docguard/<nome>` e depois o nome antigo na raiz (por exemplo `.docguard-specs.json`). Um projeto novo ainda grava os nomes da raiz. O comando `docguard upgrade --consolidate-state --write` move os arquivos para `.docguard/`. O resto de `.docguard/` é local. A tabela completa está no [README em inglês](README.md#state-files).
 
 ## Documentação em outro idioma
 
@@ -160,9 +160,9 @@ pip install docguard-cli       # wrapper PyPI (requer Node.js 18+)
 ## Comunidade
 
 - [Discussões](https://github.com/raccioly/docguard/discussions) — perguntas e ideias
-- [Issues](https://github.com/raccioly/docguard/issues) — bugs e pedidos de feature
-- [CHANGELOG](CHANGELOG.md) — histórico completo de versões
-- [Como contribuir](CONTRIBUTING.md)
+- [Issues](https://github.com/raccioly/docguard/issues) — bugs e pedidos de recursos
+- [CHANGELOG](https://github.com/raccioly/docguard/blob/main/CHANGELOG.md) — histórico completo de versões
+- [Como contribuir](https://github.com/raccioly/docguard/blob/main/CONTRIBUTING.md)
 
 ---
 

@@ -69,5 +69,5 @@ A full-codebase audit of DocGuard v0.52.0 identified high-impact defects across 
 
 - **SC-001**: `tests/trust-and-safety-fixes.test.mjs`, `tests/action-yml.test.mjs`, `tests/mcp-http.test.mjs`, and `tests/ratchet-gate.test.mjs` cover `FR-001` through `FR-012` with positive and negative assertions and pass under `node --test`.
 - **SC-002**: Full `npm test` and `npm run fuzz` pass with zero regressions (verified by CI / full-suite execution, not unit `@req` tags).
-- **SC-003**: `node cli/docguard.mjs guard` passes with zero errors, zero `ANC*` findings, zero `SPR*` findings, zero `ARC002` circular dependencies, and zero `SSY002` command drift on `ratchet` (verified by full-repo guard / CI).
+- **SC-003**: When this spec was completed, `node cli/docguard.mjs guard` passed with zero errors, zero `ANC*` findings, zero `SPR*` findings, zero `ARC002` circular dependencies, and zero `SSY002` command drift on `ratchet` (verified by full-repo guard / CI at that time). This is a point-in-time check. A later change to evidence files can raise `SPR*` review findings, such as `SPR011`.
 - **SC-004**: `specs/119-trust-and-safety-fixes` passes `Spec-Kit` validation with zero `SPK*` warnings (verified by full-repo guard / CI).

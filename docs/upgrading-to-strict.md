@@ -207,7 +207,7 @@ your code. The hooks behave like this:
 
 - The pre-commit hook that `docguard hooks` installs runs the full `guard`. It
   blocks a commit while items are open. `git commit --no-verify` skips it.
-- `guard --changed-only` is the line for husky, lefthook and similar managers. It
+- `guard --changed-only --warnings-exit-zero` is the line for husky, lefthook and similar managers. It
   does not evaluate this rule, so it does not block.
 - The generated pre-push hook runs `score`, which does not evaluate the rule.
   `docguard ci` does evaluate it, and it blocks.

@@ -8,7 +8,7 @@ nav_order: 1
 
 DocGuard CLI — one pinned runtime dependency (`@babel/parser`, optional-load); Node.js 18+. See `package.json` for the current version.
 
-`docguard --help` lists all 29 commands in four sections: the Daily 5 (`init`, `guard`, `diff`, `sync`, `score`), Everyday Fix & AI Tools, AI Navigation & Diagnostics, and Enterprise Governance & Lifecycle. `docguard <command> --help` prints the page for that command. The legacy forms `agents`, `hooks`, `badge`, `llms`, `publish`, `setup` and `impact` still run with a deprecation warning (see [Deprecated forms](#deprecated-forms)). Exit codes are in [Exit codes](#exit-codes).
+`docguard --help` lists all 29 commands in four sections. The sections are the Daily 5 (`init`, `guard`, `diff`, `sync`, `score`), Everyday Fix & AI Tools, AI Navigation & Diagnostics, and Enterprise Governance & Lifecycle. `docguard <command> --help` prints the page for that command. The legacy forms `agents`, `hooks`, `badge`, `llms`, `publish`, `setup` and `impact` still run with a deprecation warning (see [Deprecated forms](#deprecated-forms)). Exit codes are in [Exit codes](#exit-codes).
 
 ## The AI Loop
 
@@ -892,7 +892,11 @@ npx docguard-cli reconcile --since HEAD~1 --write       # Apply only determinist
 npx docguard-cli retire --plan
 npx docguard-cli retire --check --format json
 npx docguard-cli retire --write --path docs/old-plan.md --reason "Superseded by current architecture"
+npx docguard-cli retire --write --path docs/old-plan.md --superseded-by docs-canonical/ARCHITECTURE.md --reason "Replaced by the architecture doc"
 ```
+
+`--superseded-by <document>` names the current document that replaces the
+retired material.
 
 Retirement fails closed for dirty, untracked, required, symlinked, private, or
 out-of-project content. Generic retirement also refuses active registered specs;
@@ -956,6 +960,8 @@ npx docguard-cli agents            # one-shot scaffold (skips existing files)
 npx docguard-cli agents --sync     # AGENTS.md → CLAUDE.md/Copilot/Cursor/… (hash-marked, repeatable)
 npx docguard-cli agents --check    # CI gate: exit 2 if any synced variant is stale
 ```
+
+`init --with agents` has no sync or check form yet, so `agents --sync` and `agents --check` stay supported with no replacement. Their deprecation notice names `init --with agents`, which only creates the files.
 
 `--sync` treats AGENTS.md as the canonical source. Generated variants carry a source-hash marker and are regenerated on change. Files you wrote by hand are never touched without `--force`.
 
@@ -1075,7 +1081,7 @@ npx docguard-cli ci --ratchet --base HEAD~1      # On a push: compare with the c
 | Code | Meaning |
 |------|---------|
 | `0` | Pass: no error, the score meets `--threshold`, no strict block. |
-| `1` | Blocked: guard errors, a score under `--threshold`, any warning with `--fail-on-warning`, a strict block (an unexamined check, or an undecided one with `--fail-on-inconclusive`), or a bad `--threshold` value (it must be a non-negative integer, such as `80`; `80%` and `85.5` are refused). |
+| `1` | Blocked. The causes are guard errors, a score under `--threshold`, any warning with `--fail-on-warning`, and a strict block (an unexamined check, or an undecided one with `--fail-on-inconclusive`). A bad `--threshold` value also blocks. The value must be a non-negative integer, such as `80`. `80%` and `85.5` are refused. |
 | `2` | Warnings only. |
 
 `ci` never exits `3` or `4`: a strict block is reported as blocked and exits `1`. With `--format json` the result carries `exitCode` and `outcome` (`pass`, `warnings` or `blocked`).
@@ -1143,7 +1149,14 @@ npx docguard-cli sync                         # preview
 npx docguard-cli sync --write                 # apply
 npx docguard-cli sync --write --force         # also documents not marked generated
 npx docguard-cli sync --since main            # only sections whose sources changed
+npx docguard-cli sync --tests                 # preview the TEST-SPEC Source-to-Test Map refresh
+npx docguard-cli sync --tests --write         # apply it
 ```
+
+`--tests` reconciles the TEST-SPEC Source-to-Test Map from disk. It drops
+rows whose source file is gone, adds source and test pairs that now exist, and
+reports tests whose source is gone. Like the other forms, it is a preview until
+you add `--write`.
 
 Sync never says "up to date" when it skipped a stale section: it names each
 skipped section and the exact command that writes it. GST002 suggests the same
@@ -1195,6 +1208,8 @@ These commands still run until v1.0. They print a warning that names the replace
 | `docguard llms` | `docguard init --with llms` |
 | `docguard publish` | `docguard init --with publish` |
 | `docguard impact` | `docguard diff --since <ref>` |
+
+`docguard agents --sync` and `docguard agents --check` have no replacement under `init --with agents` yet. They stay supported.
 
 `docguard audit` is not deprecated: it is a permanent alias of `docguard guard`. The aliases `dx`, `gen`, `repair`, `update`, `traceability` and others were removed in v0.20.
 

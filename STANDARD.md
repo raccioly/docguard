@@ -19,7 +19,7 @@ It provides a **universal, language-agnostic documentation structure** that make
 
 ### 2.1 What Is CDD?
 
-Canonical-Driven Development is a methodology where **canonical documentation drives every phase of a project** — from initial design through ongoing maintenance. Unlike traditional development where docs are written after code (and quickly rot), CDD treats documentation as the authoritative source that code must conform to.
+Canonical-Driven Development is a methodology where **canonical docs drive every phase of a project** — from initial design through ongoing maintenance. Unlike traditional development where docs are written after code (and quickly rot), CDD treats documentation as the authoritative source that code must conform to.
 
 > **Canonical** (adj.): accepted as being accurate and authoritative; the standard form.
 
@@ -77,8 +77,8 @@ When code must deviate from canonical docs:
 
 | Mode | Command | What It Does |
 |------|---------|-------------|
-| **🔍 Audit** | `docguard audit` | Scan a project, report what documentation exists or is missing |
-| **🏗️ Generate** | `docguard generate` | Analyze a codebase, auto-create canonical documentation |
+| **🔍 Audit** | `docguard audit` | A permanent alias of `docguard guard`: the same checks, report and exit codes |
+| **🏗️ Generate** | `docguard generate` | Analyze a codebase, auto-create canonical docs |
 | **✅ Guard** | `docguard guard` | Validate that code stays aligned with its documentation |
 
 ---
@@ -537,7 +537,7 @@ Documented deviations from canonical specifications.
 
 ### 6.1 Drift Marker
 
-When code intentionally deviates from canonical documentation:
+When code intentionally deviates from canonical docs:
 
 ```javascript
 // DRIFT: Using in-memory cache instead of Redis (DRIFT-LOG D-003)
@@ -557,9 +557,9 @@ Project-level configuration file that customizes validation for the specific pro
 
 ```json
 {
-  "$schema": "https://docguard.dev/schema/v0.1.json",
+  "$schema": "https://raccioly.github.io/docguard/schemas/docguard-config.schema.json",
   "projectName": "my-project",
-  "version": "0.1",
+  "version": "0.6",
 
   "requiredFiles": {
     "canonical": [
@@ -606,6 +606,8 @@ Project-level configuration file that customizes validation for the specific pro
 }
 ```
 
+The `version` field is the config schema version. It is not the version of this standard.
+
 ---
 
 ## 8. Validator Reference
@@ -618,7 +620,7 @@ the exact failure mode CDD exists to prevent).
 
 The founding eight (structure, docs-sync, drift, changelog, architecture,
 test-spec, security, environment) map directly to the file formats in §5; the
-CLI has since grown well past twenty. For the authoritative, machine-governed
+CLI has since grown to 37 validator modules (see the counting note in the README). For the authoritative, machine-governed
 list:
 
 - run `docguard guard` — every validator prints its name and result;
@@ -710,28 +712,13 @@ Kiro's steering files and specs are IDE-native. DocGuard's markdown files are re
 
 ### 10.1 Audit Mode
 
-Scans a project and reports what DocGuard documentation exists or is missing.
-
-```
-$ docguard audit
-
-📋 DocGuard Audit — my-project
-
-  docs-canonical/ARCHITECTURE.md   ✅ Exists
-  docs-canonical/DATA-MODEL.md     ✅ Exists
-  docs-canonical/SECURITY.md       ❌ Missing
-  docs-canonical/TEST-SPEC.md      ❌ Missing
-  docs-canonical/ENVIRONMENT.md    ❌ Missing
-  AGENTS.md                        ✅ Exists
-  CHANGELOG.md                     ✅ Exists
-  DRIFT-LOG.md                     ❌ Missing
-
-  Score: 4/8 required files (50%)
-```
+`docguard audit` is a permanent alias of `docguard guard` (see §10.3). It runs
+the same checks and prints the same report and exit code. It is not a separate
+scan. A missing required file is a finding in that report.
 
 ### 10.2 Generate Mode
 
-Analyzes an existing codebase and auto-generates canonical documentation.
+Analyzes an existing codebase and auto-generates canonical docs.
 
 ```
 $ docguard generate
@@ -758,7 +745,7 @@ $ docguard generate
 
 ### 10.3 Guard Mode
 
-Validates the project against its own canonical documentation. Designed for CI/CD and pre-commit hooks.
+Validates the project against its own canonical docs. Designed for CI/CD and pre-commit hooks.
 
 ```
 $ docguard guard
