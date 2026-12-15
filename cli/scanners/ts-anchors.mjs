@@ -19,7 +19,13 @@
  * A missing, unreadable or mismatched artifact, or a failed child, makes the
  * tier unavailable with a reason (ANC010), and the pattern tier answers.
  *
+ * Every reader parses through `treeSitterBatch`, which replaces the macro
+ * names `anchors.treeSitter.ignoreMacros` lists in C and C++ source with
+ * spaces first (specs/124-ignore-macros), so anchors, REF003's names and the
+ * `native-initializer` adapter read the same text.
+ *
  * @implements docguard.requirement-anchors#FR-009
+ * @implements docguard.ignore-macros#FR-003
  */
 
 import { spawnSync } from 'node:child_process';
@@ -28,6 +34,7 @@ import { lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ensureStateDir, STATE_DIR } from '../writers/state-dir.mjs';
+import { blankMacros, ignoreMacrosOf } from './ts-macros.mjs';
 
 const MANIFEST_URL = new URL('../../schemas/docguard-anchor-treesitter.manifest.json', import.meta.url);
 const CHILD = fileURLToPath(new URL('./ts-anchors-child.mjs', import.meta.url));
@@ -101,6 +108,8 @@ export function prepareTreeSitter(projectDir, config = {}, options = {}) {
   return {
     ok: true, configured: true, problems,
     tier: `treesitter@${tierHash.slice(0, 8)}`,
+    // docguard.ignore-macros#FR-003: not part of `tier`, which every anchor records whatever its language.
+    ignoreMacros: ignoreMacrosOf(config),
     languages: Object.keys(grammars).sort(),
     // `.mjs`: the runtime is an ES module, and Node before 22 reads a `.js` outside a `"type": "module"` package as CommonJS.
     runtime: { js: copyOf(projectDir, runtimeJs, 'web-tree-sitter.mjs'), wasm: copyOf(projectDir, runtimeWasm, 'web-tree-sitter.wasm') },
@@ -115,7 +124,9 @@ export function prepareTreeSitter(projectDir, config = {}, options = {}) {
  */
 export function treeSitterBatch(prepared, files) {
   if (!prepared?.ok || !files.length) return { ok: false, reason: 'the tree-sitter tier is not prepared' };
-  const input = JSON.stringify({ runtime: prepared.runtime, grammars: prepared.grammars, files });
+  const macros = new Set(prepared.ignoreMacros || []);
+  const requests = macros.size ? files.map(f => ({ ...f, content: blankMacros(f.content, f.lang, macros) })) : files;
+  const input = JSON.stringify({ runtime: prepared.runtime, grammars: prepared.grammars, files: requests });
   const timeout = 30_000 + Math.ceil(input.length / 65_536) * 1_000;
   const r = spawnSync(process.execPath, ['--no-addons', '--no-warnings', CHILD], {
     input, encoding: 'utf8', timeout, maxBuffer: 256 * 1024 * 1024, env: {}, cwd: resolve(prepared.runtime.js, '..'),

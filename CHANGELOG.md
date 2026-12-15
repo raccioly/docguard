@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Macros the C and C++ reader ignores (spec 124, `docguard.ignore-macros`, refs issue 740).** The new key `anchors.treeSitter.ignoreMacros` lists macro names, such as an SDK's `AAX_CALLBACK` and `AAX_OVERRIDE`. Before the opt-in tree-sitter tier parses C or C++ source, DocGuard replaces each listed name with spaces, so a file such as `static Gain* AAX_CALLBACK Create();` parses instead of being read as plain words. Only whole identifiers change: comments, strings and preprocessor lines are kept, every line and column stays the same, and other languages are never changed. Anchors, REF003 and the `native-initializer` adapter all read the same text. An invalid value (not a list, a name that is not a C identifier, more than 1,000 names) is a configuration error that stops every command with exit code 1, like every other configuration error. **Exit codes:** nothing changes without the key. With it, C and C++ files that use a listed macro now parse, so REF003 can report names those files lack and stop reporting `partial` for them, and tree-sitter fingerprints of code that uses a listed name can change.
+
 ## [0.54.0] - 2026-12-15
 
 ### Added

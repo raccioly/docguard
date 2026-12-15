@@ -707,7 +707,7 @@ Marker:
 
 ### REF003: Doc names a C or C++ symbol that does not exist
 
-A canonical document names a symbol, as a call (`applyLimiter()`), a C++ qualified name (`Type::name`, whose member is checked whatever its shape when the project declares the type; a bare call must be a compound name) or a `k` constant, that no C or C++ file declares or uses, and that no other code file mentions. It runs only when the opt-in tree-sitter tier (anchors.treeSitter.artifacts) reads C or C++; parse trees ignore comments, so a name left only in a comment does not count. An external name the code never touches (an SDK function, a build-system function) can be reported: correct the name, write the code, or suppress. specs/118-native-declarations, specs/123-native-trial-fixes.
+A canonical document names a symbol, as a call (`applyLimiter()`), a C++ qualified name (`Type::name`, whose member is checked whatever its shape when the project declares the type; a bare call must be a compound name) or a `k` constant, that no C or C++ file declares or uses, and that no other code file mentions. It runs only when the opt-in tree-sitter tier (anchors.treeSitter.artifacts) reads C or C++; parse trees ignore comments, so a name left only in a comment does not count. A C or C++ file that does not parse is read as plain words, and the check is partial; when an SDK macro (`AAX_CALLBACK`) is the cause, list it in anchors.treeSitter.ignoreMacros. An external name the code never touches (an SDK function, a build-system function) can be reported: correct the name, write the code, or suppress. specs/118-native-declarations, specs/123-native-trial-fixes, specs/124-ignore-macros.
 
 Marker:
 
