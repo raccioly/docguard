@@ -1,0 +1,133 @@
+/**
+ * Code findings from the pre-0.55.0 review (spec 125, User Story 4).
+ * Each test failed on main at 7cf0700.
+ */
+import { describe, it } from 'node:test';
+import { strict as assert } from 'node:assert';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { makeTempDir } from './helpers/temp-dir.mjs';
+import { fixtureGit } from './helpers/git.mjs';
+
+const ROOT = resolve(import.meta.dirname, '..');
+const CLI = join(ROOT, 'cli', 'docguard.mjs');
+const { CI: _ci, ...AMBIENT } = process.env;
+const ENV = { ...AMBIENT, NO_COLOR: '1', DOCGUARD_NO_UPDATE_HINT: '1' };
+const run = (args, opts = {}) => {
+  const r = spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: ENV, maxBuffer: 64 * 1024 * 1024, ...opts });
+  return { status: r.status, out: `${r.stdout}${r.stderr}`, stdout: r.stdout };
+};
+const read = file => readFileSync(join(ROOT, file), 'utf8');
+
+describe('FR-012: the demo grades a score on the scale score uses', () => {
+  // @req docguard.audit-code-fixes#FR-012
+  it('prints the grade getGrade gives for the fixture score', async () => {
+    const { getGrade } = await import('../cli/commands/score.mjs');
+    const r = run(['demo']);
+    const m = r.out.match(/CDD Maturity Score:\s*(\d+)\/100 \(([A-F][+]?)\)/);
+    assert.ok(m, r.out);
+    assert.equal(m[2], getGrade(Number(m[1])));
+  });
+});
+
+describe('FR-013: diagnose names the document a fix --doc command writes', () => {
+  // @req docguard.audit-code-fixes#FR-013
+  it('reads the document from the finding location or message', async () => {
+    const { withDocName } = await import('../cli/commands/diagnose.mjs');
+    assert.equal(withDocName('docguard fix --doc', { location: 'docs-canonical/ARCHITECTURE.md:19' }, ''), 'docguard fix --doc architecture');
+    assert.equal(withDocName('/docguard.fix --doc', null, 'SECURITY.md: section is a placeholder'), '/docguard.fix --doc security');
+    // A document fix --doc does not write: the command still runs.
+    assert.equal(withDocName('docguard fix --doc', { location: 'docs-canonical/CI-RECIPES.md' }, ''), 'docguard fix');
+    assert.equal(withDocName('docguard init', {}, ''), 'docguard init');
+  });
+});
+
+describe('FR-014: generate --doc writes only the named document', () => {
+  const project = t => {
+    const dir = makeTempDir('dg-gen-doc-', t);
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'fixture', version: '1.0.0', dependencies: { express: '4.0.0' } }));
+    mkdirSync(join(dir, 'src'));
+    writeFileSync(join(dir, 'src', 'index.js'), 'export const a = 1;\n');
+    return dir;
+  };
+  // @req docguard.audit-code-fixes#FR-014
+  it('generate --doc security creates SECURITY.md and nothing else', (t) => {
+    const dir = project(t);
+    const r = run(['generate', '--doc', 'security', '--dir', dir]);
+    assert.equal(r.status, 0, r.out);
+    assert.deepEqual(readdirSync(join(dir, 'docs-canonical')), ['SECURITY.md']);
+    for (const root of ['AGENTS.md', 'CHANGELOG.md', 'DRIFT-LOG.md']) assert.equal(existsSync(join(dir, root)), false, root);
+  });
+  // @req docguard.audit-code-fixes#FR-014
+  it('an unknown document exits 1 and writes nothing; help lists the flag', (t) => {
+    const dir = project(t);
+    const r = run(['generate', '--doc', 'nonsense', '--dir', dir]);
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /Unknown document: nonsense/);
+    assert.equal(existsSync(join(dir, 'docs-canonical')), false);
+    assert.match(run(['generate', '--help']).out, /--doc <name>/);
+  });
+  // @req docguard.audit-code-fixes#FR-014
+  it('the generate command file numbers its steps in order', () => {
+    const steps = [...read('extensions/spec-kit-docguard/commands/generate.md').matchAll(/^(\d+)\. /gm)].map(m => Number(m[1]));
+    assert.deepEqual(steps, steps.map((_, i) => i + 1));
+  });
+});
+
+describe('FR-015: a run that exits 4 says blocked, not PASS', () => {
+  // @req docguard.audit-code-fixes#FR-015
+  it('guard and ci print BLOCKED beside exit 4, and init does not promise a clean run', (t) => {
+    const dir = makeTempDir('dg-exit4-', t);
+    fixtureGit(dir, ['init', '-q']);
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'fixture', version: '1.0.0' }));
+    mkdirSync(join(dir, 'src'));
+    writeFileSync(join(dir, 'src', 'a.js'), 'export const a = 1;\n');
+    const init = run(['init', '--baseline', '--yes', '--dir', dir]);
+    assert.doesNotMatch(init.out, /run `docguard guard` cleanly today/);
+    const guard = run(['guard', '--dir', dir]);
+    assert.equal(guard.status, 4, guard.out);
+    assert.match(guard.out, /⛔ BLOCKED — \d+\/\d+ passed, but \d+ check\(s\) that apply examined nothing \(exit 4\)/);
+    assert.doesNotMatch(guard.out, /✅ PASS|commit with confidence/);
+    const ci = run(['ci', '--dir', dir]);
+    assert.match(ci.out, /Guard:\s+⛔ BLOCKED/);
+    assert.doesNotMatch(ci.out, /Guard:\s+✅ PASS/);
+  });
+});
+
+describe('FR-016: hook pointers name the current commands and install only the hook', () => {
+  // @req docguard.audit-code-fixes#FR-016
+  it('no shipped pointer tells a user to run the deprecated hooks or llms command', () => {
+    for (const file of ['cli/commands/init.mjs', 'cli/commands/hooks.mjs', 'cli/scanners/agent-readability.mjs']) {
+      const text = read(file).replace(/docguard hooks --claude[^\n]*/g, '');
+      assert.doesNotMatch(text, /docguard hooks( --type| --remove|\$\{|`|\n)|Run docguard llms/, file);
+    }
+  });
+  // @req docguard.audit-code-fixes#FR-016
+  it('the hook-manager lines tolerate warnings, and ci accepts --warnings-exit-zero', () => {
+    const hooks = read('cli/commands/hooks.mjs');
+    assert.match(hooks, /'pre-commit': 'npx docguard-cli guard --changed-only --warnings-exit-zero'/);
+    assert.match(hooks, /'pre-push': 'npx docguard-cli ci --warnings-exit-zero'/);
+    assert.match(run(['ci', '--help']).out, /--warnings-exit-zero/);
+  });
+  // @req docguard.audit-code-fixes#FR-016
+  it('hooks --type pre-commit in a bare git repository writes only the hook', (t) => {
+    const dir = makeTempDir('dg-hooks-only-', t);
+    fixtureGit(dir, ['init', '-q']);
+    const r = run(['hooks', '--type', 'pre-commit', '--dir', dir]);
+    assert.equal(r.status, 0, r.out);
+    assert.ok(existsSync(join(dir, '.git', 'hooks', 'pre-commit')));
+    assert.deepEqual(readdirSync(dir).filter(f => f !== '.git'), []);
+  });
+  // @req docguard.audit-code-fixes#FR-016
+  it('init --with hooks in a set-up project asks nothing and writes only the hook', (t) => {
+    const dir = makeTempDir('dg-with-hooks-', t);
+    fixtureGit(dir, ['init', '-q']);
+    writeFileSync(join(dir, '.docguard.json'), JSON.stringify({ projectName: 'fixture' }));
+    const r = run(['init', '--with', 'hooks', '--type', 'pre-commit', '--dir', dir], { input: '' });
+    assert.equal(r.status, 0, r.out);
+    assert.doesNotMatch(r.out, /Which canonical docs/);
+    assert.deepEqual(readdirSync(dir).filter(f => f !== '.git').sort(), ['.docguard.json']);
+    assert.ok(existsSync(join(dir, '.git', 'hooks', 'pre-commit')));
+  });
+});

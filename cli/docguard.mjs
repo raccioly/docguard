@@ -200,16 +200,17 @@ const COMMAND_HELP = {
   },
   generate: {
     summary: 'Reverse-engineer canonical docs from existing code.',
-    usage: 'docguard generate [--plan [--write] [--format json]] [--force] | docguard generate --spec <area> [--id <spec-id>] [--write] [--format json]',
+    usage: 'docguard generate [--doc <name>] [--force] | docguard generate --plan [--write] [--format json] | docguard generate --spec <area> [--id <spec-id>] [--write] [--format json]',
     flags: [
       ['--spec <area>', 'As-built Spec Kit spec for one code area: one requirement candidate per route, export, env var or entity found there'],
       ['--id <spec-id>', 'With --spec: Spec ID for the new spec (default: <project>.as-built-<area>)'],
       ['--plan', 'AI scan: emit the agent task manifest + code-truth skeleton'],
       ['--write', 'With --plan: scaffold the skeleton docs to disk. With --spec: create the spec and register it (origin: as_built)'],
       ['--format json', 'With --plan: machine-readable manifest'],
+      ['--doc <name>', 'Generate one document only: architecture, api-reference, data-model, environment, test-spec or security'],
       ['--force', 'Overwrite existing docs (.bak backup kept)'],
     ],
-    examples: ['docguard generate', 'docguard generate --plan', 'docguard generate --plan --write', 'docguard generate --plan --format json', 'docguard generate --spec src/billing --write'],
+    examples: ['docguard generate', 'docguard generate --doc security', 'docguard generate --plan', 'docguard generate --plan --write', 'docguard generate --plan --format json', 'docguard generate --spec src/billing --write'],
   },
   agent: {
     summary: 'Agent task graph, or a bounded evidence packet for one explicit task.',
@@ -306,10 +307,11 @@ const COMMAND_HELP = {
   },
   ci: {
     summary: 'Pipeline gate: guard + score in one command (exit 1 on errors, threshold or --fail-on-warning).',
-    usage: 'docguard ci [--threshold <n>] [--fail-on-warning] [--fail-on-inconclusive] [--ratchet [file] [--base <ref> | --base-baseline <file>] [--exceptions <file>]]',
+    usage: 'docguard ci [--threshold <n>] [--fail-on-warning | --warnings-exit-zero] [--fail-on-inconclusive] [--ratchet [file] [--base <ref> | --base-baseline <file>] [--exceptions <file>]]',
     flags: [
       ['--threshold <n>', 'Minimum score for CI pass'],
       ['--fail-on-warning', 'Fail CI on warnings'],
+      ['--warnings-exit-zero', 'Exit 0 instead of 2 when the run has warnings only (non-blocking hooks)'],
       ['--fail-on-inconclusive', 'Fail CI when any check could not decide (verdict inconclusive or blocked)'],
       ['--ratchet [file]', 'Fail (exit 1) when the score, blocking findings or any validator\'s failures got worse than the ratchet file (default .docguard/ratchet.json or .docguard-ratchet.json); exit 2 when it cannot be compared'],
       ['--base <ref>', 'With --ratchet: compare with the ratchet file as committed at <ref> (the previous commit on a push), and fail if the committed file was lowered'],
@@ -1131,12 +1133,9 @@ async function main() {
       (await loadCommand('./commands/agent.mjs', 'runAgent'))(projectDir, config, flags);
       break;
     case 'hooks':
-      if (flags.claude || flags.list || flags.remove) {
-        // Agent nudge, read-only inventory, and hook removal bypass the setup wizard.
-        (await loadCommand('./commands/hooks.mjs', 'runHooks'))(projectDir, config, flags);
-        break;
-      }
-      await (await loadCommand('./commands/init.mjs', 'runInit'))(projectDir, config, { ...flags, with: ['hooks'], skipPrompts: true });
+      // Hooks only: never the setup wizard, the documents or the Spec Kit step,
+      // in a set-up project or a bare git repository alike.
+      (await loadCommand('./commands/hooks.mjs', 'runHooks'))(projectDir, config, flags);
       break;
     case 'nudge-hook':
       // Runtime for the Claude Code PostToolUse hook. stdout is the machine

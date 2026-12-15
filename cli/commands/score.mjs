@@ -1140,7 +1140,7 @@ function renderBar(score) {
   return `${color}${'█'.repeat(filled)}${c.dim}${'░'.repeat(empty)}${c.reset}`;
 }
 
-function getGrade(score) {
+export function getGrade(score) {
   if (score >= 95) return 'A+';
   if (score >= 80) return 'A';
   if (score >= 65) return 'B';
