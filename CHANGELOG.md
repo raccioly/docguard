@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `action.yml` says that `score` and `grade` are set only for `command: score`, and `result` only with `format: json` too. Guard exit 3 prints an error.
   - The AGENTS.md that `init` writes runs `docguard <command>` or `npx docguard-cli <command>`. `npx docguard` named a package that does not exist.
   - Shipped command and skill files match the code: grade thresholds (A from 80), `init` profiles and flags, `guard` flags and exit codes, `score --alcoa`, `specs complete`, `fix --doc`. `init --help` and `guard --help` list `enterprise-ai`, `--yes` and `--fail-on-warning`.
-  - Every `$schema` URL DocGuard writes (`https://raccioly.github.io/docguard/schemas/…`) resolves: the schemas are published under `docs/schemas/`.
+  - Every `$schema` URL DocGuard writes (`https://raccioly.github.io/docguard/schemas/…`) resolves once GitHub Pages builds `main`: the schemas are published under `docs/schemas/`.
   - American spelling in shipped messages, skills and comments. Finding messages keep their text, so committed baselines still match.
 
 ## [0.54.0] - 2026-12-15
