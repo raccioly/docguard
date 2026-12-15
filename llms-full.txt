@@ -238,7 +238,7 @@ guard.mjs
   │
   ▼
 Output (text | json)
-  └── Exit code: 0 (pass) | 1 (errors; also warnings with --fail-on-warning) | 2 (warnings only; 0 with --warnings-exit-zero) | 3 (errors, but project not initialized) | 4 (strict: a check that applies examined nothing, or a check that had to decide did not: --fail-on-inconclusive, requiredChecks)
+  └── Exit code: 0 (pass) | 1 (fail) | 2 (warn) | 3 (errors, but project not initialized) | 4 (strict: a check that applies examined nothing, or a check that had to decide did not: --fail-on-inconclusive, requiredChecks) (`--fail-on-warning` makes warnings exit 1; `--warnings-exit-zero` makes them exit 0)
 ```
 
 ### AI Fix Flow: `docguard fix --doc architecture`
@@ -2081,7 +2081,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - DocGuard follows symlinks that stay inside the repository. A symlink that points nowhere is reported as not read.
 - SPR013 checks the approver of a spec only when that spec is approved.
 - DSY003 understands Next.js App Router routes, so a documented route is no longer reported.
-- In `guard --changed-only`, a `severity` override written with a kebab-case validator key (`test-spec`) is honored.
+- `guard --changed-only` also runs a validator that you set to `severity: high`, or that owns a code you set to `high` in `findingSeverity`, even when the quick set leaves it out.
 
 **New behavior.**
 

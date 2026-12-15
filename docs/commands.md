@@ -67,7 +67,7 @@ npx docguard-cli guard --verbose         # Show all check details
 npx docguard-cli guard --changed-only    # Pre-commit lite mode (fast subset)
 ```
 
-**Exit codes:**
+**Exit codes:** `0` pass, `1` errors, `2` warnings only, `3` errors with no `.docguard.json`, `4` strict.
 
 | Code | Meaning |
 |------|---------|

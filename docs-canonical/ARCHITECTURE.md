@@ -227,7 +227,7 @@ guard.mjs
   │
   ▼
 Output (text | json)
-  └── Exit code: 0 (pass) | 1 (errors; also warnings with --fail-on-warning) | 2 (warnings only; 0 with --warnings-exit-zero) | 3 (errors, but project not initialized) | 4 (strict: a check that applies examined nothing, or a check that had to decide did not: --fail-on-inconclusive, requiredChecks)
+  └── Exit code: 0 (pass) | 1 (fail) | 2 (warn) | 3 (errors, but project not initialized) | 4 (strict: a check that applies examined nothing, or a check that had to decide did not: --fail-on-inconclusive, requiredChecks) (`--fail-on-warning` makes warnings exit 1; `--warnings-exit-zero` makes them exit 0)
 ```
 
 ### AI Fix Flow: `docguard fix --doc architecture`

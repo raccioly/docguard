@@ -40,7 +40,7 @@ same-session samples.
 ### Reviewed baseline numbers (`benchmarks/baseline.json`, reviewed 2026-12-14)
 
 The current corpus (`benchmarks/corpus.json`) has 61 cases: 30 defect and 30 clean-control
-pairs over 16 validators, plus one unsupported-syntax case that no ratio counts. Of the 30
+pairs over 16 of the 37 validators, plus one unsupported-syntax case that no ratio counts. Of the 30
 repository groups, 25 are synthetic and 5 are pinned public repositories.
 
 | Metric | Point estimate | n | Wilson 95% |

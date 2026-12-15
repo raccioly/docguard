@@ -26,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - DocGuard follows symlinks that stay inside the repository. A symlink that points nowhere is reported as not read.
 - SPR013 checks the approver of a spec only when that spec is approved.
 - DSY003 understands Next.js App Router routes, so a documented route is no longer reported.
-- In `guard --changed-only`, a `severity` override written with a kebab-case validator key (`test-spec`) is honored.
+- `guard --changed-only` also runs a validator that you set to `severity: high`, or that owns a code you set to `high` in `findingSeverity`, even when the quick set leaves it out.
 
 **New behavior.**
 
