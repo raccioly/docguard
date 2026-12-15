@@ -4,8 +4,8 @@
  * https://raccioly.github.io/docguard/schemas/<name>.json URL DocGuard writes
  * resolves. GitHub Pages builds this repository from main:/docs.
  *
- *   npm run schemas:publish            # write
- *   npm run schemas:publish -- --check # exit 1 when a copy is missing, differs or is stale (CI, tests)
+ *   node tools/publish-schemas.mjs           # write
+ *   node tools/publish-schemas.mjs --check   # exit 1 when a copy is missing, differs or is stale (CI, tests)
  *
  * The copies are byte-identical; schemas/ stays the source.
  *
@@ -45,7 +45,7 @@ function main(argv) {
       console.log(`${PUBLISHED_DIR}/ is current (${drift.source.length} schemas).`);
       return 0;
     }
-    console.log(`Out of date — run \`npm run schemas:publish\`:\n  ${problems.join('\n  ')}`);
+    console.log(`Out of date — run \`node tools/publish-schemas.mjs\`:\n  ${problems.join('\n  ')}`);
     return 1;
   }
   mkdirSync(join(ROOT, PUBLISHED_DIR), { recursive: true });

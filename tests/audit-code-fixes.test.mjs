@@ -405,7 +405,7 @@ describe('FR-011: schemas are published where their URLs point', () => {
     assert.deepEqual(published.sort(), names.sort(), 'no stale copy');
   });
 
-  it('npm run schemas:publish -- --check passes, so the copies cannot drift', () => {
+  it('tools/publish-schemas.mjs --check passes, so the copies cannot drift', () => {
     const result = spawnSync(process.execPath, [join(ROOT, 'tools', 'publish-schemas.mjs'), '--check'], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stdout + result.stderr);
   });
