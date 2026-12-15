@@ -19,6 +19,7 @@ import { mergeIgnoreFile, normalizeIgnoreConfig } from './shared-ignore.mjs';
 import { detectProjectName, detectProjectProfile } from './scanners/project-type.mjs';
 import { resolveEnforcement } from './enforcement.mjs';
 import { readLabelConfig } from './shared-labels.mjs';
+import { ignoreMacrosProblem } from './shared-ignore-macros.mjs';
 import { ALL_VALIDATOR_KEYS, defaultValidatorConfig } from './validator-registry.mjs';
 
 // The mode resolves in one place (specs/097-strict-by-default FR-001); it lives
@@ -198,6 +199,11 @@ export function loadConfig(projectDir, opts = {}) {
 
       applyLabelConfig(merged);
       applyGlossaryConfig(merged);
+
+      // docguard.ignore-macros#FR-001: a bad macro list stops every command like any other configuration error, tier on or off.
+      const ignoreMacros = merged.anchors?.treeSitter?.ignoreMacros;
+      const macroProblem = ignoreMacros === undefined ? null : ignoreMacrosProblem(ignoreMacros);
+      if (macroProblem) throw new Error(macroProblem);
 
       // FR-001: a malformed `enforcement` is a configuration error, reported like
       // a bad findingSeverity. The key is never defaulted here, so a run can tell

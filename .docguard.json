@@ -75,7 +75,7 @@
         "glob": "cli/commands/*.mjs",
         "extract": "basename-no-ext",
         "ignore": [
-          "agents", "hooks", "ci", "badge", "llms", "publish",
+          "agents", "hooks", "ci", "badge", "llms", "publish", "glossary",
           "setup", "impact", "sync-tests", "generate-as-built",
           "memory-aidlc", "score-dora"
         ],

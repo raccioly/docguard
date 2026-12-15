@@ -283,7 +283,9 @@ export function computeLinks(projectDir, config = {}, options = {}) {
   const ts = prepareTreeSitter(projectDir, config, { manifest: options.treeSitterManifest });
   // The requirement patterns decide which comment text is a tag, so they are part of it too.
   const patternIdentity = dg1(patterns.map(p => `${p.source}/${p.flags}`).join('\n')).slice(-16);
-  const identity = `anchors-v${ANCHOR_ALGO}|${V1_PREFIX}|pattern@${PATTERN_ALGO}|${BABEL_TIER}|${pyTier || 'no-python'}|code:${extractorIdentity()}|req:${patternIdentity}${importIdentity}${ts.ok ? `|${ts.tier}` : ''}`;
+  // docguard.ignore-macros#FR-004: the blanked macro names change what a C or C++ file parses to; absent, the identity is as before.
+  const macroIdentity = ts.ok && ts.ignoreMacros?.length ? `|macros:${dg1(ts.ignoreMacros.join('\n')).slice(-16)}` : '';
+  const identity = `anchors-v${ANCHOR_ALGO}|${V1_PREFIX}|pattern@${PATTERN_ALGO}|${BABEL_TIER}|${pyTier || 'no-python'}|code:${extractorIdentity()}|req:${patternIdentity}${importIdentity}${ts.ok ? `|${ts.tier}` : ''}${macroIdentity}`;
   const cache = openAnchorCache(projectDir, { identity, noCache: options.noCache, env: options.env });
   const index = requirementIndex(projectDir, config, patterns);
 

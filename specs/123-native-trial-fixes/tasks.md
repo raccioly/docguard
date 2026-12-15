@@ -16,4 +16,4 @@
 
 - [x] T004 FR-003: CHANGELOG, findings reference.
 - [x] T005 Full suite, DocGuard's guard, budget, hermetic A/B.
-- [ ] T006 Scrub check, pull request, CI.
+- [x] T006 Scrub check, pull request, CI.

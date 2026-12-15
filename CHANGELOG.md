@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Macros the C and C++ reader ignores (spec 124, `docguard.ignore-macros`, refs issue 740).** The new key `anchors.treeSitter.ignoreMacros` lists macro names, such as an SDK's `AAX_CALLBACK` and `AAX_OVERRIDE`. Before the opt-in tree-sitter tier parses C or C++ source, DocGuard replaces each listed name with spaces, so a file such as `static Gain* AAX_CALLBACK Create();` parses instead of being read as plain words. Only whole identifiers change: comments, strings and preprocessor lines are kept, every line and column stays the same, and other languages are never changed. Anchors, REF003 and the `native-initializer` adapter all read the same text. An invalid value (not a list, a name that is not a C identifier, more than 1,000 names) is a configuration error that stops every command with exit code 1, like every other configuration error. **Exit codes:** nothing changes without the key. With it, C and C++ files that use a listed macro now parse, so REF003 can report names those files lack and stop reporting `partial` for them, and tree-sitter fingerprints of code that uses a listed name can change.
+
 ### Fixed
 
 - **Code fixes from the 0.54 audit (spec 125, `docguard.audit-code-fixes`).** **Exit codes and CI:** `ci --threshold` with a value that is not a whole number exits 1 (a usage error), not 2, and its JSON `exitCode` says 1. The GitLab component passes `ci` exit 2 (warnings) like `guard`, unless `fail_on_warning` is true. The pre-commit framework hooks run `guard --warnings-exit-zero`, so warnings no longer block a commit. Nothing else changes an exit code.
@@ -21,93 +25,100 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.54.0] - 2026-12-15
 
+### Upgrading from 0.53
+
+**Exit codes.** Two changes, and one new option.
+
+- `docguard ci --threshold` with a value that is not a whole number (`80%`, `85.5`, `notanumber`) now stops with exit 2 and an error. Before, `80%` was read as 80 and `85.5` as 85.
+- `docguard guard --warnings-exit-zero` (or `"enforcement": { "mode": "strict", "warningsExitZero": true }` in `.docguard.json`) makes a run that only has warnings exit 0 instead of 2. It is off unless you set it.
+- `docguard guard --fail-on-warning` makes a run that has warnings exit 1. It is off unless you set it.
+- Nothing else changes exit codes by default, except the findings below.
+
+**Findings that can change.** A run that passed on 0.53 can report one of these on 0.54.
+
+- SEC010 asks git whether `.env` is ignored. A `.env` that git tracks now warns, even when `.gitignore` lists it.
+- Secret patterns now run on config files and on `.env.*` files.
+- `docguard guard --changed-only` includes edits that are not committed yet.
+- DocGuard follows symlinks that stay inside the repository. A symlink that points nowhere is reported as not read.
+- SPR013 checks the approver of a spec only when that spec is approved.
+- DSY003 understands Next.js App Router routes, so a documented route is no longer reported.
+- `guard --changed-only` also runs a validator that you set to `severity: high`, or that owns a code you set to `high` in `findingSeverity`, even when the quick set leaves it out.
+
+**New behavior.**
+
+- The HTTP server of `docguard mcp` answers 403 to a request whose `Host` header is not allowed. On a loopback bind only loopback names are allowed. On another bind only that address is allowed. Behind a proxy, set `--allowed-hosts <csv>` or `DOCGUARD_ALLOWED_HOSTS`.
+- The npm package no longer includes `docs/` or `CHANGELOG.md`. The release age check reads `releaseDate` in `package.json`.
+- `docguard score` no longer prints the full ALCOA+ table. Use `docguard score --alcoa`. The `enterprise` profile still prints it, and JSON output is unchanged.
+- `docguard init --baseline` does not write a baseline when a check could not read part of the project (a coverage gap). It says so and tells you how to write it later.
+- The Docker image runs as the non-root user `node`.
+
+**Opt in features.** `--warnings-exit-zero`, `score --alcoa`, `init --yes` and `init --baseline`, and `upgrade --consolidate-state` do nothing until you use them.
+
 ### Added
 
-- **Phase 4 precision corpus expansion, bounded MCP retrieval, and agent benchmark v4 (spec 122, `docguard.benchmarks-and-mcp-retrieval`).**
-  - **Precision corpus expansion**: expanded `benchmarks/corpus.json` and `benchmarks/baseline.json` (and regenerated `cli/precision-evidence-data.mjs`) across ten previously unmeasured core doc-drift validators (`drift`/`DRF002`, `environment`/`ENV003`, `apiSurface`/`API005`, `schemaSync`/`SCH002`, `testSpec`/`TSP003`, `docQuality`/`DQ009`, `changelog`/`CHG001`, `traceability`/`TRC004`, `generatedStaleness`/`GST002`, and `crossReference`/`XRF001`), growing the corpus from 41 to 61 cases (16 validators measured, 95% Wilson precision lower bound `0.889741`).
-  - **Bounded MCP retrieval tools**: added `docguard_search_docs` (section-ranked bounded search across canonical docs, specs, and instruction files with `docguard_read_section` read hints) and `docguard_requirement` (requirement resolution with spec status, `@implements` anchors, and `@req` tests) via `cli/scanners/mcp-retrieval.mjs` and `cli/commands/mcp.mjs`, enforcing `mcp-project-confinement`.
-  - **Agent benchmark protocol v4**: froze `benchmarks/agent-context/manifest-v4.json` (`docguard-agent-context-v4`), added `--protocol v4` and `isolatedCodexHome: true` support to `benchmarks/agent-context/run.mjs` evaluating `mcp-retrieval` vs `context-pack`, and documented it in `benchmarks/agent-context/results/README-v4.md`.
-
-- **Phase 3 product, onboarding & DX overhaul (spec 121, `docguard.dx-onboarding-and-ux`).**
-  - **Day-1 onboarding**: added `--yes` (`-y`) and `--baseline` support on `docguard init`; in Smart Mode, `docguard init --write` writes scanned canonical docs plus starter `CHANGELOG.md` and `DRIFT-LOG.md` immediately, while `init --baseline` captures a Day-1 baseline.
-  - **Decluttered `score` & 3-tier `--help`**: moved the full FDA ALCOA+ compliance table behind `docguard score --alcoa` (or `profile: "enterprise"`), replacing it by default with a 1-line ALCOA+ summary while preserving full `alcoa` fields in JSON/report/MCP; reorganized `docguard --help` into Everyday Core, Everyday Fix & AI Tools, AI Navigation & Diagnostics, and Enterprise Governance tiers.
-  - **Consolidated `.docguard/` state resolution**: added `cli/shared-state-paths.mjs` (`resolveStatePath`) across all 9 committed state files (preferring `.docguard/<name>` with legacy root-dotfile fallback) plus `docguard upgrade --consolidate-state [--write]`.
-  - **Guard warning exit ergonomics**: added `--warnings-exit-zero`, `"enforcement": { "warningsExitZero": true }`, and `--fail-on-warning` on `docguard guard`.
-  - **Concise `AGENTS.md`**: trimmed repository `AGENTS.md` under 8 KB (~2k tokens) and extracted extended command/TestGuard reference prose into `docs/contributing-agents.md`.
-
-### Changed
-
-- **Strict integer `docguard ci --threshold <n>` validation (spec 119, `docguard.trust-and-safety-fixes`)**: `ci --threshold` now requires a non-negative integer (`^\d+$`) and exits `2` on non-integer inputs such as `80%`, `85.5`, or `notanumber` (previously `parseInt` silently truncated `80%` to `80` and `85.5` to `85`).
-
-- **Phase 2 fast core, registry consolidation, modular lexer, and slimmer npm tarball (spec 120, `docguard.fast-core-and-architecture`).**
-  - **Per-run `RunContext` & validator fast paths**: added stack-scoped `cli/run-context.mjs` around `runGuardInternal()` to reuse `gitMetadataStatus`, `isGitRepo`, `isShallowRepository`, tracked-file lists, directory reads (`walkFiles`), `.docguardignore` loads, spec-registry projections, and `@babel/parser` ASTs within one run; added compiled glob/filter FIFO caches in `cli/shared-ignore.mjs`, batched last-commit date resolution (`batchLastGitDates()`) in `cli/validators/freshness.mjs`, and fence-aware diagram-only memory-plan scoping (`onlySections`) in `cli/validators/generated-staleness.mjs` + `cli/scanners/memory-plan.mjs`.
-  - **Single validator registry & lazy CLI dispatch**: consolidated validator defaults, keys, display names, `--changed-only` scope, prerequisites, and volatility into `cli/validator-registry.mjs` (consumed by `cli/config.mjs`, `cli/commands/guard.mjs`, and `cli/validator-coverage.mjs`), and switched `cli/docguard.mjs` from 37 eager command imports to dynamic `loadCommand()` imports.
-  - **Modular pattern lexer & slimmer package**: decomposed `cli/scanners/pattern-lexer.mjs` into `cli/scanners/lexer/{core,literals,floor,outline}.mjs` with full barrel re-exports, excluded `docs/` and `CHANGELOG.md` from `package.json` `files`, added `package.json` `releaseDate` fallback to `cli/release-age.mjs`, and linked `README.md` guide links to GitHub.
+- **Day 1 setup (spec 121, `docguard.dx-onboarding-and-ux`).**
+  - `docguard init --yes` (`-y`) skips the questions.
+  - `docguard init --write` writes the canonical docs it found, plus a starter `CHANGELOG.md` and `DRIFT-LOG.md`.
+  - `docguard init --baseline` records today's findings so only a new finding fails.
+- **A shorter `score` (spec 121).** `docguard score` prints one ALCOA+ line. `docguard score --alcoa` prints the full table, and the JSON, report and MCP output keep all `alcoa` fields.
+- **A grouped `--help` (spec 121).** `docguard --help` groups the commands as Everyday core, Everyday fix and AI tools, AI navigation and diagnostics, and Enterprise governance. `docguard <command> --help` prints that command's own page.
+- **One `.docguard/` home for state files (spec 121).** DocGuard reads `.docguard/<name>` first and falls back to the old root name for all nine state files. `docguard upgrade --consolidate-state` shows the move, and `--write` does it. New projects still write the root names until you run it.
+- **Warning exit options (spec 121).** `docguard guard` accepts `--warnings-exit-zero` and `--fail-on-warning`. The same choice can live in `enforcement.warningsExitZero`.
+- **Two MCP search tools (spec 122, `docguard.benchmarks-and-mcp-retrieval`).** `docguard_search_docs` finds ranked sections in canonical docs, specs and instruction files. `docguard_requirement` returns a requirement with its spec status, `@implements` anchors and `@req` tests. Both stay inside the project root and skip files that git ignores.
+- **Ten more measured validators (spec 122).** The precision corpus grows from 41 to 61 cases and now measures 16 validators (95% Wilson lower bound for precision: 0.889741). The agent benchmark has a frozen version 4 protocol that adds the MCP tools as a condition.
 
 ### Fixed
 
-- **REF003 checks a one-word member of a declared type, and the environment checks skip operating-system variables in code (spec 123, `docguard.native-trial-fixes`, issue 740 trial report).**
-  - **REF003**: `Prepared::Rewind()` is now checked when the project declares `Prepared`; before, REF001's compound-name rule hid every one-word member. A bare one-word call (`free()`) still keeps the compound rule, and a scope the project does not declare (`std::`) is still external.
-  - **ENV003 and `docguard diff`**: `PATH`, `HOME`, `TMPDIR` and the other operating-system variables were skipped in the documentation but not in code, so a read such as `std::getenv("HOME")` or `process.env.PATH` was always reported as undocumented. Both sides now use one shared list; `NODE_ENV` and other app variables are still reported.
+- **Native trial fixes (spec 123, `docguard.native-trial-fixes`, issue 740).**
+  - REF003 now checks a one word member of a type your project declares, such as `Prepared::Rewind()`.
+  - ENV003 and `docguard diff` skip operating system variables (`PATH`, `HOME`, `TMPDIR`) in code, as they already did in docs. `NODE_ENV` and other app variables are still reported.
+- **Safer writes (spec 119, `docguard.trust-and-safety-fixes`).**
+  - `fix` changes only the version, count or link it was asked to change, and no longer touches other tools, prereleases or outside URLs.
+  - A write that fails part way is rolled back, and a failed rollback is reported.
+  - A write goes through a symlink only when the real target stays inside the project. A symlink that points nowhere or outside is refused.
+  - Fenced code blocks (backticks or tildes) are left alone by the section and API reference writers.
+- **Security fixes (spec 119).**
+  - The GitHub Action runs the pinned `docguard` binary, writes its logs outside your tree, and fails the job on exit 4.
+  - The MCP server no longer exits on a bad request, rejects DNS rebinding on loopback binds, and compares the API key in constant time.
+  - `ratchet` reads only files inside the project.
+  - The security validator reads `.env.*` files and runs the secret patterns on config files.
+- **Command fixes (spec 119).**
+  - `docguard <command> --help` and `-h` reach the right page.
+  - `retire --evidence` reads its value correctly.
+  - `guard --changed-only` includes working tree changes.
+  - `task-context` ranks sections before it cuts the list.
+- **Validator accuracy (spec 119).**
+  - Code readers: multi line Zod schemas, Go, Java, Kotlin and Rails schemas, Python f-strings and `match`, PHP heredocs, Rust raw strings, and TypeScript import cycles through `import type`.
+  - DQ001, DQ010 and the reference checks ignore fenced code, front matter and `https://` links.
+  - SPK010 skips `.git/`.
+  - The freshness check reads long git histories without failing.
 
-- **Phase 1 trust, safety, security, CLI, and accuracy fixes (spec 119, `docguard.trust-and-safety-fixes`).**
-  - **Safe mechanical writers & file transactions**: `replace-version` scopes by package name without corrupting unrelated tools or prereleases; `replace-count` refuses null `actualSource` and honors `docguard.collections.*` singular/plural stems; `replace-anchor` stays scoped to the matching file and line without mutating external URLs; `fix-memory` records consistent fingerprints; `sections.mjs` and `api-reference.mjs` ignore markdown/tilde fences; `commitFileTransaction()` rejects normalized duplicates and symlinks and reports rollback failures.
-  - **Distribution & security hardening**: `action.yml` runs the pinned `docguard` binary, uses `$RUNNER_TEMP`, randomized heredocs, JSON.parse, paginated PR comments, exit-4 fail status, and explicit file staging; added `.dockerignore`, `git`, and non-root `USER node` in `Dockerfile`; pinned `docguard_cli/wrapper.py` and bounded `find_local_cli()`; added `ConfigError` / `throwOnError` and prototype-safe `deepMerge` in `cli/config.mjs`; hardened `docguard mcp` stdio/HTTP checks, `docguard_diagnose` verdicts, `docguard_anchors` filtered totals, `readSection` UTF-8 advancement, ReDoS-safe/symlink-safe `shared-ignore`, NUL-delimited `sensor-cache` renames, atomic `sensor` cache writes, root-confined `ratchet`, `{{value}}` evidence bounds, and `.env.*` / `.gitignore` security scanning.
-  - **CLI, scanners & validators**: fixed `--help` subcommand routing, `retire --evidence` value parsing, `ci --threshold` validation, `guard --changed-only` working-tree union + role/kebab severity overrides, NUL-delimited git rename/diff helpers, `task-context` doc/chunk ranking, `import-graph` index/TS-ESM/`typeOnly` handling, multi-line Zod & balanced Go/Java/Kotlin/Rails schema extraction, Python `\U` / f-string / `match` / blueprint prefix fixes, lexer control-flow regex & PHP heredocs, Rust `r#"..."#` & `multilineStrings`, Go/Rust char classification, Express/Next `scanTier`, `spec-ids`/`spec-registry` cycle removal, `docs-sync` App Router `DSY003`, `doc-quality` fences/frontmatter/`DQ010` negations, `freshness` staged/gap handling, `SPR013` unapproved specs, `SPK010` `.git/` ignore, `REF` URL/fence skipping, and `docs-diff` tilde fences.
+### Changed
+
+- **Faster guard (spec 120, `docguard.fast-core-and-architecture`).** A run reads each file, git fact and parsed tree once and shares them between validators. On this repository `guard` went from 10.3 s to 7.1 s.
+- **One validator list (spec 120).** Validator names, defaults and the `--changed-only` set live in `cli/validator-registry.mjs`. Each command loads only when you call it.
+- **A smaller package (spec 120).** The package went from 1.84 MB to 1.46 MB because it no longer includes `docs/` and `CHANGELOG.md`. Doc links in the README now point to GitHub.
+
+### Maintenance
+
+- The repository `AGENTS.md` is under 8 KB. The longer command and TestGuard notes moved to `docs/contributing-agents.md`.
+- The pattern lexer is split into `cli/scanners/lexer/` modules. Behavior is the same.
 
 ### Budgets
+
+The agent task and `docguard_task_context` replies grew for two reasons. They now score all specs and `AGENTS.md` instead of dropping specs after the first 32 files (spec 119, FR-009), and they gain a `pointers` section (spec 122). The tool list grew because of the two new tools.
 
 Budget-Exempt: bytes:mcp:tools/list — +1.8 KB (+18.5%) is two new MCP tools, `docguard_search_docs` and `docguard_requirement` (spec 122); their names, descriptions and input schemas are part of the list.
 Budget-Exempt: bytes:agent-task:as-built — +2.8 KB (+13%) measured on this repository: the task payload gains a `pointers` section (8 implementation files tagged for the task's requirements; empty at v0.53.0) and 1.3 KB more `excerpts` (spec 122).
 Budget-Exempt: bytes:agent-task:spec-lifecycle — +4.7 KB (+21.6%) measured on this repository: `pointers` grows from empty to 8 implementation files (2.5 KB) and `excerpts` by 1.4 KB (spec 122).
-Budget-Exempt: bytes:mcp:docguard_task_context — +5.2 KB (+22%), the same task payload as the spec-lifecycle agent task (same task text), so it grows by the same `pointers` and `excerpts` sections (spec 122).
+Budget-Exempt: bytes:mcp:docguard_task_context — +5.2 KB (+22%) measured on this repository: the same `pointers` and `excerpts` growth as the spec-lifecycle agent task, run with the same task text (spec 122).
 
 ### Commits
 
-- docs(spec-119): describe the write-through symlink behavior of safeWrite (#749)
-- maint: 2026-12-14 — REF003 one-word members, OS env vars in ENV003 (issue 740 trial) (#748)
+- feat: four phase overhaul, specs 119 to 122 (#746)
 - test, benchmarks: fix the two CI failures on main after specs 119-122 (#747)
-- test: update english-identity golden for v0.53.0 measuredOnRunningVersion
-- chore: regenerate llms bundles after merging v0.53.0
-- Merge remote-tracking branch 'origin/main'
-- chore: refresh spec observations after safeWrite fix
-- fix: resolve non-existent parent dirs and markerless roots cleanly in safeWrite
-- chore: refresh anchors, spec observations, and llms bundle after follow-up fixes
-- fix: report consolidated .docguard/ paths, stop mcp-retrieval on total-byte cap, and harden tests
-- fix: align SEC010 pattern fallback, tracked .env check, and git-unavailable fallback
-- fix: clarify v4 README freeze history and add --smoke-mcp verification mode
-- fix: compute anchor extractor identity over full transitive import closure
-- docs: document package.json releaseDate rebase step for v0.53.0
-- fix: allow inside-project symlink writes in safeWrite and fail cleanly on escaping symlinks
-- fix: preserve real directory paths over redundant directory symlinks in walkFiles
-- fix: parse IPv6 bind hosts and Host headers cleanly in MCP HTTP
-- fix: resolve file-kinds, glossary-compat, release-ab, git-hermeticity, and verdict-contract regressions
-- chore: refresh llms bundle, spec observations, and individually verified anchors
-- test: align @req tags, remove vacuous checks, and add Phase 1 behavior tests
-- fix: keep @implements docblocks attached to landingCommits and readRatchetSources
-- fix: restore baseline limitations, AGENTS.md rules, and align specs 119-122 and CHANGELOG
-- fix: configure git safe.directory /workspace in Dockerfile for bind mounts
-- fix: bound mcp-retrieval/js-ast caches, paginate freshness git log, and freeze cached lists
-- fix: align CLI banner, support PHP 7.3+ heredocs, fix changelog ping-pong and sensor-cache keys
-- fix: evaluate SEC010 .gitignore rules with git check-ignore and pattern fallback
-- fix: follow inside-repo symlinks in walkFiles and record escaping symlinks
-- fix: allow wildcard MCP HTTP Host headers with API key and add --allowed-hosts
-- fix: reject dangling symlinks in ratchet insideProject and guard safeWrite
-- fix: include lexer submodules in extractor and memory-plan identity hashes
-- fix: update package.json releaseDate in scheduled release workflow
-- fix: complete .docguard/ state path resolution, gitattributes, and duplicate warnings
-- fix: preserve existing baseline on init --baseline and refuse on coverage gaps
-- fix: wire DocGuard MCP server for v4 mcp-retrieval trials and record tool calls
-- fix: revert self-approval and completion footers on specs 119-122
-- fix: avoid passing array index as max length to clean() in spec-outcomes
-- fix: remove duplicate CHANGED_FILES env key in action.yml
-- chore: record approval and verified completion for specs/119-trust-and-safety-fixes, specs/120-fast-core-and-architecture, specs/121-dx-onboarding-and-ux, specs/122-benchmarks-and-mcp-retrieval
-- chore: clear SPK003/SPK004 on specs/121-dx-onboarding-and-ux and specs/122-benchmarks-and-mcp-retrieval and pin v4 codex-cli 0.177.4
-- chore: add SC-@req tags and fixture assetPaths for specs/119-trust-and-safety-fixes, specs/120-fast-core-and-architecture, specs/121-dx-onboarding-and-ux, specs/122-benchmarks-and-mcp-retrieval
-- feat: Phase 4 precision corpus expansion, bounded MCP retrieval tools & agent benchmark v4 (specs/122)
-- feat: Phase 3 Day-1 onboarding, --alcoa, .docguard/ state consolidation, warning exit ergonomics & concise AGENTS.md (specs/121)
-- perf: Phase 2 fast core, unified validator registry, lazy CLI, modular lexer & slim tarball (specs/120)
-- fix: Phase 1 trust, safety, security, CLI, scanner and validator fixes (specs/119-trust-and-safety-fixes)
+- maint: 2026-12-14 — REF003 one-word members, OS env vars in ENV003 (issue 740 trial) (#748)
+- docs(spec-119): describe the write-through symlink behavior of safeWrite (#749)
 
 ## [0.53.0] - 2026-12-14
 
@@ -173,7 +184,7 @@ Exit codes: unchanged. A project that does not set `specKit.specRoots` gets no n
 
 - **Lifecycle visibility and the warning gate (spec 110, `docguard.lifecycle-visibility`, issue 636).** New **SPR012** (warn, disposition `act`, never gates): a spec whose `**Status**:` line says Complete, Delivered, Done or Implemented, or whose tasks are all checked, while `.docguard-specs.json` still records `draft` or `planned`; it names the approve and complete commands. `specs --check` ends with a lifecycle summary ("43 specs: 0 approved, 0 delivered"). New read-only `specs approve --all --plan` (the delivery each draft or planned spec's evidence supports, with its command) and `specs complete --all --plan` (every approved open spec, READY or its SPC blockers, one guard run). `ci` names both warning-gate steps (`guard --update-baseline`, then `ci --fail-on-warning`) when warnings pass ungated. `guard` and `ci` JSON carry `blockedBy`, every cause that blocks (`errors`, `unexamined`, `undecided`, `warnings`, `threshold`, `unknown`); `outcome` keeps its values. `init --with ci` writes a new workflow with `--fail-on-warning` and a baseline of today's findings; an existing workflow, and `upgrade`, are unchanged.
 
-Exit codes: unchanged. SPR012 is a new warning: a project with a spec that says done while its registry entry is draft or planned gets one per spec (exit 2 under standard; no change under strict, where warnings do not gate).
+Exit codes: unchanged. SPR012 is a new warning: a project with a spec that says done while its registry entry is draft or planned gets one per spec (exit 2 under standard and under strict; it never makes a run fail).
 
 ### Changed
 
@@ -531,7 +542,7 @@ Budget-Exempt: bytes:llms-full.txt — +42 KB (14.5%) is this release's new docu
   review that no longer covers the files it names (`suspect-review`) or a
   current guard run found it due for review (`review-due`), and give
   `stalenessBasis` so an unmarked section is not read as fresh. Nothing runs
-  guard (specs/097-strict-by-default T028b, from spec 096).
+  guard (specs/097-strict-by-default T028b, from spec 096, which spec 097 absorbed).
 - **FRS002 ranked and capped in text.** Guard's text output shows the three
   most stale FRS002 findings and one line for the rest; `--verbose` and JSON
   keep every one, so exit codes, totals and baselines do not change (T028b).

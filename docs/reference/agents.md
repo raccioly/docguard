@@ -14,7 +14,7 @@ DocGuard can put four kinds of files where that agent reads them:
 | DocGuard's skills (5) and slash commands (4) | `docguard init`; refreshed by `docguard upgrade --apply` | Always during `init`, at the location this page describes |
 | DocGuard's Spec Kit extension commands (12) and hooks | Spec Kit, when DocGuard registers its extension | `init` with the `specify` CLI on `PATH` (not with `--no-spec-kit`, nor with the `starter` profile unless you pass `--spec-kit`) |
 | Instruction files for each agent, generated from `AGENTS.md` | `docguard init --with agents` | Only when you ask |
-| A Claude Code nudge hook in `.claude/settings.json` | `docguard hooks --claude` | Only when you ask |
+| A Claude Code nudge hook in `.claude/settings.json` | `docguard hooks --claude` (`hooks` is a deprecated alias of `init --with hooks`; only the legacy form has `--claude`) | Only when you ask |
 
 No other command writes agent files. Every agent can also call DocGuard as an
 MCP server. See [MCP Server](mcp.md).
@@ -244,6 +244,9 @@ measures each `AGENTS.md` chain against its byte budget (STR004, STR005). See
 docguard hooks --claude            # install
 docguard hooks --claude --remove   # remove
 ```
+
+`hooks` is a deprecated alias of `init --with hooks`. It works until v1.0 and
+prints a warning. The `--claude` flag exists only on the legacy form.
 
 This adds a `PostToolUse` entry to the project's `.claude/settings.json` that
 runs `docguard nudge-hook`. After the agent edits a canonical document, the

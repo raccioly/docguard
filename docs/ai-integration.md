@@ -19,21 +19,21 @@ then act on what it finds. The work is always split the same way:
 
 | You are… | Use | One-liner |
 |----------|-----|-----------|
-| An MCP-capable agent (Claude Code, Cursor, …) | **MCP server** | `claude mcp add docguard -- npx docguard-cli mcp` |
+| An MCP-capable agent (Claude Code, Cursor, …) | **MCP server** | `claude mcp add docguard -- npx -y docguard-cli mcp` |
 | An agent that can run CLI commands | **JSON contract** | `npx docguard-cli guard --format json` |
 | A slash-command workflow | **Installed skills and commands** | `docguard init` installs them where your agent reads them ([Coding Agents](reference/agents.md)) |
 | GitHub Code Scanning / SARIF dashboards | **SARIF output** | `npx docguard-cli guard --format sarif` |
 | A PR reviewer (human or bot) | **GitHub Action** | inline annotations + sticky doc-impact comment, default on |
-| An LLM reading the repo cold | **llms.txt / llms-full.txt / context pack** | `docguard llms`, `llms --full`, `memory --pack` |
+| An LLM reading the repo cold | **llms.txt / llms-full.txt / context pack** | `docguard init --with llms`, `memory --pack` |
 | An agent starting one concrete change | **Task context** | `docguard agent --task "Implement acme.feature#FR-001" --format json` |
 
 ## MCP server (native tools, no shelling out)
 
 ```bash
 # Claude Code
-claude mcp add docguard -- npx docguard-cli mcp
+claude mcp add docguard -- npx -y docguard-cli mcp
 # any MCP client: stdio transport, JSON-RPC 2.0
-npx docguard-cli mcp
+npx -y docguard-cli mcp
 ```
 
 Every tool is read-only and accepts an optional `projectDir`. It must be the
@@ -46,6 +46,15 @@ from one server, name each tree at startup:
 `docguard mcp --root ~/work/api --root ~/work/web` (repeatable; applies to
 stdio and `--transport http`).
 
+`docguard mcp --help` prints the options of the server, not the general help.
+With `--transport http` the server listens on loopback by default. It answers
+403 to a request whose `Host` header is not allowed. Name the allowed hosts
+with `--allowed-hosts <csv>` or `DOCGUARD_ALLOWED_HOSTS`. Without a list, a
+server bound to loopback accepts loopback names, and any other bind address
+accepts only its own address. A wildcard bind with an API key accepts any host. The server reads the protocol version from the
+client and answers with the same value. Its default is `2024-11-05`.
+
+The server has 14 tools:
 
 | Tool | Returns |
 |------|---------|
@@ -74,7 +83,8 @@ release date. They say that a newer version *may* exist. They also say that the
 agent should offer `docguard upgrade` and must not upgrade without the user's
 agreement. Guard's text output and the context pack carry the same note. The
 DocGuard skills say what to do with it. DocGuard reads its release date from
-the `CHANGELOG.md` it ships with, so the note makes no network call. The note
+the `CHANGELOG.md` when the package has one. Otherwise it reads `releaseDate`
+in `package.json`. The note makes no network call. The note
 does not appear in a source checkout or when `DOCGUARD_NO_UPDATE_HINT=1` is set.
 It never appears in a tool result or in any JSON, SARIF or JUnit output.
 
@@ -86,7 +96,12 @@ npx docguard-cli guard --format json
 
 | Field | Meaning |
 |-------|---------|
-| `status` | `PASS` / `WARN` / `FAIL` — severity-aware, matches the exit code (0/2/1) |
+| `status` | `PASS` / `WARN` / `FAIL` — severity-aware |
+| `exitCode` | The exit code of this run: `0` pass, `1` errors, `2` warnings only, `3` errors with no `.docguard.json`, `4` strict (a check that applies examined nothing, or a check could not decide). Gate on this field |
+| `outcome` | Why the run exits with `exitCode`: `pass`, `warnings`, `errors`, `not-initialized`, `unexamined` or `undecided` |
+| `blockedBy[]` | Every cause that blocks the run, in a fixed order (empty when nothing blocks) |
+| `enforcement` | The enforcement mode (`strict` or `standard`), where it came from, and `asOf` |
+| `checkCoverage` | How many validators were checked, partly checked, disabled, not applicable, missing a prerequisite, unsupported, found no matches or failed to run |
 | `findings[]` | `{code, severity, confidence, message, location, suggestion}` — codes are stable API (`STR001`, `ENV003`, `XRF002`, …) |
 | `nextStep` | The single suggested follow-up command (`null` on PASS) |
 | `reportable[]` | Low-confidence findings (possible false positives) — verify before acting |
@@ -130,15 +145,15 @@ Findings map 1:1 onto SARIF 2.1.0. Codes become rules (with the registry's
 title and help). Locations become regions. Low-confidence findings carry a
 property bag. Upload the file with `github/codeql-action/upload-sarif`. DocGuard
 findings then appear inline on PR diffs and in the Security tab. Exit codes do
-not change (0/2/1), so the same run can gate and report.
+not change (they are the `guard` exit codes: 0, 1, 2, 3 and 4), so the same run can gate and report.
 
 ## GitHub Action (PR feedback)
 
 ```yaml
-permissions: { pull-requests: write }
+permissions: { contents: read, pull-requests: write }
 steps:
-  - uses: actions/checkout@v4
-    with: { fetch-depth: 0 }
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    with: { fetch-depth: 0, persist-credentials: false }
   - uses: raccioly/docguard@v0.54.0
     with:
       command: guard
@@ -154,8 +169,8 @@ them. They still work, with less detail, on fork tokens and shallow clones.
 
 | Artifact | Command | What it is |
 |----------|---------|------------|
-| `llms.txt` | `docguard llms` | Link index of the canonical docs ([llms.txt standard](https://llmstxt.org)) |
-| `llms-full.txt` | `docguard llms --full` | Full doc bodies inlined — one fetch, per-doc 400-line cap |
+| `llms.txt` | `docguard init --with llms` | Link index of the canonical docs ([llms.txt standard](https://llmstxt.org)) |
+| `llms-full.txt` | `docguard init --with llms` (full form: `docguard llms --full`, deprecated) | Full doc bodies inlined — one fetch, per-doc 400-line cap |
 | `.docguard/context-pack.md` | `docguard memory --pack` | Compact session-start context: guard status, scanner-derived surface counts, doc index with review dates, your AGENTS.md rules verbatim, known drift. Everything derived from code — regenerable, hallucination-free |
 | `.docguard-specs.json` | `docguard specs --check` / `--write` | Committed spec lifecycle index: reviewed status and lineage plus deterministic artifact, task, and requirement-scoped test evidence. Requirement prose stays in each authoritative spec. |
 | Task-context JSON | `docguard agent --task <text> --format json` | Read-only, bounded excerpts from approved current evidence plus source/test pointers. It excludes retired and unsafe material and abstains when relevance is weak. |
@@ -189,9 +204,13 @@ Many teams copy AGENTS.md by hand into `CLAUDE.md`, `.cursor/rules/`,
 drift. Use these commands instead:
 
 ```bash
-docguard agents --sync    # regenerate the family from AGENTS.md (hash-marked)
-docguard agents --check   # CI gate: exit 2 if any generated variant is stale
+docguard init --with agents   # first time: create the family from AGENTS.md
+docguard agents --sync        # regenerate the family from AGENTS.md (hash-marked)
+docguard agents --check       # CI gate: exit 2 if any generated variant is stale
 ```
+
+The `agents` command is deprecated since v0.20. It still works until v1.0 and
+prints a notice. `--sync` and `--check` exist only on that form.
 
 Generated variants carry a source-hash marker. DocGuard does not touch files you
 wrote by hand (no marker) unless you pass `--force`.
@@ -242,7 +261,7 @@ specs preflight → diagnose → fix (research + write) → guard → verify --e
    prompts for the agent (add `--format json` for structured output).
 3. **`docguard fix --doc <name>`** — gives research steps and the expected structure
    for one doc. Do the research and write real content. Leave no placeholders.
-4. **`docguard guard`** — verify. Repeat until the result is PASS.
+4. **`docguard guard`** — verify. Repeat until `guard` exits 0.
 5. **`docguard verify --evidence`** — check exact, typed declarations against
    local JSON, bounded collections, or saved compatibility reports. Keep each
    state and its statement-level scope.
@@ -283,7 +302,7 @@ integrity. Each failing metric names its fix.
 2. **Trust the codes** — every finding has a stable code. Run `explain` on it
    before you act. Suppress it at the finding site. Report false positives with
    `feedback`.
-3. **Run `guard` after every batch of fixes** — repeat until the result is PASS.
+3. **Run `guard` after every batch of fixes** — repeat until `guard` exits 0.
 4. **Never treat `na` as a pass** — "nothing to validate" is a coverage gap.
 5. **Inspect `evidence` on every configured run** — resolve contradictions,
    stale inputs, inconclusive targets and unsupported formats. Do this before

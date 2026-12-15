@@ -38,14 +38,14 @@ Run these commands to find common problems:
 
 ```bash
 # Check DocGuard version
-npx docguard --version
+npx docguard-cli --version
 
 # Run the full diagnostic
-npx docguard fix
+npx docguard-cli diagnose
 
 # Check your project's CDD score
-npx docguard score
+npx docguard-cli score
 
 # Validate all documentation
-npx docguard guard
+npx docguard-cli guard
 ```

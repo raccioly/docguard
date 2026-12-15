@@ -32,6 +32,6 @@ Running `node benchmarks/agent-context/run.mjs --protocol v4` verifies the froze
 
 ## Success Criteria
 
-- **SC-001**: `node benchmarks/run.mjs` passes all 51 local fixture cases (`50 PASS` + `1 UNSUPPORTED`, `0 FAIL`) and `PRECISION_EVIDENCE.byValidator` marks all ten added doc-drift validators as `measured` (verified by benchmark runner / CI).
+- **SC-001**: `node benchmarks/run.mjs` passes all 51 local fixture cases (`50 PASS` + `1 UNSUPPORTED`, `0 FAIL`); the 61 case corpus is these 51 plus 10 cases from pinned repository revisions and `PRECISION_EVIDENCE.byValidator` marks all ten added doc-drift validators as `measured` (verified by benchmark runner / CI).
 - **SC-002**: `docguard_search_docs` and `docguard_requirement` work over unit dispatch and JSON-RPC stdio MCP calls, enforce served-root confinement, enforce query/byte/match bounds, exclude gitignored local instruction files, and are documented in `docs/reference/mcp.md`.
 - **SC-003**: `node benchmarks/agent-context/run.mjs --protocol v4` verifies v4 manifest digest, frozen fixtures, and MCP-server condition wiring cleanly; full `npm test`, `npm run fuzz`, and `docguard guard` pass with 0 errors (CI-verified).

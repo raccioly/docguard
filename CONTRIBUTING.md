@@ -38,7 +38,8 @@ node cli/docguard.mjs guard
 
 ```
 cli/
-  docguard.mjs         ← Entry point, config loading, command routing
+  docguard.mjs         ← Entry point, config loading, command routing (commands load lazily)
+  validator-registry.mjs ← the one table of validators (key, name, order, defaults)
   commands/             ← user-facing commands (see README for the governed list)
   validators/           ← independent validation modules (one file each)
   scanners/             ← code-truth extraction (routes, schemas, claims, …)
@@ -71,8 +72,8 @@ validator checks the README's counts.)
 > flags them.
 
 1. Create `cli/commands/your-command.mjs` with an exported `runYourCommand(projectDir, config, flags)` function
-2. Import it in `cli/docguard.mjs`
-3. Add it to the help text, command routing switch, and argument parsing
+2. Add a `case` to the command routing switch in `cli/docguard.mjs` that loads it with `loadCommand('./commands/your-command.mjs', 'runYourCommand')`. Commands load lazily: do not import them at the top of the file
+3. Add it to the help text and argument parsing
 4. Update the README commands table and count (Canonical-Sync/Surface-Sync enforce these)
 5. Add focused tests in `tests/<command>.test.mjs` or the nearest existing suite
 6. Update `CHANGELOG.md`
@@ -106,10 +107,11 @@ source patches, credentials, and raw model prose out of committed results.
 > append-only public surface: register them in the `CODES` registry.
 
 1. Create `cli/validators/your-validator.mjs`
-2. Import it in `cli/commands/guard.mjs`
-3. Add enable/disable support in `.docguard.json` validators config
-4. Add tests
-5. Update `docs-canonical/ARCHITECTURE.md` with the new validator
+2. Register it in `cli/validator-registry.mjs`. That table sets the key, display name, run order, default on or off, `--changed-only` scope and prerequisites
+3. Import it in `cli/commands/guard.mjs` and add its runner to `validatorRunners`
+4. Check that the key is accepted in the `.docguard.json` validators config (defaults come from the registry)
+5. Add tests
+6. Update `docs-canonical/ARCHITECTURE.md` with the new validator
 
 ## Commit Messages
 

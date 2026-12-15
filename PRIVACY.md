@@ -29,9 +29,14 @@ visible. You or your own tooling run it. DocGuard never runs it silently:
 
 ## Data written to disk (yours, locally)
 
-DocGuard keeps its state under `.docguard/` in your repo (fix history, score history,
-caches) and in `.docguard.baseline.json` if you create one. All of it is plain
-text in your repository, under your version control. Delete it any time.
+DocGuard keeps local state under `.docguard/` in your repo (fix history, score history,
+caches). That directory ignores itself, so nothing in it is committed by default.
+DocGuard also writes committed state files: the finding baseline, the spec registry,
+the anchor lock and others. New projects get them at the repository root
+(`.docguard.baseline.json`, `.docguard-specs.json`). `docguard upgrade --consolidate-state`
+moves them into `.docguard/` under new names. See the State files table in
+[docs/configuration.md](docs/configuration.md#state-files). All of it is plain
+text in your repository. Delete it any time.
 
 ## Dependencies
 
@@ -50,5 +55,6 @@ We record changes to this policy in this file, with a dated entry in
 If your installed DocGuard was released more than 14 days ago, guard's text
 output, the MCP server's instructions and the context pack say so. They also
 suggest `docguard upgrade`. The note makes no network call: DocGuard reads its own
-release date from the `CHANGELOG.md` it ships with. It compares that date to your
-clock. Set `DOCGUARD_NO_UPDATE_HINT=1` to turn it off.
+release date from the `CHANGELOG.md` when the install has one. The npm package does
+not ship that file, so it falls back to `releaseDate` in its own `package.json`. It
+compares that date to your clock. Set `DOCGUARD_NO_UPDATE_HINT=1` to turn it off.

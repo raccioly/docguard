@@ -348,6 +348,10 @@ describe('one-time measurements, recorded', () => {
   // @req docguard.agent-approvals#SC-002
   // @req docguard.agent-approvals#SC-003
   it('111: the suite, the A/B and the release-gate rehearsal', () => recorded('111-agent-approvals', ['SC-001', 'SC-002', 'SC-003']));
+  // @req docguard.ignore-macros#SC-001
+  // @req docguard.ignore-macros#SC-002
+  // @req docguard.ignore-macros#SC-003
+  it('124: the failing tests, the suite and the A/B', () => recorded('124-ignore-macros', ['SC-001', 'SC-002', 'SC-003']));
   // @req docguard.native-declarations#SC-001
   // @req docguard.native-declarations#SC-002
   // @req docguard.native-declarations#SC-003

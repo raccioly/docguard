@@ -151,6 +151,7 @@ docker run -i --rm -v "$PWD":/workspace ghcr.io/raccioly/docguard:X.Y.Z
 | Base | `node:20-alpine` |
 | Entrypoint | `node /app/cli/docguard.mjs mcp`: the stdio MCP transport. stdout is the JSON-RPC channel, so send nothing else to it. |
 | Working directory | `/workspace`. Mount the project there. |
+| User | `node`, not root. Make the mounted project readable by that user. |
 | Writes | None. The server is read-only. |
 | Not included | `git` and `python3`. History-based checks do not run, and Python is read by the pattern fallback. |
 
@@ -176,8 +177,8 @@ It uses the repository's `Dockerfile`.
 ## GitHub Action
 
 ```yaml
-- uses: actions/checkout@v4
-  with: { fetch-depth: 0 }
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  with: { fetch-depth: 0, persist-credentials: false }
 - uses: raccioly/docguard@vX.Y.Z
   with:
     command: guard
@@ -305,8 +306,10 @@ Other channels:
 - **Docker**: move the image with `docker save` and `docker load`.
 
 Guard's text output, the MCP server and the context pack say so when your release
-is more than 14 days old. This note makes no network call. DocGuard compares the
-release date in its bundled `CHANGELOG.md` with your clock. Set
+is more than 14 days old. This note makes no network call. DocGuard compares its
+release date with your clock. It reads the date from the bundled `CHANGELOG.md`
+when the package has one. The npm package does not ship `CHANGELOG.md` or
+`docs/`, so there it reads `releaseDate` in `package.json`. Set
 `DOCGUARD_NO_UPDATE_HINT=1` to turn it off.
 
 ## Verify the installation
@@ -344,6 +347,13 @@ global npm install. For other channels, upgrade the CLI as shown above. Then run
 [Upgrading](guides/upgrading.md) for release notes, baselines and
 configuration migration.
 
+`docguard upgrade --consolidate-state` shows which committed state files at the
+repository root can move into `.docguard/`. Add `--write` to move them. The
+[State files](configuration.md#state-files) table lists the names.
+
+The npm package does not ship `docs/` or `CHANGELOG.md`. Read them on
+[GitHub](https://github.com/raccioly/docguard).
+
 ## Uninstalling
 
 | Channel | Command |
@@ -360,13 +370,14 @@ Removing the CLI leaves your project files alone. They are plain files in your
 repository. Delete the ones you no longer want:
 
 - `.docguard.json`: configuration, written by `docguard init`.
-- `.docguard/`: local state, such as fix history, score history and caches.
-- `.docguard.baseline.json`: written by `guard --update-baseline`.
-- `.docguard-specs.json`: the spec registry, written by `specs --write`.
+- `.docguard/`: local state, such as fix history, score history and caches. After `upgrade --consolidate-state`, it also holds the committed state files.
+- `.docguard.baseline.json` (or `.docguard/baseline.json`): written by `guard --update-baseline`.
+- `.docguard-specs.json` (or `.docguard/specs.json`): the spec registry, written by `specs --write`.
+- The other state files (doc lock, doc reviews, anchor lock, evidence, ratchet, ratchet exceptions, archive), each under its root name or its `.docguard/` name. [State files](configuration.md#state-files) lists both names.
 - Agent skills and commands that `init` installed. [Coding Agents](reference/agents.md)
   lists their paths.
 - Git hooks from `docguard init --with hooks`. Remove DocGuard's part with
-  `docguard hooks --remove`. It keeps any other commands in those hooks.
+  `docguard hooks --remove` (the `hooks` name is deprecated but still works). It keeps any other commands in those hooks.
 
 ## Supply chain
 
