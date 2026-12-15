@@ -12,6 +12,7 @@
 #   SCORE         — CDD maturity score (if --verbose)
 #   GUARD_PASS    — number of passing guard checks (if --verbose)
 #   GUARD_TOTAL   — total guard checks (if --verbose)
+#   GUARD_EXIT    — guard's exit code, 0-4, as guardExitCode (if --verbose)
 
 set -e
 
@@ -110,16 +111,18 @@ if $JSON_MODE; then
           if(!Number.isFinite(d.score) || d.score<0 || d.score>100) throw Error("Invalid DocGuard score");
           process.stdout.write(String(d.score));
         ')
+        # guard exits 0 (pass), 1 (errors), 2 (warnings only), 3 (not initialized)
+        # or 4 (a check that applies examined nothing). Every one is a report,
+        # so read the exit code from the JSON and check it matches the process.
         GUARD_STATUS=0
         GUARD_OUTPUT=$(eval "$CLI_CMD guard --format json") || GUARD_STATUS=$?
         EXTRAS=$(printf '%s' "$GUARD_OUTPUT" | node -e '
           const d=JSON.parse(require("fs").readFileSync(0,"utf8"));
           const exit=Number(process.argv[2]);
-          const expected={PASS:0,WARN:2,FAIL:1};
-          if(!Object.hasOwn(expected,d.status) || expected[d.status]!==exit ||
+          if(!Number.isInteger(d.exitCode) || d.exitCode<0 || d.exitCode>4 || d.exitCode!==exit ||
              !Number.isInteger(d.passed) || !Number.isInteger(d.total) ||
              d.passed<0 || d.total<d.passed) throw Error("Invalid DocGuard guard report");
-          const fields={score:Number(process.argv[1]),guardPass:d.passed,guardTotal:d.total,guardStatus:d.status};
+          const fields={score:Number(process.argv[1]),guardPass:d.passed,guardTotal:d.total,guardStatus:d.status,guardExitCode:d.exitCode,guardOutcome:d.outcome??null};
           process.stdout.write(","+JSON.stringify(fields).slice(1,-1));
         ' "$SCORE" "$GUARD_STATUS")
     fi

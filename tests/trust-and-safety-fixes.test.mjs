@@ -398,7 +398,7 @@ describe('Phase 1 Trust & Safety Fixes (specs/119-trust-and-safety-fixes)', () =
 
     for (const badThresh of ['80%', '85.5', 'notanumber']) {
       const rThresh = spawnSync(process.execPath, [CLI_ENTRY, 'ci', '--threshold', badThresh, '--format', 'json'], { encoding: 'utf8', cwd: REPO_ROOT });
-      assert.equal(rThresh.status, 2, `--threshold ${badThresh} must exit 2`);
+      assert.equal(rThresh.status, 1, `--threshold ${badThresh} must exit 1 (usage error, specs/125-audit-code-fixes FR-003)`);
       assert.match(rThresh.stdout, /non-negative integer/);
     }
 

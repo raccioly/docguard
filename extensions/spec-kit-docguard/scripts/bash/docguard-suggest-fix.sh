@@ -5,11 +5,15 @@
 # Usage:
 #   ./docguard-suggest-fix.sh [--json] [--top N]
 #
+# Reads `guard --format json`, never guard's text output.
+#
 # JSON output fields:
-#   GUARD_PASS    — number of passing checks
-#   GUARD_TOTAL   — total checks
-#   FINDINGS      — array of {validator, severity, message, fix}
-#   TOP_FIX       — the single highest-impact fix suggestion
+#   guardPass      — number of passing checks
+#   guardTotal     — total checks
+#   guardExitCode  — guard's exit code (0 pass, 1 errors, 2 warnings only,
+#                    3 not initialized, 4 a check that applies examined nothing)
+#   findings       — the top N findings, errors first:
+#                    {code, validator, severity, message, location, fix}
 
 set -e
 
@@ -40,6 +44,10 @@ while [ $# -gt 0 ]; do
     shift
 done
 
+case "$TOP_N" in
+    ''|*[!0-9]*|0) echo "Error: --top needs a positive whole number, got '$TOP_N'." >&2; exit 1 ;;
+esac
+
 # Find project
 PROJECT_ROOT=$(find_docguard_root "$(pwd)") || {
     echo "Error: No DocGuard project found." >&2
@@ -53,55 +61,35 @@ CLI_CMD=$(find_docguard_cli "$PROJECT_ROOT") || {
 
 cd "$PROJECT_ROOT"
 
-# Run guard and capture output
-GUARD_OUTPUT=$(eval $CLI_CMD guard 2>&1 || true)
+# Run guard. Every exit code 0-4 is a report; anything else, or output that
+# is not guard JSON, is an error.
+GUARD_STATUS=0
+GUARD_OUTPUT=$(eval "$CLI_CMD guard --format json" 2>/dev/null) || GUARD_STATUS=$?
 
-# Parse pass/total
-GUARD_SUMMARY=$(echo "$GUARD_OUTPUT" | grep -o '[0-9]*/[0-9]* passed' || echo "0/0 passed")
-GUARD_PASS=$(echo "$GUARD_SUMMARY" | sed 's|/.*||')
-GUARD_TOTAL=$(echo "$GUARD_SUMMARY" | sed 's|.*/||; s| .*||')
-
-# Extract warnings and failures
-FINDINGS="[]"
-if echo "$GUARD_OUTPUT" | grep -q "⚠\|❌"; then
-    # Extract warning/failure lines with validator context
-    FINDING_LINES=$(echo "$GUARD_OUTPUT" | grep -A1 "⚠\|❌" | grep "⚠ \|❌ " || true)
-    
-    if [ -n "$FINDING_LINES" ]; then
-        FINDINGS="["
-        first=true
-        count=0
-        while IFS= read -r line; do
-            [ $count -ge $TOP_N ] && break
-            if [ "$first" = true ]; then first=false; else FINDINGS="$FINDINGS,"; fi
-            
-            # Clean the line
-            clean_line=$(echo "$line" | sed 's/^[[:space:]]*//' | sed 's/⚠ //' | sed 's/❌ //')
-            
-            # Determine severity
-            severity="MEDIUM"
-            echo "$line" | grep -q "❌" && severity="CRITICAL"
-            echo "$line" | grep -qi "security\|secret" && severity="CRITICAL"
-            echo "$line" | grep -qi "structure\|missing" && severity="HIGH"
-            
-            FINDINGS="$FINDINGS{\"message\":\"$(json_escape "$clean_line")\",\"severity\":\"$severity\"}"
-            count=$((count + 1))
-        done <<< "$FINDING_LINES"
-        FINDINGS="$FINDINGS]"
-    fi
-fi
+REPORT=$(printf '%s' "$GUARD_OUTPUT" | node -e '
+  let d;
+  try { d=JSON.parse(require("fs").readFileSync(0,"utf8")); } catch { console.error("Error: guard did not print JSON."); process.exit(1); }
+  const exit=Number(process.argv[1]), top=Number(process.argv[2]);
+  if(!Number.isInteger(d.exitCode) || d.exitCode<0 || d.exitCode>4 || d.exitCode!==exit ||
+     !Number.isInteger(d.passed) || !Number.isInteger(d.total) || !Array.isArray(d.findings)) {
+    console.error("Error: not a DocGuard guard report (exit " + exit + ")."); process.exit(1);
+  }
+  const rank={error:0,warn:1,warning:1,info:2};
+  const findings=d.findings.map((f,i)=>({f,i})).sort((a,b)=>((rank[a.f.severity]??3)-(rank[b.f.severity]??3))||a.i-b.i)
+    .slice(0,top).map(({f})=>({code:f.code,validator:f.validator,severity:f.severity,message:f.message,
+      location:f.location??null,fix:f.suggestion?.command??f.suggestion?.text??null}));
+  process.stdout.write(JSON.stringify({guardPass:d.passed,guardTotal:d.total,guardExitCode:d.exitCode,findings}));
+' "$GUARD_STATUS" "$TOP_N")
 
 if $JSON_MODE; then
-    echo "{\"guardPass\":$GUARD_PASS,\"guardTotal\":$GUARD_TOTAL,\"findings\":$FINDINGS}"
+    echo "$REPORT"
 else
-    echo "Guard: $GUARD_PASS/$GUARD_TOTAL passed"
-    echo ""
-    if [ "$GUARD_PASS" = "$GUARD_TOTAL" ]; then
-        echo "✅ All checks passed! No fixes needed."
-    else
-        echo "Suggested fixes (top $TOP_N):"
-        echo "$GUARD_OUTPUT" | grep "⚠ \|❌ " | head -$TOP_N | while IFS= read -r line; do
-            echo "  → $(echo "$line" | sed 's/^[[:space:]]*//')"
-        done
-    fi
+    printf '%s' "$REPORT" | node -e '
+      const d=JSON.parse(require("fs").readFileSync(0,"utf8"));
+      console.log(`Guard: ${d.guardPass}/${d.guardTotal} passed (exit ${d.guardExitCode})`);
+      console.log("");
+      if(!d.findings.length){ console.log("No findings. Nothing to fix."); process.exit(0); }
+      console.log(`Suggested fixes (top ${d.findings.length}):`);
+      for(const f of d.findings) console.log(`  → [${f.code}] ${f.severity}: ${f.message}${f.fix?`\n      fix: ${f.fix}`:""}`);
+    '
 fi

@@ -11,10 +11,13 @@
  * it could have been planted:
  *
  *   - in CI (`CI` set), where a cache can only arrive through the checkout;
- *   - when any file under `.docguard/` is tracked by git. `.docguard/` ignores
- *     itself, so a tracked file means someone forced it in (`git add -f`), and
- *     a forged cache could otherwise make changed code read as current. That
- *     case is reported (ANC010), not silently tolerated;
+ *   - when git tracks a file under `.docguard/` that is not a state file.
+ *     Consolidation (`upgrade --consolidate-state`) makes the canonical state
+ *     files and `.docguard/.gitignore` trackable on purpose, so those exact
+ *     paths are exempt (specs/125-audit-code-fixes FR-001). Anything else there
+ *     was forced in (`git add -f`), and a forged cache could otherwise make
+ *     changed code read as current. That case is reported (ANC010), not
+ *     silently tolerated;
  *   - with `--no-cache`.
  *
  * Publication is atomic (exclusive temporary file, then rename), the read is
@@ -22,6 +25,7 @@
  * the conventions of the memory-plan cache.
  *
  * @implements docguard.requirement-anchors#FR-041
+ * @implements docguard.audit-code-fixes#FR-001
  */
 
 import { spawnSync } from 'node:child_process';
@@ -29,6 +33,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import { closeSync, constants, lstatSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ensureStateDir, STATE_DIR } from '../writers/state-dir.mjs';
+import { STATE_FILES } from '../shared-state-paths.mjs';
 
 export const ANCHOR_CACHE_PATH = `${STATE_DIR}/anchors.cache.json`;
 const CACHE_VERSION = 1;
@@ -36,11 +41,17 @@ const MAX_CACHE_BYTES = 32 * 1024 * 1024;
 
 export const contentSha = bytes => createHash('sha256').update(bytes).digest('hex');
 
-/** Files under `.docguard/` that git tracks (empty outside git). */
+/** Tracked paths under `.docguard/` that never make the cache untrusted: the canonical state files and the folder's own .gitignore. */
+export function trustedStatePaths() {
+  return new Set([...Object.values(STATE_FILES).map(spec => spec.canonical), `${STATE_DIR}/.gitignore`]);
+}
+
+/** Files under `.docguard/` that git tracks, other than the trusted state paths (empty outside git). */
 function trackedStateFiles(projectDir) {
   const r = spawnSync('git', ['ls-files', '-z', '--', STATE_DIR], { cwd: projectDir, encoding: 'utf8', timeout: 10000 });
   if (r.status !== 0) return [];
-  return r.stdout.split('\0').filter(Boolean);
+  const trusted = trustedStatePaths();
+  return r.stdout.split('\0').filter(path => path && !trusted.has(path));
 }
 
 function readCache(projectDir, identity) {

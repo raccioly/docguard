@@ -46,8 +46,8 @@
     },
     "profile": {
       "type": "string",
-      "enum": ["starter", "standard", "enterprise"],
-      "description": "Compliance profile. starter = minimal, standard = full CDD, enterprise = adds advanced validators.",
+      "enum": ["starter", "standard", "enterprise", "enterprise-ai", "cli", "library"],
+      "description": "Compliance profile, as `docguard init --profile` writes it. starter = minimal, standard = full CDD, enterprise = adds advanced validators, enterprise-ai = EU AI Act Annex IV documentation and strict freshness, cli = a command-line tool with no HTTP API or database, library = a package whose public API matters, with no HTTP server or database.",
       "default": "standard"
     },
     "projectType": {
