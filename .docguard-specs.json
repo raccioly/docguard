@@ -11446,7 +11446,7 @@
           {
             "requirementId": "FR-005",
             "file": "cli/commands/specs.mjs",
-            "line": 697
+            "line": 703
           },
           {
             "requirementId": "FR-006",
@@ -15579,22 +15579,22 @@
           {
             "requirementId": "FR-002",
             "file": "cli/commands/specs.mjs",
-            "line": 933
+            "line": 939
           },
           {
             "requirementId": "FR-002",
             "file": "cli/commands/specs.mjs",
-            "line": 935
+            "line": 941
           },
           {
             "requirementId": "FR-003",
             "file": "cli/commands/specs.mjs",
-            "line": 959
+            "line": 965
           },
           {
             "requirementId": "FR-004",
             "file": "cli/commands/specs.mjs",
-            "line": 990
+            "line": 996
           },
           {
             "requirementId": "FR-006",
