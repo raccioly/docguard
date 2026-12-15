@@ -2281,6 +2281,11 @@
             "requirementId": "FR-009",
             "file": "cli/commands/report.mjs",
             "line": 4
+          },
+          {
+            "requirementId": "FR-011",
+            "file": "tools/publish-schemas.mjs",
+            "line": 12
           }
         ],
         "testEvidence": [
