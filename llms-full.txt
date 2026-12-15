@@ -2051,6 +2051,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Macros the C and C++ reader ignores (spec 124, `docguard.ignore-macros`, refs issue 740).** The new key `anchors.treeSitter.ignoreMacros` lists macro names, such as an SDK's `AAX_CALLBACK` and `AAX_OVERRIDE`. Before the opt-in tree-sitter tier parses C or C++ source, DocGuard replaces each listed name with spaces, so a file such as `static Gain* AAX_CALLBACK Create();` parses instead of being read as plain words. Only whole identifiers change: comments, strings and preprocessor lines are kept, every line and column stays the same, and other languages are never changed. Anchors, REF003 and the `native-initializer` adapter all read the same text. An invalid value (not a list, a name that is not a C identifier, more than 1,000 names) is a configuration error that stops every command with exit code 1, like every other configuration error. **Exit codes:** nothing changes without the key. With it, C and C++ files that use a listed macro now parse, so REF003 can report names those files lack and stop reporting `partial` for them, and tree-sitter fingerprints of code that uses a listed name can change.
 
+## [0.54.0] - 2026-12-15
+
+### Added
+
 - **Phase 4 precision corpus expansion, bounded MCP retrieval, and agent benchmark v4 (spec 122, `docguard.benchmarks-and-mcp-retrieval`).**
   - **Precision corpus expansion**: expanded `benchmarks/corpus.json` and `benchmarks/baseline.json` (and regenerated `cli/precision-evidence-data.mjs`) across ten previously unmeasured core doc-drift validators (`drift`/`DRF002`, `environment`/`ENV003`, `apiSurface`/`API005`, `schemaSync`/`SCH002`, `testSpec`/`TSP003`, `docQuality`/`DQ009`, `changelog`/`CHG001`, `traceability`/`TRC004`, `generatedStaleness`/`GST002`, and `crossReference`/`XRF001`), growing the corpus from 41 to 61 cases (16 validators measured, 95% Wilson precision lower bound `0.889741`).
   - **Bounded MCP retrieval tools**: added `docguard_search_docs` (section-ranked bounded search across canonical docs, specs, and instruction files with `docguard_read_section` read hints) and `docguard_requirement` (requirement resolution with spec status, `@implements` anchors, and `@req` tests) via `cli/scanners/mcp-retrieval.mjs` and `cli/commands/mcp.mjs`, enforcing `mcp-project-confinement`.
@@ -2082,6 +2086,60 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Safe mechanical writers & file transactions**: `replace-version` scopes by package name without corrupting unrelated tools or prereleases; `replace-count` refuses null `actualSource` and honors `docguard.collections.*` singular/plural stems; `replace-anchor` stays scoped to the matching file and line without mutating external URLs; `fix-memory` records consistent fingerprints; `sections.mjs` and `api-reference.mjs` ignore markdown/tilde fences; `commitFileTransaction()` rejects normalized duplicates and symlinks and reports rollback failures.
   - **Distribution & security hardening**: `action.yml` runs the pinned `docguard` binary, uses `$RUNNER_TEMP`, randomized heredocs, JSON.parse, paginated PR comments, exit-4 fail status, and explicit file staging; added `.dockerignore`, `git`, and non-root `USER node` in `Dockerfile`; pinned `docguard_cli/wrapper.py` and bounded `find_local_cli()`; added `ConfigError` / `throwOnError` and prototype-safe `deepMerge` in `cli/config.mjs`; hardened `docguard mcp` stdio/HTTP checks, `docguard_diagnose` verdicts, `docguard_anchors` filtered totals, `readSection` UTF-8 advancement, ReDoS-safe/symlink-safe `shared-ignore`, NUL-delimited `sensor-cache` renames, atomic `sensor` cache writes, root-confined `ratchet`, `{{value}}` evidence bounds, and `.env.*` / `.gitignore` security scanning.
   - **CLI, scanners & validators**: fixed `--help` subcommand routing, `retire --evidence` value parsing, `ci --threshold` validation, `guard --changed-only` working-tree union + role/kebab severity overrides, NUL-delimited git rename/diff helpers, `task-context` doc/chunk ranking, `import-graph` index/TS-ESM/`typeOnly` handling, multi-line Zod & balanced Go/Java/Kotlin/Rails schema extraction, Python `\U` / f-string / `match` / blueprint prefix fixes, lexer control-flow regex & PHP heredocs, Rust `r#"..."#` & `multilineStrings`, Go/Rust char classification, Express/Next `scanTier`, `spec-ids`/`spec-registry` cycle removal, `docs-sync` App Router `DSY003`, `doc-quality` fences/frontmatter/`DQ010` negations, `freshness` staged/gap handling, `SPR013` unapproved specs, `SPK010` `.git/` ignore, `REF` URL/fence skipping, and `docs-diff` tilde fences.
+
+### Budgets
+
+Budget-Exempt: bytes:mcp:tools/list — +1.8 KB (+18.5%) is two new MCP tools, `docguard_search_docs` and `docguard_requirement` (spec 122); their names, descriptions and input schemas are part of the list.
+Budget-Exempt: bytes:agent-task:as-built — +2.8 KB (+13%) measured on this repository: the task payload gains a `pointers` section (8 implementation files tagged for the task's requirements; empty at v0.53.0) and 1.3 KB more `excerpts` (spec 122).
+Budget-Exempt: bytes:agent-task:spec-lifecycle — +4.7 KB (+21.6%) measured on this repository: `pointers` grows from empty to 8 implementation files (2.5 KB) and `excerpts` by 1.4 KB (spec 122).
+Budget-Exempt: bytes:mcp:docguard_task_context — +5.2 KB (+22%), the same task payload as the spec-lifecycle agent task (same task text), so it grows by the same `pointers` and `excerpts` sections (spec 122).
+
+### Commits
+
+- docs(spec-119): describe the write-through symlink behavior of safeWrite (#749)
+- maint: 2026-12-14 — REF003 one-word members, OS env vars in ENV003 (issue 740 trial) (#748)
+- test, benchmarks: fix the two CI failures on main after specs 119-122 (#747)
+- test: update english-identity golden for v0.53.0 measuredOnRunningVersion
+- chore: regenerate llms bundles after merging v0.53.0
+- Merge remote-tracking branch 'origin/main'
+- chore: refresh spec observations after safeWrite fix
+- fix: resolve non-existent parent dirs and markerless roots cleanly in safeWrite
+- chore: refresh anchors, spec observations, and llms bundle after follow-up fixes
+- fix: report consolidated .docguard/ paths, stop mcp-retrieval on total-byte cap, and harden tests
+- fix: align SEC010 pattern fallback, tracked .env check, and git-unavailable fallback
+- fix: clarify v4 README freeze history and add --smoke-mcp verification mode
+- fix: compute anchor extractor identity over full transitive import closure
+- docs: document package.json releaseDate rebase step for v0.53.0
+- fix: allow inside-project symlink writes in safeWrite and fail cleanly on escaping symlinks
+- fix: preserve real directory paths over redundant directory symlinks in walkFiles
+- fix: parse IPv6 bind hosts and Host headers cleanly in MCP HTTP
+- fix: resolve file-kinds, glossary-compat, release-ab, git-hermeticity, and verdict-contract regressions
+- chore: refresh llms bundle, spec observations, and individually verified anchors
+- test: align @req tags, remove vacuous checks, and add Phase 1 behavior tests
+- fix: keep @implements docblocks attached to landingCommits and readRatchetSources
+- fix: restore baseline limitations, AGENTS.md rules, and align specs 119-122 and CHANGELOG
+- fix: configure git safe.directory /workspace in Dockerfile for bind mounts
+- fix: bound mcp-retrieval/js-ast caches, paginate freshness git log, and freeze cached lists
+- fix: align CLI banner, support PHP 7.3+ heredocs, fix changelog ping-pong and sensor-cache keys
+- fix: evaluate SEC010 .gitignore rules with git check-ignore and pattern fallback
+- fix: follow inside-repo symlinks in walkFiles and record escaping symlinks
+- fix: allow wildcard MCP HTTP Host headers with API key and add --allowed-hosts
+- fix: reject dangling symlinks in ratchet insideProject and guard safeWrite
+- fix: include lexer submodules in extractor and memory-plan identity hashes
+- fix: update package.json releaseDate in scheduled release workflow
+- fix: complete .docguard/ state path resolution, gitattributes, and duplicate warnings
+- fix: preserve existing baseline on init --baseline and refuse on coverage gaps
+- fix: wire DocGuard MCP server for v4 mcp-retrieval trials and record tool calls
+- fix: revert self-approval and completion footers on specs 119-122
+- fix: avoid passing array index as max length to clean() in spec-outcomes
+- fix: remove duplicate CHANGED_FILES env key in action.yml
+- chore: record approval and verified completion for specs/119-trust-and-safety-fixes, specs/120-fast-core-and-architecture, specs/121-dx-onboarding-and-ux, specs/122-benchmarks-and-mcp-retrieval
+- chore: clear SPK003/SPK004 on specs/121-dx-onboarding-and-ux and specs/122-benchmarks-and-mcp-retrieval and pin v4 codex-cli 0.177.4
+- chore: add SC-@req tags and fixture assetPaths for specs/119-trust-and-safety-fixes, specs/120-fast-core-and-architecture, specs/121-dx-onboarding-and-ux, specs/122-benchmarks-and-mcp-retrieval
+- feat: Phase 4 precision corpus expansion, bounded MCP retrieval tools & agent benchmark v4 (specs/122)
+- feat: Phase 3 Day-1 onboarding, --alcoa, .docguard/ state consolidation, warning exit ergonomics & concise AGENTS.md (specs/121)
+- perf: Phase 2 fast core, unified validator registry, lazy CLI, modular lexer & slim tarball (specs/120)
+- fix: Phase 1 trust, safety, security, CLI, scanner and validator fixes (specs/119-trust-and-safety-fixes)
 
 ## [0.53.0] - 2026-12-14
 
@@ -2380,66 +2438,8 @@ Exit codes: a project with `"security": true` (or `architecture: true`, or the `
     (info). Every writer now leaves one line per link, in order.
   - **Added.** `docguard anchors merge --check` (exit 2 when the lock is not one
     line per link) and `--write` (normalize it, list each link that still needs
-    review with its `anchors accept --file …` command). It also resolves git
-    conflict markers, so a project that dropped `merge=union` repairs a
-    conflicted lock in one command: `docguard anchors merge --write`. Guard
-    reports a lock with markers as `ANC005` and names that command.
-  - The lock format is unchanged; 0.48.0 reads what this version writes.
 
-- **Tests: a fixture commit no longer starts git background maintenance.** `FIXTURE_GIT`
-  now sets `gc.auto=0` and `maintenance.auto=false`, as CI already does globally, so a
-  detached run cannot hold `.git/objects/maintenance.lock` while a test snapshots a fixture
-  (the "writes nothing" tests of spec 097 failed intermittently on machines without that
-  setting).
-- **Security: the word `example` no longer hides a secret-shaped value just by
-  appearing in it.** This change ADDS findings. Before, any value containing
-  `example` anywhere (any case) was dropped silently, so
-  `"k8Jd93kfLQ0exampleZp2Wm7xR41abc"` produced no `SEC002` while the same value
-  without the word did. Now `example` exempts a value only as a whole segment
-  (split on separators and camelCase boundaries) or at the start of the value,
-  the rule already used for `placeholder`, `synthetic`, `dummy` and `changeme`.
-  `EXAMPLE_API_KEY`, `my-example-token` and `exampleSecret123` stay exempt; the
-  exact AWS documentation credentials keep their own exact-match exceptions:
-  the access key `AKIAIOSFODNN7EXAMPLE` and the secret access keys
-  `wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY` and
-  `je7MtGbClwBF/2Zp9Utk/h3yCo8nvbEXAMPLEKEY`. Known consequence: a word buried
-  in an unbroken run, such as `"myexamplepassword1"`, is now reported (`SEC001`).
-  Findings that can appear: `SEC002` (and `SEC001`, `SEC003`, `SEC004` for
-  values of those kinds). Baselines and `docguard:ignore` pragmas cover a value
-  you have reviewed (#655).
-- **The test suite, benchmarks and tools no longer leave temporary directories
-  behind** (#662). Every fixture directory comes from one helper that removes it
-  when the test, the file or the process ends, including on failure, Ctrl-C and
-  SIGTERM, and `npm run test:temp-leaks` proves a full run leaves none.
-
-### Budgets
-
-Budget-Exempt: bytes:llms-full.txt — +42 KB (14.5%) is this release's new documentation: docs/languages.md and the language sections (spec 104, including the reviewed Portuguese and Spanish label tables), the file-kind rule (spec 100), one-commit completion and stale re-close (specs 101, 103) and the anchor-lock merge (spec 102), bundled for agents
-
-### Commits
-
-- fix(docs): Portuguese and Spanish labels reviewed by a native speaker; Spec Kit (obrigatório) headings match (spec 104) (#701)
-- test(docs): fixture projects per language, final English A/B and NFC headings (spec 104 stage 5) (#699)
-- feat(docs): init and generate write language-ready documents; explain names ids and aliases (spec 104 stage 4) (#698)
-- perf(specs): completion over a wide range (batched git reads, indexed mentions) (#697)
-- feat(docs): text metrics skip what they cannot read; language-not-supported in strict (spec 104 stage 3) (#696)
-- fix(aidlc): backtickRefs output stays linear in its input (#693) (#695)
-- feat(docs): changelog, decision records and Spec Kit sections in pt-BR and es (spec 104 stage 2) (#694)
-- feat(docs): required sections in any language; pt-BR and es heading sets (spec 104 stage 1) (#692)
-- fix(sections): a section marker without id= opens no bounded block (spec 104 stage 0) (#691)
-- spec(104): documents in any language (issue 644) (#690)
-- feat(files): mirrors are checked once and drift is reported (spec 100 stage 3) (#687)
-- feat(specs): warn when a closed spec's evidence changes; one command re-closes them (spec 103) (#688)
-- perf(tests): the benchmark suites run the corpus once and leave headroom under the runtime ceiling (#689)
-- perf(guard): ask git once per scan, not per spec; the budget job fits its bound again (#686)
-- feat(files): every validator uses the shared file-kind rule; copies never stand in for or hide this project's files (spec 100 stage 2) (#685)
-- spec(093-095): complete with the one-commit flow (#683)
-- feat(specs): close a spec in one commit; completion records survive squash and rebase (spec 101) (#682)
-- fix(anchors): the lock merges cleanly; duplicates from a union merge are resolved, not refused (spec 102) (#681)
-- feat(files): one rule for copied files; template and fixture instruction copies leave the role (specs 099, 100 stage 1) (#680)
-- spec(098): reanchor completion after squash merge (#679)
-
-<!-- truncated: 6944 more lines — read CHANGELOG.md directly -->
+<!-- truncated: 7002 more lines — read CHANGELOG.md directly -->
 
 ---
 
@@ -2832,4 +2832,4 @@ Run `docguard guard --format json` and gate on `exitCode` (`0`, `1`, `2`, `3`, `
 
 
 ---
-Generated by DocGuard v0.53.0 | [docguard-cli](https://www.npmjs.com/package/docguard-cli)
+Generated by DocGuard v0.54.0 | [docguard-cli](https://www.npmjs.com/package/docguard-cli)
