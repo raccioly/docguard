@@ -12696,15 +12696,15 @@
         "artifacts": [
           {
             "path": "specs/124-ignore-macros/spec.md",
-            "digest": "sha256:d684144703598e8c011009aad4c0a1a9950c134aae1ce62a9039ef35927dcad9"
+            "digest": "sha256:4f26c142c221bdc8f9fa054bbb93d1ebeb21fb9011d4b2bcda3e08afc042454c"
           },
           {
             "path": "specs/124-ignore-macros/plan.md",
-            "digest": "sha256:2760b96dc4ca7b292c30e4856a34152f36ad16d1066cf16262100387408aae73"
+            "digest": "sha256:ad762caeccb472ab2a1f77ea6e61a801bbc261bebc11361300714197f1d2d6da"
           },
           {
             "path": "specs/124-ignore-macros/tasks.md",
-            "digest": "sha256:06eb35d6ebddd6ea46dbdbc1d9132f1df84c8c4d0235440e700eb985e9f57268"
+            "digest": "sha256:5d61fed48decdb02f02ef42466f3d899e8f4ee77bce19acdf1b50eb25b9ac349"
           }
         ],
         "taskCompletion": {
@@ -12712,6 +12712,16 @@
           "total": 7
         },
         "implementationEvidence": [
+          {
+            "requirementId": "FR-001",
+            "file": "cli/shared-ignore-macros.mjs",
+            "line": 6
+          },
+          {
+            "requirementId": "FR-002",
+            "file": "cli/scanners/ts-macros.mjs",
+            "line": 15
+          },
           {
             "requirementId": "FR-003",
             "file": "cli/scanners/ts-anchors.mjs",
@@ -16640,7 +16650,7 @@
           {
             "requirementId": "FR-015",
             "file": "cli/config.mjs",
-            "line": 265
+            "line": 264
           },
           {
             "requirementId": "FR-016",
@@ -18029,7 +18039,7 @@
           {
             "requirementId": "FR-010",
             "file": "cli/config.mjs",
-            "line": 264
+            "line": 263
           },
           {
             "requirementId": "FR-011",

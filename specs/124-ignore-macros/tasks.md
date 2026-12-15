@@ -9,7 +9,7 @@
 
 ## Phase 2: Implementation
 
-- [ ] T002 FR-001: validation, `ConfigError` exit code 2, schema.
+- [ ] T002 FR-001: validation, `ConfigError` with the usual exit code 1, schema.
 - [ ] T003 FR-002: `blankMacros` in `cli/scanners/ts-macros.mjs`.
 - [ ] T004 FR-003, FR-004: `prepareTreeSitter`, `treeSitterBatch`, `prepareNativeReader`, anchor cache identity.
 

@@ -128,18 +128,18 @@ describe('the configuration key (FR-001)', () => {
   });
 
   for (const [label, value] of Object.entries(BAD)) {
-    it(`rejects ${label}: ConfigError with exit code 2, naming the key`, () => {
+    it(`rejects ${label}: ConfigError and exit code 1, naming the key`, () => {
       assert.match(ignoreMacrosProblem(value) || '', /anchors\.treeSitter\.ignoreMacros/);
       const dir = configDir(value);
-      assert.throws(() => loadConfig(dir, { throwOnError: true }), err => err instanceof ConfigError && err.exitCode === 2 && /anchors\.treeSitter\.ignoreMacros/.test(err.message));
+      assert.throws(() => loadConfig(dir, { throwOnError: true }), err => err instanceof ConfigError && /anchors\.treeSitter\.ignoreMacros/.test(err.message));
       const run = spawnSync(process.execPath, [CLI, 'guard', '--dir', dir], { encoding: 'utf8', env: { ...process.env, DOCGUARD_NO_UPDATE_HINT: '1' } });
-      assert.equal(run.status, 2, run.stderr);
+      assert.equal(run.status, 1, run.stderr);
       assert.match(run.stderr, /anchors\.treeSitter\.ignoreMacros/);
       assert.doesNotMatch(run.stderr, /\n\s+at /, 'no stack trace');
     });
   }
 
-  it('other configuration errors keep exit code 1', () => {
+  it('exits like every other configuration error (exit code 1, never 2, which guard uses for warnings)', () => {
     const dir = project({ '.docguard.json': JSON.stringify({ findingSeverity: { NOPE1: 'high' } }) });
     const run = spawnSync(process.execPath, [CLI, 'guard', '--dir', dir], { encoding: 'utf8', env: { ...process.env, DOCGUARD_NO_UPDATE_HINT: '1' } });
     assert.equal(run.status, 1, run.stderr);

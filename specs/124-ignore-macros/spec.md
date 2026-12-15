@@ -22,7 +22,7 @@ The tree-sitter tier parses source text as written. It does not run the preproce
 2. **C and C++ only.** Macros are a preprocessor feature. A Go, Rust or Java identifier with the same spelling is code, so files read with any other grammar are never changed.
 3. **Only identifier tokens are blanked.** DocGuard's C and C++ pattern lexer finds them. Comments, string and character literals, raw strings and preprocessor lines (`#define AAX_CALLBACK`, `#ifdef AAX_OVERRIDE`) are kept as written, so a macro's own definition still reads as a definition.
 4. **Columns are kept.** Each blanked name becomes the same number of spaces. Names are ASCII identifiers, so every other character keeps its line, column and byte offset, and every location DocGuard reports stays exact.
-5. **An invalid value is a configuration error with exit code 2.** It stops every command, whether or not the tier is on. The maintainer's brief asks for exit code 2 for this key. The other configuration errors keep their current exit code 1, so nothing changes for a project without the key.
+5. **An invalid value is a configuration error with exit code 1, like every other configuration error.** It stops every command, whether or not the tier is on. Exit code 2 was considered and rejected (2026-12-15, the maintainer's correction): for `guard` it means "warnings only", so a script could not tell a broken configuration from a run with warnings.
 6. **The key without `artifacts` is valid and has no effect.** It is checked anyway, so a mistake is found before the tier is turned on.
 7. **The anchor cache knows the list.** A non-empty list is part of the anchor cache identity, so a change to it parses the C and C++ files again. The tier label recorded in each anchor (`treesitter@<hash>`) is unchanged, so anchors in other languages do not change.
 
@@ -38,7 +38,7 @@ The tree-sitter tier parses source text as written. It does not run the preproce
 
 ### User Story 3 - A wrong value is a clear configuration error (Priority: P1)
 
-**Independent Test**: `.docguard.json` sets `ignoreMacros` to a string, a list with a number, a list with `""`, a list with `AAX-CALLBACK`, and a list of 1,001 names. Each makes `docguard guard` exit 2 with one message that names the key and the problem. `loadConfig(dir, { throwOnError: true })` throws `ConfigError` with exit code 2. No command crashes.
+**Independent Test**: `.docguard.json` sets `ignoreMacros` to a string, a list with a number, a list with `""`, a list with `AAX-CALLBACK`, and a list of 1,001 names. Each makes `docguard guard` exit 1, as every other configuration error does, with one message that names the key and the problem. `loadConfig(dir, { throwOnError: true })` throws `ConfigError`. No command crashes or prints a stack trace.
 
 ### Edge Cases
 
@@ -53,7 +53,7 @@ The tree-sitter tier parses source text as written. It does not run the preproce
 
 ### Functional Requirements
 
-- **FR-001**: `.docguard.json` accepts `anchors.treeSitter.ignoreMacros`: an array of at most 1,000 strings, each a C identifier (`^[A-Za-z_][A-Za-z0-9_]*$`) of at most 128 characters. Anything else is a configuration error with a message that names the key and the problem, and exit code 2.
+- **FR-001**: `.docguard.json` accepts `anchors.treeSitter.ignoreMacros`: an array of at most 1,000 strings, each a C identifier (`^[A-Za-z_][A-Za-z0-9_]*$`) of at most 128 characters. Anything else is a configuration error with a message that names the key and the problem, and the exit code of every other configuration error (1).
 - **FR-002**: Before the tree-sitter tier parses a C or C++ file, each identifier token whose text is a listed name is replaced with spaces of the same length. Comments, literals and preprocessor lines are kept. Files in other languages are never changed.
 - **FR-003**: The replacement happens in the one function every reader uses to parse (`treeSitterBatch`), so REF003's names reader, the anchor resolver and the `native-initializer` adapter parse the same text.
 - **FR-004**: A non-empty list is part of the anchor cache identity. Without the key, the identity, the tier label and every result are as before.

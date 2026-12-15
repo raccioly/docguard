@@ -200,10 +200,10 @@ export function loadConfig(projectDir, opts = {}) {
       applyLabelConfig(merged);
       applyGlossaryConfig(merged);
 
-      // docguard.ignore-macros#FR-001: a bad macro list stops every command with exit code 2, tier on or off.
+      // docguard.ignore-macros#FR-001: a bad macro list stops every command like any other configuration error, tier on or off.
       const ignoreMacros = merged.anchors?.treeSitter?.ignoreMacros;
       const macroProblem = ignoreMacros === undefined ? null : ignoreMacrosProblem(ignoreMacros);
-      if (macroProblem) throw Object.assign(new Error(macroProblem), { exitCode: 2 });
+      if (macroProblem) throw new Error(macroProblem);
 
       // FR-001: a malformed `enforcement` is a configuration error, reported like
       // a bad findingSeverity. The key is never defaulted here, so a run can tell
@@ -234,10 +234,9 @@ export function loadConfig(projectDir, opts = {}) {
       mergeIgnoreFile(projectDir, merged);
       return applyDocRoles(projectDir, merged);
     } catch (e) {
-      // An error that carries its own exit code keeps it (docguard.ignore-macros#FR-001); every other one exits 1.
-      if (opts.throwOnError) throw Object.assign(new ConfigError(e.message), e.exitCode ? { exitCode: e.exitCode } : {});
+      if (opts.throwOnError) throw new ConfigError(e.message);
       console.error(`${c.red}Error parsing .docguard.json: ${e.message}${c.reset}`);
-      process.exit(e.exitCode || 1);
+      process.exit(1);
     }
   }
 
