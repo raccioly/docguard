@@ -19,7 +19,7 @@ import { roleDocument } from '../shared-doc-role-hint.mjs';
 
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
-import { describeLanguageCounts, grepEnvUsage, resolveSourceRoots, summarizeTiers, tierFor } from '../shared-source.mjs';
+import { describeLanguageCounts, grepEnvUsage, isSystemEnvVar, resolveSourceRoots, summarizeTiers, SYSTEM_ENV_VARS, tierFor } from '../shared-source.mjs';
 import { shouldIgnore } from '../shared-ignore.mjs';
 import { sectionState } from '../shared.mjs';
 import { acceptedFormsHint, LANGUAGE_NOT_SUPPORTED, unsupportedEntry } from '../shared-labels.mjs';
@@ -204,13 +204,8 @@ export function validateEnvironment(projectDir, config) {
     // causing asymmetric flagging between diff and this validator. Apps
     // legitimately treat NODE_ENV as app config; keep the list to vars that
     // no sane application would read as runtime config.
-    const SYSTEM = new Set([
-      'PATH','HOME','USER','USERNAME','SHELL','PWD','OLDPWD','TMPDIR','TEMP','TMP',
-      'LANG','LC_ALL','LC_CTYPE','LC_MESSAGES','TZ',
-      'EDITOR','VISUAL','PAGER','TERM','COLORTERM',
-      'DISPLAY','SSH_AUTH_SOCK','SSH_CONNECTION','SSH_TTY',
-      'XDG_CONFIG_HOME','XDG_DATA_HOME','XDG_CACHE_HOME','XDG_RUNTIME_DIR',
-    ]);
+    // One list, shared with `docguard diff` (docguard.native-trial-fixes#FR-002).
+    const SYSTEM = SYSTEM_ENV_VARS;
     let m;
     while ((m = varRe.exec(content)) !== null) {
       if (m[1].length < 3) continue; // 'OK' / 'ID' etc. are too short to be env var refs
@@ -255,8 +250,11 @@ export function validateEnvironment(projectDir, config) {
 
     // Only assess when code actually reads env vars — otherwise the check is
     // vacuous (always passes) and would just inflate the count.
-    if (codeUsed.size > 0) {
-      const usedButUndocumented = [...codeUsed].filter(v => !documented.has(v));
+    // docguard.native-trial-fixes#FR-002: system variables are skipped on the code side too, as on the docs side
+    // above; otherwise a read of HOME could never count as documented.
+    const appUsed = [...codeUsed].filter(v => !isSystemEnvVar(v));
+    if (appUsed.length > 0) {
+      const usedButUndocumented = appUsed.filter(v => !documented.has(v));
       total++;
       if (usedButUndocumented.length === 0) {
         passed++;

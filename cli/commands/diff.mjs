@@ -12,7 +12,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename } from 'node:path';
 import { c } from '../shared.mjs';
-import { collectEnvVars, describeLanguageCounts, grepEnvUsage } from '../shared-source.mjs';
+import { collectEnvVars, describeLanguageCounts, grepEnvUsage, SYSTEM_ENV_VARS } from '../shared-source.mjs';
 import { detectCodeTechnologyEvidence } from '../scanners/tech-stack.mjs';
 import { resolveDocRole } from '../shared-doc-roles.mjs';
 import { parseApiReferenceDoc, compareEndpoints } from '../scanners/api-doc.mjs';
@@ -271,22 +271,8 @@ export function diffEntities(dir, config = {}) {
 // Rule of thumb for inclusion: would a sane Node/Python/Go app ever
 // `process.env.X` this name and treat it as app config? If yes → NOT a
 // system var. PATH/HOME/SHELL/TERM never satisfy that bar.
-const SYSTEM_ENV_VARS = new Set([
-  // POSIX shell / OS
-  'PATH', 'HOME', 'USER', 'USERNAME', 'SHELL', 'PWD', 'OLDPWD',
-  'TMPDIR', 'TEMP', 'TMP',
-  // Locale
-  'LANG', 'LC_ALL', 'LC_CTYPE', 'LC_MESSAGES', 'TZ',
-  // Terminal / interactive
-  'EDITOR', 'VISUAL', 'PAGER', 'TERM', 'COLORTERM',
-  // SSH / Display
-  'DISPLAY', 'SSH_AUTH_SOCK', 'SSH_CONNECTION', 'SSH_TTY',
-  // XDG base directory spec
-  'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_CACHE_HOME', 'XDG_RUNTIME_DIR',
-  // NOTE: NODE_ENV / CI / GITHUB_* used to be here. Removed in v0.17.1
-  // because apps DO read them as app config (e.g. NODE_ENV=production
-  // gates branching in nearly every Node.js app).
-]);
+// The list lives in shared-source.mjs, shared with the Environment validator
+// (docguard.native-trial-fixes#FR-002).
 
 export function diffEnvVars(dir, config = {}) {
   const envDocPath = resolveDocRole(dir, config, 'environment');
@@ -310,7 +296,8 @@ export function diffEnvVars(dir, config = {}) {
   // in code — the same set generate and generate --plan document
   // (docguard.generated-docs-consistency#FR-008).
   const used = grepEnvUsage(dir, config);
-  const codeVars = new Set(collectEnvVars(dir, config, used).map(v => v.name));
+  // System variables are skipped on the code side too (docguard.native-trial-fixes#FR-002).
+  const codeVars = new Set(collectEnvVars(dir, config, used).map(v => v.name).filter(name => !SYSTEM_ENV_VARS.has(name)));
   // A language with no env patterns makes "documented but not found in code"
   // weak evidence: say which files were not read, as the Environment validator
   // does (docguard.fallback-language-coverage#FR-004).

@@ -393,6 +393,40 @@ const RUNNER_ENV_VARS = new Set([
 ]);
 const RUNNER_ENV_PREFIXES = ['GITHUB_', 'RUNNER_', 'VITEST_', 'JEST_', 'CIRCLE_', 'GITLAB_CI'];
 
+/**
+ * Operating-system variables: set by the OS, the shell or the terminal, never
+ * by the application's deployer. No sane application documents PATH or HOME as
+ * its configuration, so the environment checks skip them on BOTH sides: in the
+ * documentation (a prose mention is not a definition) and in code (a read is
+ * not undocumented configuration). One list for the Environment validator and
+ * `docguard diff` (docguard.native-trial-fixes#FR-002).
+ *
+ * Rule of thumb for inclusion: would a sane app read this name and treat it as
+ * app config? If yes, it is NOT a system var. NODE_ENV / CI / GITHUB_* were
+ * here once and were removed in v0.17.1, because apps do read them as config.
+ */
+export const SYSTEM_ENV_VARS = Object.freeze(new Set([
+  // POSIX shell / OS
+  'PATH', 'HOME', 'USER', 'USERNAME', 'SHELL', 'PWD', 'OLDPWD',
+  'TMPDIR', 'TEMP', 'TMP',
+  // Locale
+  'LANG', 'LC_ALL', 'LC_CTYPE', 'LC_MESSAGES', 'TZ',
+  // Terminal / interactive
+  'EDITOR', 'VISUAL', 'PAGER', 'TERM', 'COLORTERM',
+  // SSH / Display
+  'DISPLAY', 'SSH_AUTH_SOCK', 'SSH_CONNECTION', 'SSH_TTY',
+  // XDG base directory spec
+  'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_CACHE_HOME', 'XDG_RUNTIME_DIR',
+]));
+
+/**
+ * True when `name` is an operating-system variable (SYSTEM_ENV_VARS).
+ * @implements docguard.native-trial-fixes#FR-002
+ */
+export function isSystemEnvVar(name) {
+  return SYSTEM_ENV_VARS.has(name);
+}
+
 /** True when `name` is a runner/CI/SDK-injected var, not product config. */
 export function isRunnerEnvVar(name) {
   if (RUNNER_ENV_VARS.has(name)) return true;
