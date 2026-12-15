@@ -337,6 +337,10 @@ describe('one-time measurements, recorded', () => {
   // @req docguard.language-registry#SC-001
   // @req docguard.language-registry#SC-002
   it('107: the suite and the A/B', () => recorded('107-language-registry', ['SC-001', 'SC-002']));
+  // @req docguard.audit-code-fixes#SC-001
+  // @req docguard.audit-code-fixes#SC-002
+  // @req docguard.audit-code-fixes#SC-003
+  it('125: the failing tests, the suite, guard on DocGuard and the A/B', () => recorded('125-audit-code-fixes', ['SC-001', 'SC-002', 'SC-003']));
   // @req docguard.analysis-disclosure#SC-001
   // @req docguard.analysis-disclosure#SC-002
   it('108: the suite and the A/B', () => recorded('108-analysis-disclosure', ['SC-001', 'SC-002']));

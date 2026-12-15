@@ -1,7 +1,7 @@
 ---
 name: docguard-fix
 description: AI-driven documentation repair with structured research workflow, template-aware
-  generation, and quality validation loops. Generates or fixes canonical documentation
+  generation, and quality validation loops. Generates or fixes canonical docs
   by researching the actual codebase, not using placeholders. Iterates until guard passes.
 compatibility: Requires DocGuard CLI installed (npm i -g docguard-cli, or npx --yes docguard-cli@0.54.0)
 metadata:
@@ -31,7 +31,7 @@ If no arguments, fix ALL issues found by `docguard diagnose`.
 
 ## Goal
 
-Research the actual codebase to generate or repair canonical documentation that passes DocGuard's configurable guard suite. This skill replaces generic templates with real, project-specific content and iterates until quality checks pass.
+Research the actual codebase to generate or repair canonical docs that passes DocGuard's configurable guard suite. This skill replaces generic templates with real, project-specific content and iterates until quality checks pass.
 
 ## Operating Constraints
 

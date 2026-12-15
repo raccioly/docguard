@@ -54,7 +54,7 @@ CLI_CMD=$(find_docguard_cli "$PROJECT_ROOT") || {
 
 cd "$PROJECT_ROOT"
 
-# Canonical documents to check
+# Canonical docs to check
 CANONICAL_DOCS=(
     "docs-canonical/ARCHITECTURE.md"
     "docs-canonical/DATA-MODEL.md"
@@ -119,7 +119,8 @@ if $JSON_MODE; then
         EXTRAS=$(printf '%s' "$GUARD_OUTPUT" | node -e '
           const d=JSON.parse(require("fs").readFileSync(0,"utf8"));
           const exit=Number(process.argv[2]);
-          if(!Number.isInteger(d.exitCode) || d.exitCode<0 || d.exitCode>4 || d.exitCode!==exit ||
+          if(!["PASS","WARN","FAIL"].includes(d.status) ||
+             !Number.isInteger(d.exitCode) || d.exitCode<0 || d.exitCode>4 || d.exitCode!==exit ||
              !Number.isInteger(d.passed) || !Number.isInteger(d.total) ||
              d.passed<0 || d.total<d.passed) throw Error("Invalid DocGuard guard report");
           const fields={score:Number(process.argv[1]),guardPass:d.passed,guardTotal:d.total,guardStatus:d.status,guardExitCode:d.exitCode,guardOutcome:d.outcome??null};
@@ -136,7 +137,7 @@ else
     echo "DocGuard Project: $PROJECT_ROOT"
     echo "CLI: $CLI_CMD"
     echo ""
-    echo "Canonical Documents:"
+    echo "Canonical Docs:"
     for doc in "${CANONICAL_DOCS[@]}"; do
         if [ -f "$PROJECT_ROOT/$doc" ]; then
             version=$(extract_metadata "$PROJECT_ROOT/$doc" "version" 2>/dev/null || echo "?")

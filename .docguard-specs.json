@@ -2246,7 +2246,7 @@
         "artifacts": [
           {
             "path": "specs/125-audit-code-fixes/spec.md",
-            "digest": "sha256:7df22ac2bb2adc8b36746592c3e11fb74d20b8f466100df03ab13789a25c7886"
+            "digest": "sha256:18d4dbc3faa9ed714f1850f94f3f2c9bcecd2e5766ac3a0aaa9a4be7ebdee7fe"
           },
           {
             "path": "specs/125-audit-code-fixes/plan.md",
@@ -2261,8 +2261,70 @@
           "checked": 0,
           "total": 8
         },
-        "implementationEvidence": [],
-        "testEvidence": []
+        "implementationEvidence": [
+          {
+            "requirementId": "FR-001",
+            "file": "cli/scanners/anchor-cache.mjs",
+            "line": 28
+          }
+        ],
+        "testEvidence": [
+          {
+            "requirementId": "FR-001",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 6
+          },
+          {
+            "requirementId": "FR-002",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 7
+          },
+          {
+            "requirementId": "FR-003",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 8
+          },
+          {
+            "requirementId": "FR-004",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 9
+          },
+          {
+            "requirementId": "FR-005",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 10
+          },
+          {
+            "requirementId": "FR-006",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 11
+          },
+          {
+            "requirementId": "FR-007",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 12
+          },
+          {
+            "requirementId": "FR-008",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 13
+          },
+          {
+            "requirementId": "FR-009",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 14
+          },
+          {
+            "requirementId": "FR-010",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 15
+          },
+          {
+            "requirementId": "FR-011",
+            "file": "tests/audit-code-fixes.test.mjs",
+            "line": 16
+          }
+        ]
       }
     },
     {
@@ -15590,7 +15652,7 @@
           {
             "requirementId": "FR-005",
             "file": "cli/docguard.mjs",
-            "line": 817
+            "line": 819
           },
           {
             "requirementId": "FR-006",
@@ -18566,7 +18628,7 @@
           {
             "requirementId": "FR-001",
             "file": "cli/docguard.mjs",
-            "line": 1037
+            "line": 1039
           },
           {
             "requirementId": "FR-001",
@@ -18576,17 +18638,17 @@
           {
             "requirementId": "FR-002",
             "file": "cli/docguard.mjs",
-            "line": 1038
+            "line": 1040
           },
           {
             "requirementId": "FR-003",
             "file": "cli/docguard.mjs",
-            "line": 1039
+            "line": 1041
           },
           {
             "requirementId": "FR-004",
             "file": "cli/docguard.mjs",
-            "line": 1040
+            "line": 1042
           },
           {
             "requirementId": "FR-005",
@@ -20861,7 +20923,7 @@
           {
             "requirementId": "FR-041",
             "file": "cli/scanners/anchor-cache.mjs",
-            "line": 24
+            "line": 27
           },
           {
             "requirementId": "FR-041",
@@ -21334,7 +21396,7 @@
           {
             "requirementId": "FR-010",
             "file": "action.yml",
-            "line": 211
+            "line": 218
           }
         ],
         "testEvidence": [
@@ -23622,7 +23684,7 @@
           {
             "requirementId": "FR-010",
             "file": "cli/docguard.mjs",
-            "line": 1128
+            "line": 1130
           },
           {
             "requirementId": "FR-011",
@@ -24529,7 +24591,7 @@
         "artifacts": [
           {
             "path": "specs/119-trust-and-safety-fixes/spec.md",
-            "digest": "sha256:563cc9bf4ff1d79027ae146c13c74eef1a70572561ef3960827ad84caa7ff60c"
+            "digest": "sha256:4d30d7c4441d6133dd6543bf842243ecf8b62cab21edd49b86d77846e47857fc"
           },
           {
             "path": "specs/119-trust-and-safety-fixes/plan.md",
@@ -25110,22 +25172,22 @@
           {
             "requirementId": "FR-001",
             "file": "cli/release-age.mjs",
-            "line": 16
+            "line": 18
           },
           {
             "requirementId": "FR-002",
             "file": "cli/release-age.mjs",
-            "line": 17
+            "line": 19
           },
           {
             "requirementId": "FR-003",
             "file": "cli/release-age.mjs",
-            "line": 18
+            "line": 20
           },
           {
             "requirementId": "FR-005",
             "file": "cli/release-age.mjs",
-            "line": 19
+            "line": 21
           }
         ],
         "testEvidence": [

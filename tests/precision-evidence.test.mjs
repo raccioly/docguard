@@ -157,7 +157,7 @@ describe('guard precision evidence block', () => {
     const measured = spawnSync(process.execPath, [CLI, 'explain', 'SEC005'], { encoding: 'utf8' });
     assert.equal(measured.status, 0, measured.stderr);
     assert.match(measured.stdout, /Benchmark evidence:/);
-    assert.match(measured.stdout, /Precision 100% \(95% 56\.6%–100%\) over 5 labelled finding\(s\)\./);
+    assert.match(measured.stdout, /Precision 100% \(95% 56\.6%–100%\) over 5 labeled finding\(s\)\./);
 
     const unmeasured = spawnSync(process.execPath, [CLI, 'explain', 'DQ007'], { encoding: 'utf8' });
     assert.equal(unmeasured.status, 0, unmeasured.stderr);
@@ -209,11 +209,11 @@ describe('architecture evidence', () => {
   it('refuses to quote ARC001 on its own below the reporting floor and names the tier it falls back to', () => {
     const cell = PRECISION_EVIDENCE.byCode.ARC001;
     assert.ok(cell.precisionDenominator < DEFAULT_MIN_N);
-    assert.equal(cell.quotable, false, 'a single labelled finding cannot publish a rate');
+    assert.equal(cell.quotable, false, 'a single labeled finding cannot publish a rate');
     assert.ok(cell.precisionInterval[0] < 1, 'the Wilson lower bound is the honest read');
     assert.ok(cell.backoff, 'a measured cell below the floor names a coarser measured tier');
     assert.ok(['validator', 'aggregate'].includes(cell.backoff.tier));
-    assert.match(describeEvidenceForCode('ARC001').join(' '), /Measured on 2 labelled case/);
+    assert.match(describeEvidenceForCode('ARC001').join(' '), /Measured on 2 labeled case/);
   });
 
   it('still reports the other architecture codes as never benchmarked', () => {

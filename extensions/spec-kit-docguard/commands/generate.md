@@ -1,5 +1,5 @@
 ---
-description: "Reverse-engineer canonical documentation from existing codebase"
+description: "Reverse-engineer canonical docs from existing codebase"
 handoffs:
   - label: Validate Generated Docs
     agent: docguard.guard
@@ -11,7 +11,7 @@ handoffs:
 
 # DocGuard Generate
 
-Scans your codebase (JS/TS, Python, Rust, Go, Java/Kotlin, Ruby, PHP, C# — polyglot/monorepo-aware) and generates the canonical documentation memory: ARCHITECTURE.md, DATA-MODEL.md, TEST-SPEC.md, SECURITY.md, ENVIRONMENT.md, API-REFERENCE.md, SCREENS.md.
+Scans your codebase (JS/TS, Python, Rust, Go, Java/Kotlin, Ruby, PHP, C# — polyglot/monorepo-aware) and generates the canonical docs memory: ARCHITECTURE.md, DATA-MODEL.md, TEST-SPEC.md, SECURITY.md, ENVIRONMENT.md, API-REFERENCE.md, SCREENS.md.
 
 Two modes:
 
