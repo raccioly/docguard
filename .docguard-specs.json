@@ -1244,7 +1244,7 @@
           {
             "requirementId": "FR-005",
             "file": ".github/workflows/ci.yml",
-            "line": 411
+            "line": 412
           }
         ],
         "testEvidence": [
@@ -1758,12 +1758,12 @@
           {
             "requirementId": "FR-002",
             "file": "cli/scanners/anchors.mjs",
-            "line": 482
+            "line": 484
           },
           {
             "requirementId": "FR-002",
             "file": "cli/scanners/anchors.mjs",
-            "line": 489
+            "line": 491
           },
           {
             "requirementId": "FR-003",
@@ -1773,12 +1773,12 @@
           {
             "requirementId": "FR-003",
             "file": "cli/scanners/anchors.mjs",
-            "line": 516
+            "line": 518
           },
           {
             "requirementId": "FR-003",
             "file": "cli/scanners/anchors.mjs",
-            "line": 520
+            "line": 522
           },
           {
             "requirementId": "FR-004",
@@ -6941,7 +6941,7 @@
           {
             "requirementId": "FR-007",
             "file": "cli/config.mjs",
-            "line": 40
+            "line": 41
           },
           {
             "requirementId": "FR-007",
@@ -11757,7 +11757,7 @@
           {
             "requirementId": "FR-001",
             "file": "cli/config.mjs",
-            "line": 62
+            "line": 63
           },
           {
             "requirementId": "FR-001",
@@ -12649,6 +12649,95 @@
             "requirementId": "SC-003",
             "file": "tests/todo-tracking.test.mjs",
             "line": 212
+          }
+        ]
+      }
+    },
+    {
+      "specId": "docguard.ignore-macros",
+      "path": "specs/124-ignore-macros/spec.md",
+      "reviewed": {
+        "lifecycle": {
+          "approval": "draft",
+          "delivery": "planned",
+          "context": "current",
+          "retirementReason": null,
+          "storage": "working_tree",
+          "persistenceModel": null
+        },
+        "relations": {
+          "extends": [],
+          "duplicates": [],
+          "conflictsWith": [],
+          "supersedes": [],
+          "supersededBy": []
+        },
+        "scope": {
+          "canonicalDocs": []
+        },
+        "reconciliation": {
+          "lastReviewedRevision": null,
+          "outcomes": []
+        }
+      },
+      "intent": {
+        "requirements": [
+          "docguard.ignore-macros#FR-001",
+          "docguard.ignore-macros#FR-002",
+          "docguard.ignore-macros#FR-003",
+          "docguard.ignore-macros#FR-004",
+          "docguard.ignore-macros#FR-005",
+          "docguard.ignore-macros#SC-001",
+          "docguard.ignore-macros#SC-002",
+          "docguard.ignore-macros#SC-003"
+        ]
+      },
+      "observed": {
+        "artifacts": [
+          {
+            "path": "specs/124-ignore-macros/spec.md",
+            "digest": "sha256:d684144703598e8c011009aad4c0a1a9950c134aae1ce62a9039ef35927dcad9"
+          },
+          {
+            "path": "specs/124-ignore-macros/plan.md",
+            "digest": "sha256:2760b96dc4ca7b292c30e4856a34152f36ad16d1066cf16262100387408aae73"
+          },
+          {
+            "path": "specs/124-ignore-macros/tasks.md",
+            "digest": "sha256:06eb35d6ebddd6ea46dbdbc1d9132f1df84c8c4d0235440e700eb985e9f57268"
+          }
+        ],
+        "taskCompletion": {
+          "checked": 0,
+          "total": 7
+        },
+        "implementationEvidence": [
+          {
+            "requirementId": "FR-003",
+            "file": "cli/scanners/ts-anchors.mjs",
+            "line": 28
+          }
+        ],
+        "testEvidence": [
+          {
+            "requirementId": "FR-001",
+            "file": "tests/ignore-macros.test.mjs",
+            "line": 8
+          },
+          {
+            "requirementId": "FR-002",
+            "file": "tests/ignore-macros.test.mjs",
+            "line": 9
+          },
+          {
+            "requirementId": "FR-003",
+            "file": "tests/ignore-macros.test.mjs",
+            "line": 10
+          },
+          {
+            "requirementId": "FR-004",
+            "file": "tests/ignore-macros.test.mjs",
+            "line": 11
           }
         ]
       }
@@ -16551,7 +16640,7 @@
           {
             "requirementId": "FR-015",
             "file": "cli/config.mjs",
-            "line": 258
+            "line": 265
           },
           {
             "requirementId": "FR-016",
@@ -17940,7 +18029,7 @@
           {
             "requirementId": "FR-010",
             "file": "cli/config.mjs",
-            "line": 257
+            "line": 264
           },
           {
             "requirementId": "FR-011",
@@ -20573,7 +20662,7 @@
           {
             "requirementId": "FR-009",
             "file": "cli/scanners/ts-anchors.mjs",
-            "line": 22
+            "line": 27
           },
           {
             "requirementId": "FR-009",
@@ -20723,7 +20812,7 @@
           {
             "requirementId": "FR-032",
             "file": "cli/scanners/anchors.mjs",
-            "line": 672
+            "line": 674
           },
           {
             "requirementId": "FR-033",
@@ -20743,7 +20832,7 @@
           {
             "requirementId": "FR-034",
             "file": "cli/scanners/anchors.mjs",
-            "line": 753
+            "line": 755
           },
           {
             "requirementId": "FR-035",
@@ -20753,7 +20842,7 @@
           {
             "requirementId": "FR-036",
             "file": "cli/scanners/anchors.mjs",
-            "line": 820
+            "line": 822
           },
           {
             "requirementId": "FR-037",
@@ -20763,7 +20852,7 @@
           {
             "requirementId": "FR-037",
             "file": "cli/scanners/anchors.mjs",
-            "line": 851
+            "line": 853
           },
           {
             "requirementId": "FR-037",

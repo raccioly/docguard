@@ -513,6 +513,12 @@
                 }
               },
               "additionalProperties": false
+            },
+            "ignoreMacros": {
+              "type": "array",
+              "maxItems": 1000,
+              "items": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+              "description": "C and C++ macro names (such as an SDK's calling-convention macros) that DocGuard replaces with spaces before the tree-sitter tier parses C and C++ source, so a file that uses them parses. Comments, literals and preprocessor lines are kept, and locations stay exact. Other languages are never changed. An invalid value is a configuration error (exit code 2). specs/124-ignore-macros."
             }
           },
           "additionalProperties": false

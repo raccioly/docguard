@@ -19,6 +19,7 @@ import { mergeIgnoreFile, normalizeIgnoreConfig } from './shared-ignore.mjs';
 import { detectProjectName, detectProjectProfile } from './scanners/project-type.mjs';
 import { resolveEnforcement } from './enforcement.mjs';
 import { readLabelConfig } from './shared-labels.mjs';
+import { ignoreMacrosProblem } from './shared-ignore-macros.mjs';
 import { ALL_VALIDATOR_KEYS, defaultValidatorConfig } from './validator-registry.mjs';
 
 // The mode resolves in one place (specs/097-strict-by-default FR-001); it lives
@@ -199,6 +200,11 @@ export function loadConfig(projectDir, opts = {}) {
       applyLabelConfig(merged);
       applyGlossaryConfig(merged);
 
+      // docguard.ignore-macros#FR-001: a bad macro list stops every command with exit code 2, tier on or off.
+      const ignoreMacros = merged.anchors?.treeSitter?.ignoreMacros;
+      const macroProblem = ignoreMacros === undefined ? null : ignoreMacrosProblem(ignoreMacros);
+      if (macroProblem) throw Object.assign(new Error(macroProblem), { exitCode: 2 });
+
       // FR-001: a malformed `enforcement` is a configuration error, reported like
       // a bad findingSeverity. The key is never defaulted here, so a run can tell
       // a chosen mode (source "config") from the default (source "default").
@@ -228,9 +234,10 @@ export function loadConfig(projectDir, opts = {}) {
       mergeIgnoreFile(projectDir, merged);
       return applyDocRoles(projectDir, merged);
     } catch (e) {
-      if (opts.throwOnError) throw new ConfigError(e.message);
+      // An error that carries its own exit code keeps it (docguard.ignore-macros#FR-001); every other one exits 1.
+      if (opts.throwOnError) throw Object.assign(new ConfigError(e.message), e.exitCode ? { exitCode: e.exitCode } : {});
       console.error(`${c.red}Error parsing .docguard.json: ${e.message}${c.reset}`);
-      process.exit(1);
+      process.exit(e.exitCode || 1);
     }
   }
 
