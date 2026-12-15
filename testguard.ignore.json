@@ -14,6 +14,13 @@
       "reason": "It reads facts from the code (command list, state file table, MCP tool list, exit decision, corpus) and checks that public Markdown carries them. The subject is documentation, not program behavior, so a code mutation probe cannot defend it; the faults it catches are edits to the pages. Spec 126 requires it, and its @req tags bind each check to a requirement.",
       "by": "claude-sonnet-5.5 (spec 126)",
       "at": "2026-12-15T00:00:00Z"
+    },
+    {
+      "kind": "fault",
+      "pattern": "ANCHOR-SUSPECT-ON-CHANGE/F3",
+      "reason": "Spec 102 (PR #681, 21fe8ee) removed the behavior this fault guarded: two different lock lines for one link used to be a conflict (ANC009) and the link failed closed, so the reader dropped both. A duplicate from a union merge is now resolved, not refused: the line whose fingerprints match the code stands, else the newest, and nothing is reported. The conflict path no longer exists to break.",
+      "by": "claude",
+      "at": "2026-12-15T20:00:00Z"
     }
   ]
 }
