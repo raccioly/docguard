@@ -44,6 +44,8 @@ cli/
   validators/           ← independent validation modules (one file each)
   scanners/             ← code-truth extraction (routes, schemas, claims, …)
 templates/              ← CDD document templates + slash commands
+schemas/                ← JSON Schemas (the source)
+docs/schemas/           ← byte-identical copies that GitHub Pages serves; `node tools/publish-schemas.mjs` writes them
 tests/                  ← Integration tests
 docs-canonical/         ← DocGuard's own CDD documentation
 ```

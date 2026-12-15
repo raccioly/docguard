@@ -202,6 +202,11 @@ repos:
       - id: docguard-guard-full   # full guard on push
 ```
 
+Both hooks run `guard --warnings-exit-zero`, so warnings (exit 2) do not block a
+commit or push. Errors (exit 1) and a check that examined nothing (exit 4) block.
+Exit 3 (no `.docguard.json`) also blocks, because the framework fails on any
+non-zero code. Run `docguard init` first.
+
 `docguard-guard-full` runs at the `pre-push` stage. It needs pre-commit 3.2 or
 later. Install the push hook once for each clone with
 `pre-commit install --hook-type pre-push`.

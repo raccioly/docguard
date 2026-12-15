@@ -6,7 +6,7 @@ nav_order: 8
 
 # Compliance Profiles
 
-DocGuard has five profiles: `starter`, `standard`, `cli`, `library` and `enterprise`. Choose the one that fits your project. A profile says what kind of project this is and which documents it needs. It does not choose how strictly `guard` judges: that is the [enforcement mode](configuration.md#enforcement-mode), and the default is `strict` for every profile.
+DocGuard has six profiles: `starter`, `standard`, `cli`, `library`, `enterprise` and `enterprise-ai`. Choose the one that fits your project. A profile says what kind of project this is and which documents it needs. It does not choose how strictly `guard` judges: that is the [enforcement mode](configuration.md#enforcement-mode), and the default is `strict` for every profile.
 
 ## The Problem: Document Tax
 
@@ -79,7 +79,7 @@ npx docguard-cli init --profile enterprise
 
 **Use when:** Regulated industries, SOC2/HIPAA compliance, critical production systems and enterprise monorepos.
 
-A sixth profile, `enterprise-ai`, is for projects under the EU AI Act. Set it in `.docguard.json`. `init --help` does not list it.
+The `enterprise-ai` profile is for projects under the EU AI Act. It adds Annex IV documentation, ALCOA+ alignment and strict freshness. Set it with `init --profile enterprise-ai` or in `.docguard.json`; both `init --help` and the config schema list it.
 
 ## Setting a Profile
 

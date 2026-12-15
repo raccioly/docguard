@@ -181,6 +181,7 @@ The server is **read-only**: it only reads the mounted project. The image runs a
       rev: v0.54.0
       hooks: [{ id: docguard-guard }]   # docguard-guard-full for pre-push
   ```
+  Both hooks run `guard --warnings-exit-zero`: warnings do not block, errors do.
 - **MCP** (Claude, Cursor, any MCP client) — `claude mcp add docguard -- npx -y docguard-cli mcp`; 14 read-only tools. They check docs (guard, score, diagnose, …), read them one section at a time, and search them (`docguard_search_docs`, `docguard_requirement`). The full list is in [docs/ai-integration.md](https://github.com/raccioly/docguard/blob/main/docs/ai-integration.md). The registry manifest is in the repository (`server.json`, ready for Smithery).
 - **GitLab CI** — a component at [`templates/ci/gitlab-component.yml`](templates/ci/gitlab-component.yml) (a guard, score or ci job with a SARIF artifact).
 - **Homebrew** — `brew install raccioly/tap/docguard`. The release workflow builds the formula from the template in [`packaging/homebrew/`](https://github.com/raccioly/docguard/tree/main/packaging/homebrew) and the published npm tarball. It then pushes the formula to the tap.
@@ -468,7 +469,7 @@ Everything else in `.docguard/` is local: the plan cache, score history, fix mem
 | `--consolidate-state` | Move the legacy root state files into `.docguard/` (add `--write` to apply it; without it you get a dry run) | upgrade |
 | `--force` | Overwrite existing files (creates `.bak` backups) | generate, agents, init |
 | `--force-redo` | Bypass ping-pong suppression in `.docguard/fixed.json` | fix --write |
-| `--profile <name>` | `starter`, `standard`, `cli`, `library` or `enterprise` (default `standard`) | init |
+| `--profile <name>` | `starter`, `standard`, `cli`, `library`, `enterprise` or `enterprise-ai` (default `standard`) | init |
 | `--no-spec-kit` | Skip Spec Kit: no `specify` call and no `.specify/`; DocGuard's own agent skills still install | init |
 | `--spec-kit` | With `--profile starter`, initialize Spec Kit too (starter skips it by default) | init |
 | `--changed-only [--since <ref>]` | Light pre-commit mode: runs the fast validators (including covered-doc dependencies) on changed files only | guard |
@@ -655,7 +656,9 @@ supported language. For a source language with no env patterns (Swift, Scala,
 stdout reaches the same decision. `errors` and `warnings` count findings at their
 intrinsic severity, before strict or `findingSeverity` change them. `unanalyzed`
 lists the recognized files that some check does not read. Schema:
-`schemas/docguard-guard-result.schema.json`.
+`schemas/docguard-guard-result.schema.json`. The schemas are also published at
+`https://raccioly.github.io/docguard/schemas/<name>.json`, from byte-identical copies
+in `docs/schemas/`.
 
 Every field appears on every finding in `guard --format json`, in SARIF
 `result.properties`, and on each finding in `diagnose --format json` (which also
