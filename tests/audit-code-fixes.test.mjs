@@ -208,7 +208,13 @@ describe('FR-006: the pre-commit framework hooks do not block on warnings', () =
     const dir = makeTempDir('dg-125-hook-', t);
     fixtureGit(dir, ['init', '-q']);
     writeFileSync(join(dir, '.docguard.json'), '{}\n');
-    const r = run(dir, ['hooks', '--type', 'pre-commit']);
+    // The hooks command refuses a global or system core.hooksPath (correctly), so it
+    // runs with an empty global config and no system config: no ambient Git setting applies.
+    const globalConfig = join(dir, 'empty.gitconfig');
+    writeFileSync(globalConfig, '');
+    const env = { ...NO_CI, GIT_CONFIG_GLOBAL: globalConfig, GIT_CONFIG_NOSYSTEM: '1' };
+    delete env.GIT_CONFIG_COUNT;
+    const r = run(dir, ['hooks', '--type', 'pre-commit'], env);
     assert.equal(r.status, 0, r.stdout + r.stderr);
     const hook = readFileSync(join(dir, '.git', 'hooks', 'pre-commit'), 'utf8');
     assert.match(hook, /"\$EXIT_CODE" -eq 3/);
