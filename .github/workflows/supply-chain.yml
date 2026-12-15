@@ -83,7 +83,7 @@ jobs:
           sudo install -m 0755 osv-scanner /usr/local/bin/osv-scanner
 
       - name: websec-validator
-        uses: raccioly/websec-validator@11518fc8edf694a6ebb24c9fae946265dbe3b4b8 # v0.25.0
+        uses: raccioly/websec-validator@d3151ea84d270f81476ff4d28c8e483ef2e12170 # v0.27.1
         with:
           scan: "true"
           scanners: "trivy,osv-scanner"
