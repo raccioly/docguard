@@ -142,7 +142,9 @@ reads their names and reports REF003 for a call, a `Type::name` or a `k`
 constant in a canonical document that no C or C++ file declares or uses, and
 the `native-initializer` evidence adapter checks a documented value against a
 constant's initializer. Guard then drops C and C++ from `declarations`. Without
-the tier, the `unanalyzed` entry says which setting turns the reader on.
+the tier, the `unanalyzed` entry says which setting turns the reader on. The
+tier parses without a preprocessor: list SDK macros such as `AAX_CALLBACK` in
+`anchors.treeSitter.ignoreMacros` so the files that use them parse (spec 124).
 
 When the source roots of the env scan contain files in one of these languages
 that has no env pattern below, the Environment validator reports `partial` and

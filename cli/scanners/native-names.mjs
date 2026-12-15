@@ -80,7 +80,9 @@ export function prepareNativeReader(projectDir, config = {}, options = {}) {
   if (!artifacts) return { ok: false, configured: false, reason: `the tree-sitter tier is off (${NATIVE_READER_SETTING} is not set)` };
   const grammars = Object.fromEntries(NATIVE_LANGUAGES.filter(l => artifacts.grammars?.[l]).map(l => [l, artifacts.grammars[l]]));
   if (!Object.keys(grammars).length) return { ok: false, configured: true, reason: `${NATIVE_READER_SETTING}.grammars names neither c nor cpp` };
-  const prepared = prepareTreeSitter(projectDir, { anchors: { treeSitter: { artifacts: { ...artifacts, grammars } } } }, { manifest: options.manifest });
+  // docguard.ignore-macros#FR-003: the macro list goes with the artifacts, so every reader blanks the same names.
+  const ignoreMacros = config.anchors?.treeSitter?.ignoreMacros;
+  const prepared = prepareTreeSitter(projectDir, { anchors: { treeSitter: { artifacts: { ...artifacts, grammars }, ...(ignoreMacros === undefined ? {} : { ignoreMacros }) } } }, { manifest: options.manifest });
   if (!prepared.ok) return { ok: false, configured: true, reason: prepared.reason || 'the tree-sitter tier could not be prepared' };
   return { ...prepared, nativeLanguages: new Set(prepared.languages.filter(l => NATIVE_LANGUAGES.includes(l))) };
 }
