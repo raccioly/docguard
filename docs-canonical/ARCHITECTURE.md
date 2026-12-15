@@ -207,7 +207,7 @@ graph LR
 ### Request Lifecycle: `docguard guard`
 
 ```
-User runs: npx docguard guard
+User runs: npx docguard-cli guard
      │
      ▼
 docguard.mjs

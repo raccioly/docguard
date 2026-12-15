@@ -1205,7 +1205,7 @@ These commands still run until v1.0. They print a warning that names the replace
 | `--dir <path>` | Project directory (default: current directory); explicit selection suppresses ancestor-root guidance |
 | `--format <type>` | Output format: `text` (default), `json`, `prompt` |
 | `--verbose` | Show detailed output |
-| `--profile <name>` | Profile: `starter`, `standard`, `cli`, `library`, `enterprise` (with `init`) |
+| `--profile <name>` | Profile: `starter`, `standard`, `cli`, `library`, `enterprise`, `enterprise-ai` (with `init`) |
 | `--tax` | Show documentation tax estimate (with `score`) |
 | `--alcoa` | Show the full ALCOA+ data integrity table (with `score`) |
 | `--yes`, `-y` | Skip prompts (with `init`; alias of `--skip-prompts`) |
