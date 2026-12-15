@@ -125,6 +125,8 @@ describe('FR-003: Freshness batch dates and Generated-Staleness diagram-only pat
     const { validateFreshness } = await import('../cli/validators/freshness.mjs');
     const dir = makeTempDir('dg-fresh-batch-');
     fixtureGit(dir, ['init', '-b', 'main']);
+    fixtureGit(dir, ['config', 'user.email', 'fixture@example.invalid']);
+    fixtureGit(dir, ['config', 'user.name', 'Fixture']);
     mkdirSync(join(dir, 'docs-canonical'), { recursive: true });
     writeFileSync(join(dir, 'docs-canonical/ARCHITECTURE.md'), '# Architecture\n');
     writeFileSync(join(dir, 'docs-canonical/TEST-SPEC.md'), '# Test Spec\n');
