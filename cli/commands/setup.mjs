@@ -353,7 +353,7 @@ export async function runSetup(projectDir, config, flags) {
   }
 
   if (missingConfigs.length > 0) {
-    console.log(`  ${c.dim}   Run ${c.cyan}docguard agents${c.dim} to generate agent-specific configs${c.reset}`);
+    console.log(`  ${c.dim}   Run ${c.cyan}docguard init --with agents${c.dim} to generate agent-specific configs${c.reset}`);
   }
 
   console.log('');

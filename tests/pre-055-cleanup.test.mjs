@@ -281,3 +281,24 @@ describe('FR-024: shipped command files and prompts match the code', () => {
     assert.match(out, /Not honored under strict \(these validators run\): "validators": false for changelog\n/);
   });
 });
+
+describe('FR-025: init --with agents --sync and --check replace the deprecated agents command', () => {
+  // @req docguard.audit-code-fixes#FR-025
+  it('sync writes the agent files, check passes, and an edit to AGENTS.md makes check exit 2', (t) => {
+    const dir = makeTempDir('dg-agents-sync-', t);
+    fixtureGit(dir, ['init', '-q']);
+    writeFileSync(join(dir, '.docguard.json'), JSON.stringify({ projectName: 'fixture' }));
+    writeFileSync(join(dir, 'AGENTS.md'), '# Agents\n\nRun the tests.\n');
+    const sync = run(['init', '--with', 'agents', '--sync', '--dir', dir]);
+    assert.equal(sync.status, 0, sync.out);
+    assert.ok(existsSync(join(dir, 'CLAUDE.md')));
+    assert.match(readFileSync(join(dir, 'CLAUDE.md'), 'utf8'), /regenerate with: docguard init --with agents --sync/);
+    assert.match(sync.out, /docguard init --with agents --check/);
+    assert.equal(run(['init', '--with', 'agents', '--check', '--dir', dir]).status, 0);
+    writeFileSync(join(dir, 'AGENTS.md'), '# Agents\n\nRun the tests.\n\nNew rule.\n');
+    const stale = run(['init', '--with', 'agents', '--check', '--dir', dir]);
+    assert.equal(stale.status, 2);
+    assert.match(stale.out, /Fix: docguard init --with agents --sync/);
+    assert.doesNotMatch(stale.out, /docguard agents --/);
+  });
+});
