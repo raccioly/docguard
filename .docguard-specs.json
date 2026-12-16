@@ -2262,7 +2262,7 @@
         "artifacts": [
           {
             "path": "specs/125-audit-code-fixes/spec.md",
-            "digest": "sha256:bd79d9f9432b898afc7a94d0d5d4120dad64a266c8bdc7ac1d890eb95106569d"
+            "digest": "sha256:8a76ddf55c8cb004e41259ff349cab3bceb752db3c3f4861b12ce45476c30081"
           },
           {
             "path": "specs/125-audit-code-fixes/plan.md",
@@ -2270,11 +2270,11 @@
           },
           {
             "path": "specs/125-audit-code-fixes/tasks.md",
-            "digest": "sha256:6530f6dc80cf289d2b88caecccb3a0d35232c1034391b533359335937a1981aa"
+            "digest": "sha256:c606d1349d527c00014829dd771ffd15c017de42f8e1745c8554a7ccf5a714a5"
           }
         ],
         "taskCompletion": {
-          "checked": 8,
+          "checked": 13,
           "total": 13
         },
         "implementationEvidence": [
