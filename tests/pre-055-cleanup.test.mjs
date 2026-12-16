@@ -284,8 +284,12 @@ describe('FR-024: shipped command files and prompts match the code', () => {
     const dir = makeTempDir('dg-fix-prompt-', t);
     mkdirSync(join(dir, 'docs-canonical'));
     writeFileSync(join(dir, '.docguard.json'), JSON.stringify({ projectName: 'fixture' }));
+    // The scaffold `init` writes: a partial document whose quality signals list is empty, which is what printed
+    // "Improve docs-canonical/DATA-MODEL.md. ." on main.
+    writeFileSync(join(dir, 'docs-canonical', 'DATA-MODEL.md'), read('templates/DATA-MODEL.md.template'));
     writeFileSync(join(dir, 'docs-canonical', 'SECURITY.md'), '# Security\n\n<!-- TODO: fill -->\n\n## Authentication\n\n[TODO]\n');
     const out = run(['fix', '--format', 'prompt', '--dir', dir]).out;
+    assert.match(out, /Improve docs-canonical\/DATA-MODEL\.md\./);
     assert.doesNotMatch(out, /\. \.(\s|$)/);
   });
   // @req docguard.audit-code-fixes#FR-024

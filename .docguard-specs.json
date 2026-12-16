@@ -2262,7 +2262,7 @@
         "artifacts": [
           {
             "path": "specs/125-audit-code-fixes/spec.md",
-            "digest": "sha256:8a76ddf55c8cb004e41259ff349cab3bceb752db3c3f4861b12ce45476c30081"
+            "digest": "sha256:431534f3b3ef61a5f30f7e6faec476331621f390b30a03a2f277eccc57c76777"
           },
           {
             "path": "specs/125-audit-code-fixes/plan.md",
@@ -2478,12 +2478,12 @@
           {
             "requirementId": "FR-024",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 291
+            "line": 295
           },
           {
             "requirementId": "FR-025",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 301
+            "line": 305
           },
           {
             "requirementId": "FR-026",
@@ -2493,7 +2493,7 @@
           {
             "requirementId": "FR-027",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 322
+            "line": 326
           },
           {
             "requirementId": "SC-001",
