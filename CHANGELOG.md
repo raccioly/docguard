@@ -9,12 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrading from 0.54
 
-Four changes can affect a pipeline. Three runs exit differently, and one prints a new error.
+These changes can affect a pipeline. Some runs exit differently, and some print different text.
 
+- Exit codes: an unknown option, a `--format` value that the command does not support, or a `--dir` that does not exist now exits 1 with a message (JSON with `--format json`), before the command runs. Before, DocGuard ignored them. A mistyped `--fail-on-warnng` dropped the gate in silence. Ratchet refusals still exit 2.
+- Exit codes: `guard` and `ci` now print `⛔ BLOCKED` when a check that applies examined nothing. Before, the text said PASS or "commit with confidence" beside exit 4. The exit codes do not change: `guard` exits 4 and `ci` exits 1.
 - Exit codes: `docguard ci --threshold` with a value that is not a whole number (`80%`, `85.5`) now exits 1. The 0.54.0 notes said 2. The JSON `exitCode` says 1 too.
 - Exit codes: the GitLab component now passes a `ci` run that has only warnings, as `guard` does. Exit 2 becomes 0 unless `fail_on_warning` is true.
 - Exit codes: the pre-commit framework hooks now run `guard --warnings-exit-zero`. Warnings (exit 2) no longer block a commit or a push. Errors still block.
 - Exit codes: `action.yml` now prints an error when `guard` exits 3 (no `.docguard.json`). The exit code does not change.
+- Exit codes: the GitHub Action runs `command: audit` as `guard`, and runs `command: ci` as `docguard ci`. For `ci`, `score-threshold` sets `--threshold` and `fail-on-warning` sets `--fail-on-warning`. Exit 1 fails the step, and exit 2 (warnings only) passes with a warning.
+- Exit codes: `ci --warnings-exit-zero` is new, so a hook can run `ci` and let warnings (exit 2) pass. The hook-manager lines that DocGuard prints now include the flag.
 
 ### Added
 
@@ -25,8 +29,20 @@ Four changes can affect a pipeline. Three runs exit differently, and one prints 
   - Anchors, REF003 and the `native-initializer` evidence adapter (it reads C and C++ initializers) all read the same text.
   - An invalid value is a configuration error, like every other one: it stops every command with exit code 1. A value is invalid when it is not a list, when a name is not a C identifier, or when it has more than 1,000 names.
 
+- **New options and help pages.** `docguard generate --doc <name>` generates one document only. An unknown name exits 1 and lists the names. `docguard init --with agents --sync` and `--check` replace `docguard agents --sync` and `--check`: they sync or check the agent files without any scaffolding. The old forms still run and print a notice. `diagnose`, `explain`, `report`, `watch`, `demo` and `hooks` have their own `--help` pages, and each alias (`audit`, `setup`, `agents`, `hooks`, `badge`, `llms`, `publish`, `impact`) prints a note and the page of its target.
+
 ### Fixed
 
+- **Pre-0.55 code cleanup (spec 125, FR-012 to FR-027, #763).**
+  - `docguard hooks` and `init --with hooks` in a project that is set up install only the hook. They no longer scaffold again.
+  - `diagnose` names the document in its `fix --doc` commands. `demo` grades on the same scale as `score`.
+  - Every schema `$id`, and every `$schema` in `configs/*.json`, is a `https://raccioly.github.io/docguard/schemas/…` URL.
+  - A message, help text or template line that names a legacy state file now also names its `.docguard/` location.
+  - Under strict, "Not honored" lists only the `validators: false` entries that the project or its profile wrote.
+  - PSR002 reads "If `a` (or `b`) exists" as one condition. It no longer reports it as two. This removes findings.
+  - `llms.txt` and `llms-full.txt` describe each document with its curated line, else its first plain sentence, else nothing. No description repeats the file name.
+  - The `init --baseline` line says that a baselined finding no longer fails guard, while a check that examined nothing still exits 4.
+  - American spelling extends to "capitalized", "colored" and "license". The `.pre-commit-hooks.yaml` comments and the extension command files match the code.
 - **Code fixes from the 0.54 audit (spec 125, `docguard.audit-code-fixes`).** The exit code changes are in "Upgrading from 0.54". Nothing else changes an exit code.
   - After `upgrade --consolidate-state` and a commit, `anchors` no longer reports ANC010 or ignores its cache. The nine state files and `.docguard/.gitignore` are exempt. Any other tracked file under `.docguard/` still makes the cache untrusted.
   - The configuration schema accepts all six profiles that `init --profile` writes (`cli`, `library` and `enterprise-ai` were rejected).
@@ -45,8 +61,9 @@ Four changes can affect a pipeline. Three runs exit differently, and one prints 
 - **Public text audit after 0.54.0 (spec 126, #755 and #757).** The pages, the README translations and `docs-canonical/` now agree with the CLI. This covers exit codes, the six profiles, the pre-commit hooks, the `docs/schemas/` files and the counts of commands, validators and tools.
 - **One tagline.** The README, its translations, the Pages site and the FAQ call DocGuard "the enforcement tool for Canonical-Driven Development (CDD)". It matches `package.json` and `pyproject.toml`.
 - **Two flags are now documented.** `sync --tests` reconciles the TEST-SPEC Source-to-Test Map. `retire --superseded-by` names the document that replaces retired material.
-- **`agents --sync` and `agents --check` are marked as legacy forms with no replacement yet.** They stay supported. The Deprecated forms table says so.
-- **Hook lines for husky, lefthook and similar managers now use `--warnings-exit-zero`.** `STANDARD.md` no longer shows a separate `docguard audit` scan: `audit` is a permanent alias of `guard`. Its config example uses the schema URL and the config version that `init` writes.
+- **`agents --sync` and `agents --check` point to `init --with agents --sync` and `--check`.** The Deprecated forms table, the README and its translations say so.
+- **One page for the action inputs.** `docs/guides/ci.md` lists `command: ci`, `score-threshold` and `fail-on-warning` for it.
+- **Hook lines for husky, lefthook and similar managers use `--warnings-exit-zero`, for `guard` and for `ci`.** `STANDARD.md` no longer shows a separate `docguard audit` scan: `audit` is a permanent alias of `guard`. Its config example uses the schema URL and the config version that `init` writes.
 - **The text-quality note is exact.** DocGuard skips passive voice and Flesch readability for every language but English. For Portuguese and Spanish it measures negation, conditions, compound sentences and ambiguous pronouns.
 
 ### Maintenance

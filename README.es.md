@@ -98,7 +98,7 @@ DocGuard está hecho para que lo usen **agentes**, no solo personas:
   los LLMs que leen el repositorio.
 - **GitHub Action** — anotaciones en el diff del PR y un comentario fijo
   con el impacto en los documentos canónicos.
-- **`agents --sync`** (forma heredada; sigue soportada y aún no tiene reemplazo) — AGENTS.md es la fuente de
+- **`init --with agents --sync`** (reemplaza a `agents --sync`) — AGENTS.md es la fuente de
   CLAUDE.md, las reglas de Cursor, las instrucciones de Copilot y demás. No hay copias
   a mano ni desvíos (drift).
 

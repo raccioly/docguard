@@ -284,7 +284,10 @@ The report also states what the `strict` default changes for this project. It li
 ```bash
 npx docguard-cli generate
 npx docguard-cli generate --dir ./my-project
+npx docguard-cli generate --doc security    # one document only
 ```
+
+`--doc <name>` generates only that document: `architecture`, `api-reference`, `data-model`, `environment`, `test-spec` or `security`. An unknown name exits 1 and lists the names.
 
 **Detects:** Next.js, React, Vue, Angular, Express, Fastify, Hono, Koa, NestJS, Cloudflare Workers, Cloudflare Pages, Django, FastAPI, SvelteKit, and more.
 
@@ -961,7 +964,7 @@ npx docguard-cli agents --sync     # AGENTS.md → CLAUDE.md/Copilot/Cursor/… 
 npx docguard-cli agents --check    # CI gate: exit 2 if any synced variant is stale
 ```
 
-`init --with agents` has no sync or check form yet, so `agents --sync` and `agents --check` stay supported with no replacement. Their deprecation notice names `init --with agents`, which only creates the files.
+New work uses `docguard init --with agents --sync` and `docguard init --with agents --check`. They run only the sync, with no scaffolding.
 
 `--sync` treats AGENTS.md as the canonical source. Generated variants carry a source-hash marker and are regenerated on change. Files you wrote by hand are never touched without `--force`.
 
@@ -1069,6 +1072,7 @@ so `docguard score --trend` can show the trajectory (opt out: `--no-history`).
 npx docguard-cli ci                              # Basic check
 npx docguard-cli ci --threshold 70               # Fail below score 70
 npx docguard-cli ci --threshold 80 --fail-on-warning  # Also fail on warnings
+npx docguard-cli ci --warnings-exit-zero         # Exit 0 when only warnings remain (hooks)
 npx docguard-cli ci --format json                # JSON for GitHub Actions
 npx docguard-cli score --trend                   # Score history from past ci runs
 npx docguard-cli ratchet --update                # Write the ratchet file (totals); commit it
@@ -1193,7 +1197,7 @@ Every section reads the document guard reads for it. These are the API reference
 | `ci` | Pass | Blocked: errors, score under `--threshold`, `--fail-on-warning`, strict block, bad `--threshold` | Warnings only | not used | not used |
 | `ratchet`, `ci --ratchet` | Nothing got worse | A total got worse | An input could not be read or compared | not used | not used |
 
-Errors win over every other code. `--format json` carries `exitCode` and `outcome` for `guard` and `ci`: gate on those two fields. See [Exit codes in CI](guides/ci.md) for pipeline examples.
+Errors win over every other code. An unknown option, a `--format` value that the command does not support, or a `--dir` that does not exist exits `1` with a message (JSON with `--format json`), for every command. Ratchet refusals, such as an input that cannot be read or compared, stay `2`. `--format json` carries `exitCode` and `outcome` for `guard` and `ci`: gate on those two fields. See [Exit codes in CI](guides/ci.md) for pipeline examples.
 
 ## Deprecated forms
 
@@ -1203,13 +1207,12 @@ These commands still run until v1.0. They print a warning that names the replace
 |-------------|-------------|
 | `docguard setup` | `docguard init --wizard` |
 | `docguard agents` | `docguard init --with agents` |
+| `docguard agents --sync` / `--check` | `docguard init --with agents --sync` / `--check` |
 | `docguard hooks` | `docguard init --with hooks` |
 | `docguard badge` | `docguard init --with badge` |
 | `docguard llms` | `docguard init --with llms` |
 | `docguard publish` | `docguard init --with publish` |
 | `docguard impact` | `docguard diff --since <ref>` |
-
-`docguard agents --sync` and `docguard agents --check` have no replacement under `init --with agents` yet. They stay supported.
 
 `docguard audit` is not deprecated: it is a permanent alias of `docguard guard`. The aliases `dx`, `gen`, `repair`, `update`, `traceability` and others were removed in v0.20.
 
@@ -1230,7 +1233,7 @@ These commands still run until v1.0. They print a warning that names the replace
 | `--doc <name>` | Target specific document (with `fix` command) |
 | `--threshold <n>` | Minimum score for CI pass (with `ci` command) |
 | `--fail-on-warning` | Fail on warnings with exit `1` (with `guard` or `ci`) |
-| `--warnings-exit-zero` | Exit `0` instead of `2` on advisory warnings (with `guard`) |
+| `--warnings-exit-zero` | Exit `0` instead of `2` on advisory warnings (with `guard` or `ci`) |
 | `--consolidate-state` | Move legacy root state files into `.docguard/` (with `upgrade`; add `--write`) |
 | `--fail-on-inconclusive` | Fail when a check could not decide: `guard` exits 4, `ci` blocks (`CI_INCONCLUSIVE_BLOCKED`) |
 | `--force` | Overwrite existing files |

@@ -205,13 +205,14 @@ drift. Use these commands instead:
 
 ```bash
 docguard init --with agents   # first time: create the family from AGENTS.md
-docguard agents --sync        # regenerate the family from AGENTS.md (hash-marked)
-docguard agents --check       # CI gate: exit 2 if any generated variant is stale
+docguard init --with agents --sync    # regenerate the family from AGENTS.md (hash-marked)
+docguard init --with agents --check   # CI gate: exit 2 if any generated variant is stale
 ```
 
 The `agents` command is deprecated since v0.20. It still works until v1.0 and
-prints a notice. `--sync` and `--check` exist only on that form. They have no
-replacement under `init --with agents` yet, and they stay supported.
+prints a notice. `docguard agents --sync` and `--check` still run. Their
+replacements are `init --with agents --sync` and `init --with agents --check`.
+They regenerate or check the files without any scaffolding.
 
 Generated variants carry a source-hash marker. DocGuard does not touch files you
 wrote by hand (no marker) unless you pass `--force`.

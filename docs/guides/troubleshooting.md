@@ -18,7 +18,7 @@ general questions, see the [FAQ](../faq.md).
 | Code | Meaning | What usually treats it as failure |
 |---|---|---|
 | `0` | Pass | Nothing |
-| `1` | At least one blocking finding, warnings when you pass `--fail-on-warning`, or an invalid flag combination (such as `--update-baseline --changed-only`) | Everything |
+| `1` | At least one blocking finding, warnings when you pass `--fail-on-warning`, an invalid flag combination (such as `--update-baseline --changed-only`), an unknown option, a `--format` value the command does not support, or a `--dir` that does not exist | Everything |
 | `2` | Warnings only. `--warnings-exit-zero` makes this `0` | Any wrapper that treats non-zero as failure: `set -e` scripts, the pre-commit framework, most CI steps |
 | `3` | Blocking findings in a project with no `.docguard.json` | Same as `1` for CI. The Git hooks DocGuard installs let the commit through, because the project never adopted DocGuard |
 | `4` | Strict: a check that applies to the project examined nothing, or a check could not decide (`--fail-on-inconclusive`, or a `requiredChecks` entry) | Everything. The output lists each check with its cause and fix. See [Upgrading to Strict](../upgrading-to-strict.md) |
@@ -41,7 +41,7 @@ never fail (`"low"`).
 To make warnings exit `1`, use `docguard guard --fail-on-warning`,
 `docguard ci --fail-on-warning`, or `fail-on-warning: 'true'` in the GitHub
 Action. To make warnings exit `0` (for example in a hook that must not block),
-use `guard --warnings-exit-zero`, or set
+use `guard --warnings-exit-zero` or `ci --warnings-exit-zero`, or set
 `"enforcement": { "mode": "strict", "warningsExitZero": true }`. Errors and
 exit `4` still fail.
 

@@ -97,7 +97,7 @@ O DocGuard foi feito para ser usado **por** agentes, não só por pessoas:
   LLMs que leem o repositório.
 - **GitHub Action** — anotações no diff do PR + comentário fixo com o
   impacto nos documentos canônicos.
-- **`agents --sync`** (forma legada; continua suportada e ainda não tem substituto) — o AGENTS.md é a fonte canônica de CLAUDE.md, das regras
+- **`init --with agents --sync`** (substitui `agents --sync`) — o AGENTS.md é a fonte canônica de CLAUDE.md, das regras
   do Cursor, das instruções do Copilot e afins. Não há cópia manual nem divergência (drift).
 
 Guia completo: [docs/ai-integration.md](https://github.com/raccioly/docguard/blob/main/docs/ai-integration.md) (em inglês).
