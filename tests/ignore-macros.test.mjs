@@ -239,3 +239,15 @@ describe('with the tier on (FR-002, FR-003)', { skip: SKIP }, () => {
     assert.doesNotMatch(link(computeLinks(dir, tier(), { env }), 'src/Gain.cpp').tier, /^treesitter@/);
   });
 });
+
+describe('FR-005: the key is documented', () => {
+  // @req docguard.ignore-macros#FR-005
+  it('docs/configuration.md lists the key, and the languages reference says only the C and C++ grammars read it', async () => {
+    const { readFileSync } = await import('node:fs');
+    const root = resolve(dirname(new URL(import.meta.url).pathname), '..');
+    const config = readFileSync(join(root, 'docs', 'configuration.md'), 'utf8');
+    assert.match(config, /^\| `anchors\.treeSitter\.ignoreMacros` \| unset \| C and C\+\+ macro names/m);
+    assert.match(readFileSync(join(root, 'docs', 'reference', 'languages.md'), 'utf8'), /`anchors\.treeSitter\.ignoreMacros`/);
+    assert.match(readFileSync(join(root, 'CHANGELOG.md'), 'utf8'), /docguard\.ignore-macros/);
+  });
+});

@@ -19,3 +19,11 @@
 ## Phase 3: Verification
 
 - [x] T008 Full suite, guard, budget, hermetic A/B; fill in the Verification Notes; close the spec.
+
+## Phase 4: Pre-0.55 findings
+
+- [ ] T009 `tests/pre-055-cleanup.test.mjs`: one failing test per FR (FR-012 to FR-025); FR-026 in `tests/validator-fuzz.test.mjs`.
+- [ ] T010 FR-012 to FR-016: demo grade, diagnose doc names, `generate --doc`, the exit 4 verdict, hook pointers.
+- [ ] T011 FR-017 to FR-020: schema URLs, help pages, input refusal, `action.yml`.
+- [ ] T012 FR-021 to FR-026: spelling, state file names, hook comments, shipped file mismatches, agents maintenance, fuzz margin.
+- [ ] T013 Full hostile suite, guard, hermetic A/B, benchmark comparison; fill in the Verification Notes.
