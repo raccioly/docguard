@@ -48,9 +48,9 @@ docguard specs complete --id <spec-id> --since <ref> --canonical-doc <doc> --wri
 
    `--canonical-doc <path>` (repeatable) and `--persistence living|flow_forward|flow_back`
    record the reviewed scope; never edit `.docguard/specs.json` (or the legacy
-   `.docguard-specs.json`) by hand. Tick the last task and run
-   `docguard specs --write` first, then commit the tick, the registry and the
-   outcome together.
+   `.docguard-specs.json`) by hand. Check off the last task and run
+   `docguard specs --write` first, then commit the checked-off task, the registry
+   and the outcome together.
 
 The write records the outcome, advances delivery through `implemented` to
 `verified`, and regenerates `.docguard/current-context.json` as one staged,

@@ -287,7 +287,7 @@ A `<!-- docguard:heading <id> -->` comment on the line under a heading is the la
 
 ### DLK001: Code a reviewed doc section describes has changed
 
-A `docguard:section` declares `covers="path#symbol, …"`, and `.docguard-doc-lock.json` records what that code looked like when the section was last reviewed. The fingerprint of a covered dependency no longer matches: the symbol's normalized AST changed (formatting, comments and line moves do not count), or the file's bytes changed where no parser applies. Read the change (the finding carries the `git diff` command), update the prose if it no longer holds, then record the review with `docguard review --accept <doc>#<section> --reason "<what you checked>"`. This is a review signal: DocGuard knows the code changed, not whether the prose is now wrong.
+A `docguard:section` declares `covers="path#symbol, …"`, and `.docguard/doc-lock.json` (or `.docguard-doc-lock.json`) records what that code looked like when the section was last reviewed. The fingerprint of a covered dependency no longer matches: the symbol's normalized AST changed (formatting, comments and line moves do not count), or the file's bytes changed where no parser applies. Read the change (the finding carries the `git diff` command), update the prose if it no longer holds, then record the review with `docguard review --accept <doc>#<section> --reason "<what you checked>"`. This is a review signal: DocGuard knows the code changed, not whether the prose is now wrong.
 
 ### DLK002: Covered dependency no longer exists
 
@@ -295,7 +295,7 @@ A path or symbol named in a section's `covers=` attribute does not resolve: the 
 
 ### DLK003: Covered section has no accepted review
 
-A section declares `covers=` but `.docguard-doc-lock.json` has no entry for it, or its declared dependencies changed since the last review. Read the section against the code and run `docguard review --accept <doc>#<section> --reason "<what you checked>"`. Only this command writes the lock; sync, fix and agents never do.
+A section declares `covers=` but `.docguard/doc-lock.json` (or `.docguard-doc-lock.json`) has no entry for it, or its declared dependencies changed since the last review. Read the section against the code and run `docguard review --accept <doc>#<section> --reason "<what you checked>"`. Only this command writes the lock; sync, fix and agents never do.
 
 ### DLK004: Doc lock entry has no section
 
@@ -303,7 +303,7 @@ The lock records a review for a `doc#section` that no longer declares `covers=` 
 
 ### DLK005: Doc lock file is unreadable
 
-`.docguard-doc-lock.json` does not parse or does not match its schema (schemas/docguard-doc-lock.schema.json). Nothing in it can be trusted, so no section is reported current. Restore it from git, or delete it and accept each covered section again.
+`.docguard/doc-lock.json` (or `.docguard-doc-lock.json`) does not parse or does not match its schema (schemas/docguard-doc-lock.schema.json). Nothing in it can be trusted, so no section is reported current. Restore it from git, or delete it and accept each covered section again.
 
 ## Doc-Ownership (docOwnership)
 
@@ -439,7 +439,7 @@ An IaC tool (CDK, Terraform, Pulumi, SAM, or Serverless) was detected but ARCHIT
 
 ### DDF001: Tech Stack drift
 
-The tech named in docs-canonical/ARCHITECTURE.md and the technologies the code shows disagree. The code side reads the dependency manifests of every ecosystem (package.json across the monorepo, pyproject/requirements, go.mod, Gemfile, Cargo.toml, composer.json, *.csproj, Maven/Gradle), a Dockerfile or compose file, and .tf files; DynamoDB and Docker are also found from unambiguous source text in product files (a DynamoDB API target or endpoint, `docker run`/`build`/`compose` in a script, Makefile or CI workflow, a compose file), and the message names that file. A documented technology is reported missing only where a manifest could have shown it (see docs/reference/languages.md); a project with no manifest is not checked. Drift is two-sided — document the new tech or remove the stale entries after checking which side is wrong. A technology is not read as documented when a negator governs it (`no CDK, Terraform or Pulumi stacks` negates every item of the list; `No Docker, Express serves the API` negates Docker only), when a removal or migration verb takes it as its object (`removed Terraform`, `migrated off Terraform`, `was replaced by` — but not `removed all Redis keys`), or when it appears under a Revision History, Changelog or Release Notes heading, which describe past state.
+The tech named in docs-canonical/ARCHITECTURE.md and the technologies the code shows disagree. The code side reads the dependency manifests of every ecosystem (package.json across the monorepo, pyproject/requirements, go.mod, Gemfile, Cargo.toml, composer.json, *.csproj, Maven/Gradle), a Dockerfile or compose file, and .tf files; DynamoDB and Docker are also found from unambiguous source text in product files (a DynamoDB API target or endpoint, `docker run`/`build`/`compose` in a script, Makefile or CI workflow, a compose file), and the message names that file. A documented technology is reported missing only where a manifest could have shown it (see https://raccioly.github.io/docguard/reference/languages.html); a project with no manifest is not checked. Drift is two-sided — document the new tech or remove the stale entries after checking which side is wrong. A technology is not read as documented when a negator governs it (`no CDK, Terraform or Pulumi stacks` negates every item of the list; `No Docker, Express serves the API` negates Docker only), when a removal or migration verb takes it as its object (`removed Terraform`, `migrated off Terraform`, `was replaced by` — but not `removed all Redis keys`), or when it appears under a Revision History, Changelog or Release Notes heading, which describe past state.
 
 ### DDF002: Test Files drift
 
@@ -513,7 +513,7 @@ A local .env (or .env.local / .env.development) exists but there is no .env.exam
 
 ### EVD001: Evidence manifest is invalid
 
-The strict `.docguard-evidence.json` contract is malformed, unsafe, duplicated, or combines an adapter with an incompatible predicate. Compare it with `templates/evidence-manifest.json`, repair the named field, and rerun `docguard verify --evidence`.
+The strict `.docguard/evidence.json` (or `.docguard-evidence.json`) contract is malformed, unsafe, duplicated, or combines an adapter with an incompatible predicate. Compare it with `templates/evidence-manifest.json`, repair the named field, and rerun `docguard verify --evidence`.
 
 ### EVD002: Declared evidence contradicts documentation
 
@@ -555,7 +555,7 @@ A document's `docguard:last-reviewed` marker is later than its recorded review, 
 
 ### FRS010: Recorded document reviews cannot be read
 
-`.docguard-doc-reviews.json` is not valid JSON, has an unsupported `schemaVersion`, or has a field outside the schema. Every recorded review is then unusable, so this fails instead of reading as "no reviews". Restore the file from git, or delete it and record the reviews again. A new field belongs under an `extensions` object (top level or per document), which every reader ignores (spec 095).
+`.docguard/doc-reviews.json` (or `.docguard-doc-reviews.json`) is not valid JSON, has an unsupported `schemaVersion`, or has a field outside the schema. Every recorded review is then unusable, so this fails instead of reading as "no reviews". Restore the file from git, or delete it and record the reviews again. A new field belongs under an `extensions` object (top level or per document), which every reader ignores (spec 095).
 
 ### FRS003: Document review due after elapsed repository history
 
@@ -739,7 +739,7 @@ An entry in `requiredChecks` is not a validator key, so nothing is required by i
 
 ### ANC001: Code a reviewed requirement link anchors has changed
 
-A tag such as `@implements acme.billing#FR-003` anchors a requirement to the code below it, and `.docguard-anchor-lock.jsonl` records that code's fingerprint from the last review. The fingerprint no longer matches: the normalized code changed (formatting, comments and line moves do not count). Read the change (the finding carries the command), confirm the code still meets the requirement, then record the review with `docguard anchors accept --link <key> --reason "<what you checked>"`. A warning by default; an error under `anchors.failOn: reviewed-exact` for reviewed, exact-tier, symbol-scope links.
+A tag such as `@implements acme.billing#FR-003` anchors a requirement to the code below it, and `.docguard/anchor-lock.jsonl` (or `.docguard-anchor-lock.jsonl`) records that code's fingerprint from the last review. The fingerprint no longer matches: the normalized code changed (formatting, comments and line moves do not count). Read the change (the finding carries the command), confirm the code still meets the requirement, then record the review with `docguard anchors accept --link <key> --reason "<what you checked>"`. A warning by default; an error under `anchors.failOn: reviewed-exact` for reviewed, exact-tier, symbol-scope links.
 
 ### ANC002: Requirement text changed since its code link was reviewed
 
@@ -755,7 +755,7 @@ A tag anchors a requirement to code, and the project has an anchor lock, but thi
 
 ### ANC005: Anchor lock file is unreadable
 
-`.docguard-anchor-lock.jsonl` does not parse, has an unsupported header, or has a line that does not match schemas/docguard-anchor-lock.schema.json. Nothing in it can be trusted, so no link is reported current. Restore it from git, or delete it and baseline again with `docguard anchors accept --baseline --bulk --reason "…"`.
+`.docguard/anchor-lock.jsonl` (or `.docguard-anchor-lock.jsonl`) does not parse, has an unsupported header, or has a line that does not match schemas/docguard-anchor-lock.schema.json. Nothing in it can be trusted, so no link is reported current. Restore it from git, or delete it and baseline again with `docguard anchors accept --baseline --bulk --reason "…"`.
 
 ### ANC006: Requirement tag scope is ambiguous or did not resolve
 
@@ -771,7 +771,7 @@ The tag cites a requirement of a retired or superseded spec. Point it at the req
 
 ### ANC009: Anchor lock has conflicting entries for one link (no longer reported)
 
-No longer reported (spec 102, `docguard.anchor-lock-merge`); the code stays registered so configuration and pragmas that name it keep loading. Two lines of `.docguard-anchor-lock.jsonl` for one link, usually from a union merge of two branches that both reviewed it, used to be refused. DocGuard now reads the line whose recorded fingerprints match the code and the requirement as they are now, and the link needs review (ANC001 or ANC002, with its `docguard anchors accept` command) only when none does. Every write leaves one line per link; `docguard anchors merge --write` does the same without accepting anything, and also resolves git conflict markers.
+No longer reported (spec 102, `docguard.anchor-lock-merge`); the code stays registered so configuration and pragmas that name it keep loading. Two lines of `.docguard/anchor-lock.jsonl` (or `.docguard-anchor-lock.jsonl`) for one link, usually from a union merge of two branches that both reviewed it, used to be refused. DocGuard now reads the line whose recorded fingerprints match the code and the requirement as they are now, and the link needs review (ANC001 or ANC002, with its `docguard anchors accept` command) only when none does. Every write leaves one line per link; `docguard anchors merge --write` does the same without accepting anything, and also resolves git conflict markers.
 
 ### ANC010: Requirement anchors were read at a lower tier
 
@@ -799,7 +799,7 @@ A model/table found in a schema file does not appear anywhere in DATA-MODEL.md (
 
 ### SEC001: Hardcoded password
 
-A `password`/`passwd`/`pwd` assignment with a quoted literal value (8+ chars). A password label is skipped: a capitalised word for "password" in a common language (`Password`, `Contraseña`, `Mot de passe`, `パスワード`), a short letter-only phrase containing one (`Confirm Password`), or the key's own words, unless the key is an all-caps constant such as `DB_PASSWORD`. Other natural-language UI copy or validation messages are flagged low-confidence; suppress inline if the value is not a credential. A value that names itself a placeholder (`placeholder`, `synthetic`, `not-a-real`, `notreal`, `dummy`, `changeme`, `change-me`, or one repeated character) is not reported. Every SEC001-SEC006 finding carries `context: product`, `test-path` or `demo`; `demo` (a warning) means both the value and the file say demo or sample data, such as `demo-studio` in `demo/seed.mjs`. Under strict, one in product code fails by default (opt out by setting `productSecrets` to `warn` in the object form of `enforcement`), and one in a `test-path` is a warning and never gating.
+A `password`/`passwd`/`pwd` assignment with a quoted literal value (8+ chars). A password label is skipped: a capitalized word for "password" in a common language (`Password`, `Contraseña`, `Mot de passe`, `パスワード`), a short letter-only phrase containing one (`Confirm Password`), or the key's own words, unless the key is an all-caps constant such as `DB_PASSWORD`. Other natural-language UI copy or validation messages are flagged low-confidence; suppress inline if the value is not a credential. A value that names itself a placeholder (`placeholder`, `synthetic`, `not-a-real`, `notreal`, `dummy`, `changeme`, `change-me`, or one repeated character) is not reported. Every SEC001-SEC006 finding carries `context: product`, `test-path` or `demo`; `demo` (a warning) means both the value and the file say demo or sample data, such as `demo-studio` in `demo/seed.mjs`. Under strict, one in product code fails by default (opt out by setting `productSecrets` to `warn` in the object form of `enforcement`), and one in a `test-path` is a warning and never gating.
 
 Marker:
 
@@ -971,7 +971,7 @@ Guard reports at most 10 phantom-completion findings (SPK008) per run to avoid n
 
 ### SPR001: Spec registry missing or stale
 
-The committed `.docguard-specs.json` does not match the deterministic projection of current specs, tasks, tests, and archive tombstones. Run `docguard specs --write`, review the diff, and commit it with the behavior change.
+The committed `.docguard/specs.json` (or `.docguard-specs.json`) does not match the deterministic projection of current specs, tasks, tests, and archive tombstones. Run `docguard specs --write`, review the diff, and commit it with the behavior change.
 
 ### SPR002: Spec identity missing or reused
 
@@ -999,7 +999,7 @@ A current spec is `verified` or `released`, and an implementation or test file i
 
 ### SPR012: Spec text says done, the registry says draft or planned
 
-A spec says its work is done (its `**Status**:` line reads Complete, Completed, Delivered, Done or Implemented, or every task in its task list is checked) while `.docguard-specs.json` still records approval `draft` or delivery `planned`. The two disagree, so the lifecycle the project reports is wrong. Record what is true with `docguard specs approve --id <id> --delivery implemented --write`, then `docguard specs complete`; if the spec is not done, correct its status line or tasks. `docguard specs approve --all --plan` lists every spec in this state (specs/110-lifecycle-visibility).
+A spec says its work is done (its `**Status**:` line reads Complete, Completed, Delivered, Done or Implemented, or every task in its task list is checked) while `.docguard/specs.json` (or `.docguard-specs.json`) still records approval `draft` or delivery `planned`. The two disagree, so the lifecycle the project reports is wrong. Record what is true with `docguard specs approve --id <id> --delivery implemented --write`, then `docguard specs complete`; if the spec is not done, correct its status line or tasks. `docguard specs approve --all --plan` lists every spec in this state (specs/110-lifecycle-visibility).
 
 ### SPR013: Recorded approver not accepted by the policy
 
@@ -1171,7 +1171,7 @@ These codes stop a `docguard specs` subcommand before it writes anything. They a
 
 Reported by `docguard specs complete | approve | reanchor`.
 
-The command cannot identify what it acts on, or the repository is not in a state it can record. Causes: `--id` is missing or names no spec in the registry; the committed `.docguard-specs.json` is missing or stale (run `docguard specs --write`, review and commit it); the spec is retired; completion found no Git HEAD, or tracked files changed since the recorded revision (commit them first; the lifecycle files completion itself writes are allowed).
+The command cannot identify what it acts on, or the repository is not in a state it can record. Causes: `--id` is missing or names no spec in the registry; the committed `.docguard/specs.json` (or `.docguard-specs.json`) is missing or stale (run `docguard specs --write`, review and commit it); the spec is retired; completion found no Git HEAD, or tracked files changed since the recorded revision (commit them first; the lifecycle files completion itself writes are allowed).
 
 ### SPC002: Lifecycle state does not allow this transition
 

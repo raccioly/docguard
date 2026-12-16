@@ -64,11 +64,11 @@ const sourceHash = (content) => createHash('sha256').update(content).digest('hex
  * frontmatter stays the first bytes, as Cursor requires.
  */
 function stampMarker(content, hash, targetPath) {
-  const marker = `<!-- docguard:agents-sync source=AGENTS.md hash=${hash} -->\n<!-- Do not edit — regenerate with: docguard agents --sync -->\n`;
+  const marker = `<!-- docguard:agents-sync source=AGENTS.md hash=${hash} -->\n<!-- Do not edit — regenerate with: docguard init --with agents --sync -->\n`;
   if (targetPath.endsWith('.json')) {
     try {
       const obj = JSON.parse(content);
-      obj._docguardSync = { source: 'AGENTS.md', hash, note: 'Do not edit — regenerate with: docguard agents --sync' };
+      obj._docguardSync = { source: 'AGENTS.md', hash, note: 'Do not edit — regenerate with: docguard init --with agents --sync' };
       return JSON.stringify(obj, null, 2);
     } catch { return content; }
   }
@@ -214,7 +214,7 @@ function runAgentsSync(projectDir, config, agentsContent, flags) {
 
   console.log(`\n${c.bold}  ─────────────────────────────────────${c.reset}`);
   console.log(`  Synced: ${synced}  In sync: ${fresh}  Skipped (unmarked): ${skipped}`);
-  console.log(`  ${c.dim}CI gate: ${c.cyan}docguard agents --check${c.dim} exits 2 when a variant goes stale.${c.reset}\n`);
+  console.log(`  ${c.dim}CI gate: ${c.cyan}docguard init --with agents --check${c.dim} exits 2 when a variant goes stale.${c.reset}\n`);
 }
 
 /**
@@ -243,7 +243,7 @@ function runAgentsCheck(projectDir, agentsContent, flags) {
     for (const p of stale) {
       console.log(`  ${c.yellow}⚠ ${p} is stale — AGENTS.md changed since it was generated.${c.reset}`);
     }
-    console.log(`\n  ${c.yellow}${stale.length} agent file(s) out of sync.${c.reset} Fix: ${c.cyan}docguard agents --sync${c.reset}\n`);
+    console.log(`\n  ${c.yellow}${stale.length} agent file(s) out of sync.${c.reset} Fix: ${c.cyan}docguard init --with agents --sync${c.reset}\n`);
     process.exitCode = 2;
     return;
   }

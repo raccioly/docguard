@@ -56,7 +56,7 @@ codebase · 🏠 local service (stdio, runs on the user's machine).
   so the agent spends tokens on judgment, not discovery.
 - **Tools:** 14, including `docguard_guard`, `docguard_score`, `docguard_explain`,
   `docguard_verify_claims`, `docguard_diagnose`, `docguard_search_docs` and
-  `docguard_requirement`. `docguard mcp --help` and `docs/reference/mcp.md` list all of them.
+  `docguard_requirement`. `docs/reference/mcp.md` lists all of them, and an MCP client reads them from `tools/list` (`docguard mcp --help` lists the server's flags).
 - **Server command:** `npx -y docguard-cli mcp`
 - Glama auto-indexes from GitHub; claiming the server (Sign in with GitHub →
   claim `raccioly/docguard`) unlocks editing the listing and adds the

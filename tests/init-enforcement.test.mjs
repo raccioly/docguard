@@ -65,8 +65,8 @@ describe('init writes the enforcement key only on request', () => {
     const hooks = readFileSync(resolve('cli/commands/hooks.mjs'), 'utf8');
     assert.match(hooks, /"\$DOCGUARD" guard\n/);
     assert.match(hooks, /"\$DOCGUARD" score --format json/);
-    assert.match(hooks, /'pre-commit': 'npx docguard-cli guard --changed-only'/);
-    assert.match(hooks, /'pre-push': 'npx docguard-cli ci'/);
+    assert.match(hooks, /'pre-commit': 'npx docguard-cli guard --changed-only --warnings-exit-zero'/);
+    assert.match(hooks, /'pre-push': 'npx docguard-cli ci --warnings-exit-zero'/);
     assert.equal(freshProjectLines().length > 3, true);
   });
 

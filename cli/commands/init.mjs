@@ -76,7 +76,7 @@ function scaffoldGlossary(projectDir, config) {
  * Each scaffolder runs in sequence; if one throws, the rest are skipped
  * (matches the standalone command's failure semantics).
  */
-async function runScaffolders(projectDir, config, flags, names) {
+async function runScaffolders(projectDir, config, flags, names, { quietHeader = false } = {}) {
   const unknown = names.filter(n => !SCAFFOLDER_DISPATCH[n]);
   if (unknown.length > 0) {
     console.error(`${c.red}Unknown --with target(s): ${unknown.join(', ')}${c.reset}`);
@@ -84,10 +84,10 @@ async function runScaffolders(projectDir, config, flags, names) {
     process.exit(1);
   }
 
-  console.log(`\n${c.bold}🧰 Scaffolders:${c.reset} ${c.cyan}${names.join(', ')}${c.reset}\n`);
+  if (!quietHeader) console.log(`\n${c.bold}🧰 Scaffolders:${c.reset} ${c.cyan}${names.join(', ')}${c.reset}\n`);
 
   for (const name of names) {
-    console.log(`${c.dim}── ${name} ───────────────────────────────────────${c.reset}`);
+    if (!quietHeader) console.log(`${c.dim}── ${name} ───────────────────────────────────────${c.reset}`);
     try {
       await SCAFFOLDER_DISPATCH[name](projectDir, config, flags);
     } catch (err) {
@@ -152,7 +152,7 @@ function captureInitBaseline(projectDir, flags = {}) {
       return;
     }
     const count = saveBaseline(projectDir, data.findings || []);
-    console.log(`  ${c.green}✅${c.reset} Captured baseline: ${count} finding(s) recorded (${c.dim}run \`docguard guard\` cleanly today${c.reset})\n`);
+    console.log(`  ${c.green}✅${c.reset} Captured baseline: ${count} finding(s) recorded (${c.dim}they no longer fail \`docguard guard\`; a check that examined nothing still exits 4${c.reset})\n`);
   } catch (err) {
     console.log(`  ${c.yellow}⚠${c.reset}  Baseline not written (${err.message}); run \`docguard guard --update-baseline\`\n`);
   }
@@ -582,6 +582,22 @@ export async function runInit(projectDir, configArg, flags) {
     const { runHooks } = await import('./hooks.mjs');
     return runHooks(projectDir, config, flags);
   }
+  // `--with` in a project that is already set up (it has .docguard.json) runs only the
+  // named scaffolders: `init --with hooks` installs the hook and asks nothing about
+  // documents. `init --with agents --sync|--check` is the replacement for
+  // `docguard agents --sync|--check` and never scaffolds, set up or not.
+  const withTargets = Array.isArray(flags.with) ? flags.with : [];
+  const agentsMaintenance = withTargets.length === 1 && withTargets[0] === 'agents' && (flags.sync || flags.check);
+  if (withTargets.length > 0 && (agentsMaintenance || existsSync(resolve(projectDir, '.docguard.json')))) {
+    await runScaffolders(projectDir, config, flags, withTargets, { quietHeader: agentsMaintenance });
+    // Every alias that runs init keeps the project's DocGuard skills and commands current
+    // (docguard.read-only-commands#FR-001). A hook install and agent-file maintenance
+    // write only what they name.
+    if (!agentsMaintenance && withTargets.some(t => t !== 'hooks')) {
+      ensureSkills(projectDir, { ...flags, noSpecKit: true, specKitHandled: true }, readAgentSurface(projectDir));
+    }
+    return;
+  }
   // Ask where the documents live before creating any. The adopted mapping has
   // to reach the in-memory config as well: the skeleton path below reads it,
   // and would otherwise create a second canonical directory it was just told
@@ -916,8 +932,8 @@ poetry.lock
 
   // ── Hooks suggestion ──────────────────────────────────────────────────
   console.log(`\n  ${c.bold}💡 Automation:${c.reset}`);
-  console.log(`  ${c.dim}Auto-guard on commit:${c.reset}  ${c.cyan}docguard hooks --type pre-commit${c.reset}`);
-  console.log(`  ${c.dim}Auto-guard on push:${c.reset}   ${c.cyan}docguard hooks --type pre-push${c.reset}`);
+  console.log(`  ${c.dim}Auto-guard on commit:${c.reset}  ${c.cyan}docguard init --with hooks --type pre-commit${c.reset}`);
+  console.log(`  ${c.dim}Auto-guard on push:${c.reset}   ${c.cyan}docguard init --with hooks --type pre-push${c.reset}`);
 
   // ── Next Steps ─────────────────────────────────────────────────────────
   // A slash command is named only when its file exists for this project's

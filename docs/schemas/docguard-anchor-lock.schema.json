@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/raccioly/docguard/schemas/docguard-anchor-lock.schema.json",
+  "$id": "https://raccioly.github.io/docguard/schemas/docguard-anchor-lock.schema.json",
   "title": "DocGuard anchor lock line",
   "description": "One line of .docguard-anchor-lock.jsonl (specs/070-requirement-anchors). The first line is the header; every other line is a reviewed or baselined requirement link, or a disposition of an untagged symbol. Written only by `docguard anchors accept` and `docguard anchors disposition`.",
   "oneOf": [

@@ -9,6 +9,7 @@
  * @req docguard.validator-fuzz#FR-004
  * @req docguard.validator-fuzz#SC-001
  * @req docguard.validator-fuzz#SC-003
+ * @req docguard.audit-code-fixes#FR-026
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -87,11 +88,13 @@ describe('US1 — every parser, fixed seed', () => {
     const baseline = relativeCost(TARGETS, 1);
     // Two calls per input (the determinism check) over 200 documents and the pathological set.
     const calls = 2 * (200 + Object.keys(pathological()).length);
-    // 1.5x the baseline's fuzz cost on top of it, 2.5x in all (warm loops make the extra work measure a little
-    // under its estimate, about 2.1x for 2.3x), injected as CPU work of the calibration workload
+    // 2x the baseline's fuzz cost on top of it, 3x in all (warm loops make the extra work measure a little
+    // under its estimate, about 2.1x for 2.3x). At 2.5x the slowed run measured 19.94 against the ceiling of 16,
+    // a 25% margin that a loaded machine can eat; 3x keeps the margin near 50% without moving the ceiling
+    // (docguard.audit-code-fixes#FR-026). Injected as CPU work of the calibration workload
     // itself. A wall-clock busy-wait did not scale with load: under a full suite the calibration slices slowed and
     // the fixed spin did not, so a 2.3x injection measured 1.7x (13.05 against 7.70, 2026-12-02).
-    const extra = Math.ceil(1.5 * baseline.ratio * CALIBRATION_ITERATIONS / calls);
+    const extra = Math.ceil(2 * baseline.ratio * CALIBRATION_ITERATIONS / calls);
     const slowed = TARGETS.map(t => (t.name === 'extractHeadings'
       ? { ...t, run: text => { calibrate(extra); return t.run(text); } }
       : t));

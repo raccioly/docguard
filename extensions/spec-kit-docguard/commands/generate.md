@@ -80,13 +80,18 @@ docguard generate --plan --format json $ARGUMENTS
 docguard generate $ARGUMENTS
 ```
 
-2. Review the generated docs in `docs-canonical/`. Each document includes:
+5. Review the generated docs in `docs-canonical/`. Each document includes:
    - Structured sections based on industry standards
    - Data extracted from your actual codebase (routes, schemas, configs)
    - Standards citation footer referencing relevant specifications
    - DocGuard metadata headers for freshness tracking
 
-3. Customize with `--doc <name>` to generate a specific document only.
+6. To generate one document only, add `--doc <name>` to the deterministic form
+   (`architecture`, `api-reference`, `data-model`, `environment`, `test-spec` or `security`):
+
+```bash
+docguard generate --doc security
+```
 
 ## Generated Documents
 
@@ -101,5 +106,5 @@ docguard generate $ARGUMENTS
 
 ## Flags
 
-- `--doc <name>` — Generate a specific document only
+- `--doc <name>` — Generate one document only, in the deterministic form (not with `--plan`)
 - `--dir <path>` — Run on a different directory; explicit selection suppresses ancestor-root guidance

@@ -376,7 +376,9 @@ export function extractInstructionPointers(content, { skipLines = 0 } = {}) {
     // The conditional test applies per sentence, so "Run `a/x.sh`. Read
     // `b/y.md` if present." still checks the first pointer.
     const found = new Set();
-    for (const sentence of line.split(/(?<=[.!?`)])\s+(?=[A-Z`[(])/)) {
+    // A code span followed by "(" continues its sentence ("If `a/b.json` (or `c.json`) exists"), so the
+    // conditional still covers both paths (docguard.audit-code-fixes#FR-022).
+    for (const sentence of line.split(/(?<=[.!?)])\s+(?=[A-Z`[(])|(?<=`)\s+(?=[A-Z`[])/)) {
       if (CONDITIONAL_RE.test(sentence)) continue;
       for (const path of pathCandidates(sentence)) found.add(path);
       LINK_RE.lastIndex = 0;

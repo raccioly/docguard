@@ -72,7 +72,7 @@ function printModel(model, report, projectName) {
     e => console.log(`  ${e.source.file}:${e.source.line}  ${e.key}  ${stateText(e)}  ${reasonText(e)}`));
   const baseline = entries.filter(e => e.kind === 'fingerprint');
   if (baseline.length) {
-    console.log(`${c.bold}Baseline${c.reset} ${c.dim}(.docguard.baseline.json)${c.reset}`);
+    console.log(`${c.bold}Baseline${c.reset} ${c.dim}(.docguard/baseline.json or .docguard.baseline.json)${c.reset}`);
     console.log(`  ${baseline.length} frozen finding fingerprint${baseline.length === 1 ? '' : 's'}${baseline[0].state === 'disabled' ? ' (disabled by "baseline": false)' : ''}\n`);
   }
   if (model.coverage.inlineScan !== 'complete') {

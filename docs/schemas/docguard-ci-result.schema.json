@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/raccioly/docguard/schemas/docguard-ci-result.schema.json",
+  "$id": "https://raccioly.github.io/docguard/schemas/docguard-ci-result.schema.json",
   "title": "DocGuard ci result",
   "description": "The decision fields of `docguard ci --format json`, specs/106-field-report-fixes FR-011 and FR-012. Gate on `exitCode` or `outcome`. `guard.status` is guard's own word and does not include the ci gates (threshold, --fail-on-warning, strict unexamined).",
   "type": "object",

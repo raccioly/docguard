@@ -9,8 +9,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { makeTempDir } from './helpers/temp-dir.mjs';
+import { staleLlmsParts } from './helpers/llms-bundles.mjs';
+import { llmsDocSet } from '../cli/commands/llms.mjs';
+import { renderLlmsBundles } from '../tools/generate-llms.mjs';
+import { cutChangelog } from '../.github/scripts/release-changelog.mjs';
 import { STATE_FILES } from '../cli/shared-state-paths.mjs';
 import { VALIDATOR_REGISTRY } from '../cli/validator-registry.mjs';
 
@@ -155,10 +160,28 @@ describe('the public text after 0.54.0 (spec 126)', () => {
   // @req docguard.docs-audit-0-54#FR-010
   // @req docguard.docs-audit-0-54#SC-003
   it('FR-010 SC-003: the generated bundles and reference are current', () => {
-    for (const script of ['tools/generate-llms.mjs', 'tools/generate-docs-reference.mjs']) {
-      const result = spawnSync(process.execPath, [script, '--check'], { encoding: 'utf8' });
-      assert.equal(result.status, 0, `${script} --check: ${result.stdout}${result.stderr}`);
+    // llms bundles by the drift rule: the inlined CHANGELOG body and the version stamp
+    // may lag until the next regeneration (tests/llms-bundle-drift.test.mjs).
+    assert.deepEqual(staleLlmsParts(process.cwd()), [], 'run `npm run llms` and commit the result');
+    const result = spawnSync(process.execPath, ['tools/generate-docs-reference.mjs', '--check'], { encoding: 'utf8' });
+    assert.equal(result.status, 0, `tools/generate-docs-reference.mjs --check: ${result.stdout}${result.stderr}`);
+  });
+
+  // @req docguard.docs-audit-0-54#FR-010
+  it('FR-010: the bundle check still passes after a release cut moves [Unreleased] into a version', (t) => {
+    const dir = makeTempDir('dg-llms-cut-', t);
+    const files = [...llmsDocSet(process.cwd()).map(d => d.path), 'package.json', '.docguard.json', 'llms.txt', 'llms-full.txt'];
+    for (const file of files) {
+      mkdirSync(dirname(join(dir, file)), { recursive: true });
+      copyFileSync(resolve(file), join(dir, file));
     }
+    assert.deepEqual(staleLlmsParts(dir), [], 'the copy starts current');
+    const changelog = readFileSync(join(dir, 'CHANGELOG.md'), 'utf8');
+    writeFileSync(join(dir, 'CHANGELOG.md'), cutChangelog(changelog, { version: '99.0.0', date: '2099-01-01', lastTag: 'v0.0.0', commits: [] }));
+    // The cut changes what a byte-exact check compares, so the old check would fail the release...
+    assert.notEqual(renderLlmsBundles(dir)['llms-full.txt'], readFileSync(join(dir, 'llms-full.txt'), 'utf8'));
+    // ...and the drift rule does not.
+    assert.deepEqual(staleLlmsParts(dir), []);
   });
 
   // @req docguard.docs-audit-0-54#SC-001

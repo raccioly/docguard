@@ -8,7 +8,7 @@ branding:
 
 inputs:
   command:
-    description: 'Command to run: audit, guard, score, diff, fix, sync, spec-first (a pull request must name its governing spec or declare Spec-Exempt; needs actions/checkout with fetch-depth: 0)'
+    description: 'Command to run: guard (audit is an alias), ci (guard + score: score-threshold sets --threshold, fail-on-warning and fail-on-inconclusive apply), score, diff, fix, sync, spec-first (a pull request must name its governing spec or declare Spec-Exempt; needs actions/checkout with fetch-depth: 0)'
     required: false
     default: 'guard'
   format:
@@ -24,7 +24,7 @@ inputs:
     required: false
     default: 'false'
   score-threshold:
-    description: 'Minimum CDD score to pass (0-100). Only used with score command.'
+    description: 'Minimum CDD score to pass (0-100). Used with the score and ci commands.'
     required: false
     default: '0'
   working-directory:
@@ -180,7 +180,8 @@ runs:
             echo "::error::CDD score ${SCORE:-0} is below threshold ${THRESHOLD}"
             exit 1
           fi
-        elif [ "$CMD" = "guard" ]; then
+        elif [ "$CMD" = "guard" ] || [ "$CMD" = "audit" ]; then
+          # `audit` is the permanent alias of guard: same exit handling.
           docguard guard $FLAGS $GUARD_FLAGS
           EXIT_CODE=$?
 
@@ -213,6 +214,29 @@ runs:
             exit 0
           fi
 
+          exit $EXIT_CODE
+        elif [ "$CMD" = "ci" ]; then
+          # ci decides its own exit from guard, score and the threshold: 0 pass, 1 blocked
+          # (errors, a score below --threshold, --fail-on-warning, or a check that applies
+          # examined nothing), 2 warnings only.
+          CI_FLAGS="$GUARD_FLAGS"
+          if [ "$INPUT_SCORE_THRESHOLD" -gt 0 ] 2>/dev/null; then
+            CI_FLAGS="$CI_FLAGS --threshold $INPUT_SCORE_THRESHOLD"
+          fi
+          if [ "$INPUT_FAIL_ON_WARNING" = "true" ]; then
+            CI_FLAGS="$CI_FLAGS --fail-on-warning"
+          fi
+          docguard ci $FLAGS $CI_FLAGS
+          EXIT_CODE=$?
+          if [ "$EXIT_CODE" = "1" ]; then
+            echo ""
+            echo "::error::DocGuard ci is blocked: guard errors, a score below the threshold, warnings with fail-on-warning, or a check that applies examined nothing. The Readiness lines above say which."
+            exit 1
+          fi
+          if [ "$EXIT_CODE" = "2" ]; then
+            echo "::warning::DocGuard ci found warnings"
+            exit 0
+          fi
           exit $EXIT_CODE
         elif [ "$CMD" = "spec-first" ]; then
           # @implements docguard.spec-first-gate#FR-010
@@ -251,7 +275,7 @@ runs:
       # (and the two consumers below) must still run; the action's own exit
       # code is untouched because the failed 'Run DocGuard' step already
       # determines it.
-      if: always() && inputs.command == 'guard' && (inputs.annotations == 'true' || (inputs.pr-comment == 'true' && github.event_name == 'pull_request'))
+      if: always() && (inputs.command == 'guard' || inputs.command == 'audit') && (inputs.annotations == 'true' || (inputs.pr-comment == 'true' && github.event_name == 'pull_request'))
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
@@ -288,7 +312,7 @@ runs:
         exit 0
 
     - name: Annotate findings on the PR diff
-      if: always() && inputs.command == 'guard' && inputs.annotations == 'true'
+      if: always() && (inputs.command == 'guard' || inputs.command == 'audit') && inputs.annotations == 'true'
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       run: |
@@ -342,7 +366,7 @@ runs:
         '
 
     - name: Post Guard Summary to PR Comment
-      if: always() && inputs.command == 'guard' && inputs.pr-comment == 'true' && github.event_name == 'pull_request'
+      if: always() && (inputs.command == 'guard' || inputs.command == 'audit') && inputs.pr-comment == 'true' && github.event_name == 'pull_request'
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       with:
         script: |

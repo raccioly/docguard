@@ -20,6 +20,7 @@ import { runScoreInternal } from './score.mjs';
 import { appendHistory } from '../writers/history.mjs';
 import { getHeadInfo, isGitRepo } from '../shared-git.mjs';
 import { buildReadinessAssessment } from '../assessment.mjs';
+import { guardExitDecision } from '../enforcement.mjs';
 import { readFileSync } from 'node:fs';
 import { resolveStatePath } from '../shared-state-paths.mjs';
 
@@ -115,7 +116,8 @@ export function runCI(projectDir, config, flags) {
     : assessment.status === 'ATTENTION' ? 'WARN' : 'PASS';
   // Exit code follows `status` exactly — one derivation, no drift between what history/JSON record and what
   // the pipeline does. The JSON carries it (docguard.field-report-fixes#FR-011).
-  const exitCode = status === 'FAIL' ? 1 : status === 'WARN' ? 2 : 0;
+  // --warnings-exit-zero: warnings only exit 0, as with guard (a non-blocking hook line).
+  const exitCode = status === 'FAIL' ? 1 : status === 'WARN' ? (flags.warningsExitZero ? 0 : 2) : 0;
   const outcome = status === 'FAIL' ? 'blocked' : status === 'WARN' ? 'warnings' : 'pass';
   // docguard.ratchet-gate#FR-001: with --ratchet the exit answers "did anything get worse" (0, 1, or 2 for an
   // input that cannot be compared), from the totals this run already computed.
@@ -179,8 +181,13 @@ export function runCI(projectDir, config, flags) {
     process.stdout.write(JSON.stringify(result, null, 2) + '\n');
   } else {
     // Text output
+    // A guard run that exits 4 (a check that applies examined nothing, or did not decide) says
+    // BLOCKED, as guard does, never PASS beside a blocked readiness line.
+    const guardBlocked = !hasErrors && guardExitDecision(guardData, { failOnInconclusive }).exitCode === 4;
     const guardStatus = hasErrors
       ? `${c.red}❌ FAIL${c.reset}`
+      : guardBlocked
+      ? `${c.red}⛔ BLOCKED${c.reset}`
       : hasWarnings
       ? `${c.yellow}⚠️  WARN${c.reset}`
       : `${c.green}✅ PASS${c.reset}`;
