@@ -193,8 +193,8 @@ to write one file. DocGuard refuses any other key and prints the list above.
 To keep the family in step with `AGENTS.md`:
 
 ```bash
-docguard agents --sync     # regenerate every file that carries the sync marker, and create missing ones
-docguard agents --check    # exit 2 when a marked file is older than AGENTS.md
+docguard init --with agents --sync     # regenerate every file that carries the sync marker, and create missing ones
+docguard init --with agents --check    # exit 2 when a marked file is older than AGENTS.md
 ```
 
 `--sync` stamps each file with a hash of `AGENTS.md` (an HTML comment, or a
@@ -205,12 +205,13 @@ Two things to know:
 
 - Files that `init --with agents` writes carry the marker, so `--sync` keeps
   them current. Files that DocGuard wrote before v0.44 carry none. Run
-  `docguard agents --sync --force` once to adopt them. `--force` replaces every
+  `docguard init --with agents --sync --force` once to adopt them. `--force` replaces every
   one of the six files, including one you wrote by hand. Add `--agent <key>` to
   limit it to one. It does not overwrite your canonical docs.
 - `agents` is a deprecated alias of `init --with agents`. `agents --sync` and
-  `agents --check` run only the agent-file sync. They do no scaffolding, skill
-  installation or Spec Kit step.
+  `agents --check` are deprecated too: use `init --with agents --sync` and
+  `init --with agents --check`. These run only the agent-file sync. They do no
+  scaffolding, skill installation or Spec Kit step.
 
 ## What each harness loads
 

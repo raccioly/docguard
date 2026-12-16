@@ -245,7 +245,7 @@ and suggested fix:
          // @doc TEST-SPEC.md
   ...
   ❌ FAIL — 29/37 passed, 3 blocking issue(s), 6 warning(s)
-  8 to fix · 1 to review (fix = DocGuard names the correction; review = the judgement is yours)
+  8 to fix · 1 to review (fix = DocGuard names the correction; review = the judgment is yours)
   Check coverage: 12 of 31 validator(s) checked · 2 disabled · 19 no matches
 ```
 
@@ -444,9 +444,12 @@ commit with `git commit --no-verify`.
 
 If your repository uses husky, lefthook or simple-git-hooks, DocGuard does not
 overwrite the dispatcher of the manager. It prints where to add the command
-instead: `npx docguard-cli guard --changed-only` for pre-commit and
-`npx docguard-cli ci` for pre-push. `--changed-only` runs a smaller, fast
-validator set on the files changed since `HEAD~1` (or `--since <ref>`).
+instead: `npx docguard-cli guard --changed-only --warnings-exit-zero` for
+pre-commit and `npx docguard-cli ci --warnings-exit-zero` for pre-push.
+`--changed-only` runs a smaller, fast validator set on the files changed since
+`HEAD~1` (or `--since <ref>`). `--warnings-exit-zero` makes warnings exit 0, so
+they do not block. Without it, a hook treats exit 2 as a failure. Both `guard`
+and `ci` accept the flag.
 
 The [pre-commit](https://pre-commit.com) framework is also supported, with the
 `docguard-guard` (changed-only) and `docguard-guard-full` (pre-push) hook IDs:

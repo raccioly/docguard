@@ -31,15 +31,16 @@ Later specs, by release:
 | v0.52.0 | 2026-12-07 | 110–115 (ratchet gate, agent approvals) |
 | v0.53.0 | 2026-12-14 | 116–118 (product secrets, native declarations) |
 | v0.54.0 | 2026-12-15 | 119–123 (trust and safety, fast core, onboarding, MCP retrieval, trial fixes) |
+| v0.55.0 | next | 124–126 (C and C++ macros to ignore, code fixes from the 0.54 audit, public text audit) |
 
 Open work:
 
 - **Issue 740, native language trial:** the report on C++, Swift and Objective-C++
-  has two parts. Spec 123 shipped the REF003 and environment fixes. The part that
-  lets a project list SDK macros for the tree-sitter tier to ignore is in review
-  (spec 124).
+  has two parts. Spec 123 shipped the REF003 and environment fixes. Spec 124 is
+  merged: a project can list SDK macros for the tree-sitter tier to ignore, in
+  `anchors.treeSitter.ignoreMacros`. It ships in 0.55.0.
 - **Public text after 0.54.0:** spec 126 makes the README, the guides and the
-  canonical docs agree with the CLI.
+  canonical docs agree with the CLI. It ships in 0.55.0.
 - **Spec approval:** several shipped specs still read draft or planned in the spec
   registry. A person decides when to record their approval.
 

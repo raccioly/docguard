@@ -1,7 +1,7 @@
 # GitHub Pages site for docs/ (docguard.user-documentation#FR-006).
 # Pages builds this theme itself: no build step or dependency in the repository.
 title: DocGuard
-description: Checks that your project documentation still matches your code.
+description: The enforcement tool for Canonical-Driven Development (CDD). Checks that your project documentation still matches your code.
 remote_theme: just-the-docs/just-the-docs@v0.12.0
 plugins:
   - jekyll-remote-theme

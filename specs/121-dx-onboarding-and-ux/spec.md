@@ -16,7 +16,7 @@ Running `docguard init --write --baseline` in a fresh repo scans code, writes ca
 
 ### User Story 2 - Compact Score & Tiered Help
 
-Running `docguard score` in a standard repo prints a 1-line ALCOA+ summary unless `--alcoa` or `enterprise` profile is enabled, and `docguard --help` groups commands into three tiers.
+Running `docguard score` in a standard repo prints a 1-line ALCOA+ summary unless `--alcoa` or `enterprise` profile is enabled, and `docguard --help` groups commands into four tiers.
 
 ### User Story 3 - Consolidated State & Warning Exit
 
@@ -29,7 +29,7 @@ Running `docguard upgrade --consolidate-state --write` moves committed state fil
 - **FR-003 (`.docguard/` State Consolidation)**: Provide `cli/shared-state-paths.mjs` (`STATE_FILES`, `resolveStatePath`, `planStateConsolidation`, `applyStateConsolidation`, `findDuplicateStateFiles`), wire `resolveStatePath` and cross-consolidation git history fallbacks across all readers/writers (`generate-as-built`, `evidence`, `task-context`, `spec-registry`, `revision-anchor`, `anchor-lock`, `ratchet`, `ci`, `init`, `guard`), track `.docguard/.gitignore` (`!.gitignore` + state files), update `.gitattributes` on consolidation, warn when duplicate state files exist, and expose `docguard upgrade --consolidate-state [--write]`.
 - **FR-004 (Guard Warning Exit Ergonomics)**: Support `--warnings-exit-zero`, `enforcement.warningsExitZero`, and `--fail-on-warning` in `cli/enforcement.mjs`, `cli/commands/guard.mjs`, `cli/docguard.mjs`, and `schemas/docguard-config.schema.json`.
 - **FR-005 (Concise `AGENTS.md`)**: Keep repository `AGENTS.md` under 8,000 bytes (~2k tokens) while retaining critical governance rules (`merge=union`, `CODEOWNERS`, `reanchor`/SPR008, `agent --task`, `retire --plan`, `TEST_CEILING_MS`, claim probing) and linking `docs/contributing-agents.md`.
-- **FR-006 (3-Tier `--help` Surface)**: Reorganize `docguard --help` into Everyday Core (`The Daily 5` + fix/AI tools), AI Navigation & Diagnostics, and Enterprise Governance & Lifecycle while preserving every subcommand name, aligning the banner edge cleanly, and documenting `--alcoa`, `--warnings-exit-zero`, `--yes`, and `--consolidate-state`.
+- **FR-006 (4-Tier `--help` Surface)**: Reorganize `docguard --help` into four tiers (The Daily 5, Everyday Fix & AI Tools, AI Navigation & Diagnostics, and Enterprise Governance & Lifecycle) while preserving every subcommand name, aligning the banner edge cleanly, and documenting `--alcoa`, `--warnings-exit-zero`, `--yes`, and `--consolidate-state`.
 
 ## Success Criteria
 

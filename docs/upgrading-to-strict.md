@@ -207,7 +207,7 @@ your code. The hooks behave like this:
 
 - The pre-commit hook that `docguard hooks` installs runs the full `guard`. It
   blocks a commit while items are open. `git commit --no-verify` skips it.
-- `guard --changed-only` is the line for husky, lefthook and similar managers. It
+- `guard --changed-only --warnings-exit-zero` is the line for husky, lefthook and similar managers. It
   does not evaluate this rule, so it does not block.
 - The generated pre-push hook runs `score`, which does not evaluate the rule.
   `docguard ci` does evaluate it, and it blocks.
@@ -226,7 +226,7 @@ to adopt DocGuard (strict applies once it is initialized)`.
 | `3` | Errors in a project with no `.docguard.json` |
 | `4` | Strict: a check that applies examined nothing, or a check could not decide |
 
-Errors win over exit 4. A run that has both exits `1`. The JSON result names
+An unknown option, an unsupported `--format` value or a missing `--dir` also exits `1`, with a message. Errors win over exit 4. A run that has both exits `1`. The JSON result names
 every cause in `blockedBy`. `docguard ci` exits `0`, `1` or `2` only: a strict
 block is `BLOCKED`, exit `1`. See [Troubleshooting](guides/troubleshooting.md#exit-codes).
 

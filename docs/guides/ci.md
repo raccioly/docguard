@@ -88,7 +88,7 @@ not treat it as a clean scan.
 To make warnings fail, use `guard --fail-on-warning` (exit `1`), treat `2` as a
 failure (the shell default), use `ci --fail-on-warning`, or set the action's
 `fail-on-warning: 'true'`. To let warnings pass with exit `0`, use
-`guard --warnings-exit-zero`, or set `"enforcement": { "mode": "strict",
+`guard --warnings-exit-zero` or `ci --warnings-exit-zero`, or set `"enforcement": { "mode": "strict",
 "warningsExitZero": true }` in `.docguard.json`. Errors and exit `4` still fail.
 
 ## Report formats
@@ -168,11 +168,11 @@ a full commit SHA and keep the release tag in a comment.
 
 | Input | Default | Description |
 |---|---|---|
-| `command` | `guard` | `guard`, `score`, `spec-first`, `fix`, `sync`, `audit` or `diff`. Any other value is passed to the CLI as a command name. |
+| `command` | `guard` | `guard` (`audit` is an alias and runs the same way), `ci`, `score`, `spec-first`, `fix`, `sync` or `diff`. Any other value is passed to the CLI as a command name. |
 | `format` | `text` | `text` or `json`. SARIF and JUnit are not available through this input; see [SARIF to code scanning](#sarif-to-code-scanning). |
-| `fail-on-warning` | `false` | With `guard`: fail on warnings. Without it, warnings (exit `2`) pass with a `::warning`. Exit `4` always fails the step. |
-| `fail-on-inconclusive` | `false` | With `guard`: fail when a check could not decide (verdict `inconclusive` or `blocked`). Checks with nothing to judge, or declared not applicable, never fail it. |
-| `score-threshold` | `0` | With `score`: fail when the score is below this value. |
+| `fail-on-warning` | `false` | With `guard` or `ci`: fail on warnings. Without it, warnings (exit `2`) pass with a `::warning`. Exit `4` always fails the step. |
+| `fail-on-inconclusive` | `false` | With `guard` or `ci`: fail when a check could not decide (verdict `inconclusive` or `blocked`). Checks with nothing to judge, or declared not applicable, never fail it. |
+| `score-threshold` | `0` | With `score` or `ci`: fail when the score is below this value. |
 | `working-directory` | `.` | Project directory to check, for example one package of a [monorepo](monorepo.md). |
 | `node-version` | `20` | Node.js version to set up. |
 | `docguard-version` | empty | Empty installs the CLI version the action was released with. Accepts `x.y.z` or `latest`. |
@@ -192,9 +192,10 @@ they matter. The action passes every input and every piece of event data, such
 as the PR body and branch names, through environment variables. It never puts
 any of this text into a script.
 
-The action does not run `ci` with a threshold. `score-threshold` applies only
-to `command: score`. To combine guard and a minimum score in one step, call the
-CLI directly, as the starter workflow below does.
+`command: ci` runs `docguard ci`. It passes `score-threshold` as `--threshold`
+and `fail-on-warning` as `--fail-on-warning`. Exit `1` (blocked) fails the step.
+Exit `2` (warnings only) passes with a `::warning`. The step does not run the
+annotation or PR comment steps, because those belong to `guard`.
 
 ### Starter workflow
 

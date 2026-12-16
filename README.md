@@ -2,7 +2,7 @@
 
 **English** · [Português (BR)](README.pt-BR.md) · [Español](README.es.md)
 
-> **The enforcement layer for Spec-Driven Development.**
+> **The enforcement tool for Canonical-Driven Development (CDD).**
 > Validate. Score. Enforce. Ship documentation that AI agents can actually use.
 
 [![CI](https://github.com/raccioly/docguard/actions/workflows/ci.yml/badge.svg)](https://github.com/raccioly/docguard/actions/workflows/ci.yml)
@@ -45,7 +45,7 @@
   - [Exit codes](#exit-codes)
   - [State files](#state-files)
 - [Validators](#-validators)
-- [Reading a finding](#-reading-a-finding)
+- [Reading a finding](#%EF%B8%8F-reading-a-finding)
 - [Templates](#-templates)
 - [AI Agent Support](#-ai-agent-support)
 - [Slash Commands](#-slash-commands)
@@ -217,6 +217,8 @@ npx docguard-cli score
 | 3 | Errors, and the project has no `.docguard.json`. | Not used. |
 | 4 | Strict: a check that applies examined nothing, or a check could not decide. | Not used. `ci` reports a strict block as 1. |
 
+An unknown option, a `--format` value that the command does not support, or a `--dir` that does not exist exits 1 with a message, before the command runs. A mistyped `--fail-on-warnng` no longer drops the gate in silence.
+
 `ci --ratchet` exits 0 when no total got worse, 1 when one did, and 2 when it cannot compare its inputs. `guard --format json` carries `exitCode`, `outcome`, `blockedBy`, `enforcement` and `checkCoverage`, so a pipeline that keeps only stdout reaches the same decision.
 
 ### The AI Loop
@@ -343,7 +345,7 @@ Skills-based agents such as Claude Code invoke the commands as `/speckit-docguar
 
 ## Usage
 
-DocGuard ships **29 commands**: the "Daily 5" and 24 situational tools. The tools include lifecycle reconciliation, doc dependency review, requirement anchors, agent-rule resolution, the suppression listing, retirement, ratchet gating and spec tracking, the zero-install `demo`, the `mcp` server, and the `ci` pipeline gate. Seven one-shot scaffolders are available with `docguard init --with <name>`. Legacy command forms still work until v1.0 and print their replacements.
+DocGuard ships **29 commands**: the "Daily 5" and 24 situational tools. They cover lifecycle reconciliation, doc dependency review, requirement anchors and agent-rule resolution. They also cover the suppression listing, retirement, ratchet gating and spec tracking. The zero-install `demo`, the `mcp` server and the `ci` pipeline gate are tools too. Seven one-shot scaffolders are available with `docguard init --with <name>`. Legacy command forms still work until v1.0 and print their replacements.
 
 `docguard --help` shows the commands in four tiers. `docguard <command> --help` prints the page for one command.
 
@@ -354,7 +356,7 @@ DocGuard ships **29 commands**: the "Daily 5" and 24 situational tools. The tool
 | `init`  | Set up a project. `--wizard` is interactive. `--yes` (`-y`) skips the prompts. `--write` writes the scanned docs on day one. `--baseline` freezes the findings that exist on day one. `--with <name>` adds scaffolders |
 | `guard` | Check against canonical docs — 37 validators. `--warnings-exit-zero` exits 0 on warnings. `--fail-on-warning` exits 1 on warnings |
 | `diff`  | Show gaps between docs and code (`--since <ref>` for impact mode) |
-| `sync`  | Refresh the doc sections that come from code, including the `module-graph` and `entity-diagram` mermaid diagrams drawn from code. This keeps memory up to date |
+| `sync`  | Refresh the doc sections that come from code, including the `module-graph` and `entity-diagram` mermaid diagrams drawn from code. This keeps memory up to date. `--tests` reconciles the TEST-SPEC Source-to-Test Map from disk (add `--write` to apply) |
 | `score` | CDD maturity score for the doc structure (0-100; not a guard verdict; `--alcoa` shows the full ALCOA+ table, and the default output shows one summary line; `--diff` shows the change between refs; `--dora` shows DORA documentation-quality and AI-capability evidence) |
 
 **Tools (situational, but day-to-day useful):**
@@ -366,26 +368,26 @@ DocGuard ships **29 commands**: the "Daily 5" and 24 situational tools. The tool
 | `fix` | Print fix instructions for an agent, for specific docs (`--doc <name> --format prompt`) |
 | `fix --write` | Apply deterministic fixes (no AI — version bumps, counts, anchors, sections) |
 | `fix --history` | Log of every mechanical fix applied (from `.docguard/fixed.json`) |
-| `generate` | Write docs from your existing code (`--plan` for an agent scan). It also draws Mermaid ER diagrams in DATA-MODEL.md from the schemas it detects (Prisma/Drizzle/TypeORM/Sequelize/Django/Rails). `--spec <area>` writes an **as-built Spec Kit spec** for one code area. The spec has one requirement candidate for each route, exported symbol, env var or entity found there. The agent writes every statement. DocGuard registers the spec as `origin: as_built`. Guard then reports new or vanished facts (`SPR007`) |
+| `generate` | Write docs from your existing code (`--plan` for an agent scan; `--doc <name>` for one document). It also draws Mermaid ER diagrams in DATA-MODEL.md from the schemas it detects (Prisma/Drizzle/TypeORM/Sequelize/Django/Rails). `--spec <area>` writes an **as-built Spec Kit spec** for one code area. The spec has one requirement candidate for each route, exported symbol, env var or entity found there. The agent writes every statement. DocGuard registers the spec as `origin: as_built`. Guard then reports new or vanished facts (`SPR007`) |
 | `agent` | One-shot agent task graph, or a size-limited packet of current evidence for one task (`--task <text>`, `--format json`) |
 | `explain <warning\|CODE>` | Paste any warning, or a finding code like `SEC001`. You get the validator's docstring, the fix, and how to suppress it |
 | `verify --evidence` | Check exact declarations that link a statement to its source. The sources can be typed JSON values, counts of bounded collections, saved oasdiff JSON, and saved Buf JSON Lines. The result tells apart these cases: verified within scope, contradiction, stale inputs, inconclusive evidence, and unsupported formats. |
 | `verify --semantic` | List the documented numbers, limits and enums (retention days, rate limits, GSI/role counts, status enums) as tasks for an agent to check against the code. Regex and AST checks cannot see this kind of drift |
 | `verify --instructions` | Check AGENTS.md and CLAUDE.md for drift: duplicate rules, never-versus-always contradictions, stale file pointers and unknown commands. It also gives clustered rule pairs to an agent as tasks to judge |
 | `feedback` | Review any finding, or a synthetic false-positive, false-negative or unsupported fixture. The command checks its opposite control, reduces it the same way every time, searches open and closed duplicates, and can write a test-only contribution. Nothing is submitted automatically. |
-| `retire` | Find planning material that is finished or replaced (`--plan`/`--check`; `--fail-on-warning` fails on advisory candidates). Then, when you ask, remove clean tracked docs from the active agent context. `.docguard/archive.json` (older projects: `.docguard-archive.json`) records the data needed to recover them and the identities of retired requirements. `--retention-ref` proves that the source revision is still reachable. This is separate from the Spec Kit Archive extension, which consolidates feature documents. |
+| `retire` | Find planning material that is finished or replaced (`--plan`/`--check`; `--fail-on-warning` fails on advisory candidates). Then, when you ask, remove clean tracked docs from the active agent context. `.docguard/archive.json` (older projects: `.docguard-archive.json`) records the data needed to recover them and the identities of retired requirements. `--retention-ref` proves that the source revision is still reachable. `--superseded-by <document>` names the current document that replaces the archived material. This is separate from the Spec Kit Archive extension, which consolidates feature documents. |
 | `reconcile` | Build a read-only code↔spec review graph since a Git ref. It sorts changes into mechanical facts, approved intent, decisions, unrelated changes and unsupported evidence. `--write` applies only mechanical refreshes of generated sections. |
 | `review` | Lists doc sections whose covered code changed since their last review (`--accept <doc>#<id> --reason`, `--prune`, `--suggest`) |
 | `anchors` | Lists every `@implements`/`@req` tag, the requirement it resolves to, and the symbol, statement, route or file it anchors to. It also shows the tier that resolved the tag (`--spec <id>`, `--file <path>`, `--format json`) |
 | `ignore` | Lists every suppression in the project (`.docguardignore` entries with their `# reason` and `expires:` date, `.docguard.json` ignore arrays, inline pragmas, N/A markers, the baseline) with its state. `--format claimspec` exports the `.docguardignore` entries that have a reason as a claimspec `ignore` document, and reports what it left out |
 | `rules` | Shows which agent instruction files each harness (Codex, Claude Code, Cursor, Copilot, OpenHands) loads for a path, why, and how many bytes (`--for <path>`, `--harness`) |
 | `specs` | Keep the versioned spec registry, run preflight on new specs, and complete specs through transactions that need evidence, with bounded outcomes and a regenerated active context. A verified living spec can record later reviewed maintenance, and you do not reopen it or copy it. `specs require` is the spec-first gate: a change to governed paths must name its spec or declare `Spec-Exempt: <kind> — <reason>`. |
-| `specs --check` / `specs --write` | Check or refresh `.docguard/specs.json` (older projects: `.docguard-specs.json`). This file is the byte-stable index of immutable spec IDs, reviewed lifecycle, lineage and scope, artifact digests, task state, test evidence with an explicit scope, and archive tombstones. A refresh keeps the reviewed block. |
+| `specs --check` / `specs --write` | Check or refresh `.docguard/specs.json` (older projects: `.docguard-specs.json`). This file is the byte-stable index of the specs. It holds immutable spec IDs, reviewed lifecycle, lineage and scope, and artifact digests. It also holds task state, test evidence with an explicit scope, and archive tombstones. A refresh keeps the reviewed block. |
 | `specs preflight [--path <spec>]` | Before you write a spec, print the current spec lifecycle and evidence. Before planning, check the generated draft for structural blockers, and report overlap in meaning as evidence for review only. |
 | `specs approve --id <spec-id>` | Record a person's approval of a spec in the registry. With `--delivery`, record its `planned`, `in_progress` or `implemented` state. By default the command only shows its plan, and `--write` records it. `--persistence` and a repeatable `--canonical-doc` record the reviewed scope. `specs complete` does the verification. |
 | `mcp` | MCP server with 14 read-only tools. Checking: `docguard_guard`, `docguard_score`, `docguard_explain`, `docguard_verify_evidence`, `docguard_verify_claims`, `docguard_report`, `docguard_diagnose`. Navigation: `docguard_docs_for_path`, `docguard_doc_structure`, `docguard_read_section`, `docguard_task_context`, `docguard_anchors`. Search: `docguard_search_docs`, `docguard_requirement`. `docguard_guard` returns each fact once, unless you call it with `detail: "full"`. Stdio: `claude mcp add docguard -- npx -y docguard-cli mcp`. Team-shared HTTP: `docguard mcp --transport http --port 8585` (loopback by default; a bind to another address needs `--api-key`; a Host header that is not allowed gets 403, see `--allowed-hosts`). `docguard mcp --help` prints the page for the server |
 | `report` | Compliance evidence bundle for audits: combined readiness, guard verdict, structural maturity, ALCOA+ attributes and fix history. It carries the git commit and a sha256 integrity hash that shows tampering (`--format json`, `--out <file>`). It is evidence, not a gate: it always exits 0 |
-| `ci` | Pipeline gate: guard and structural maturity in one command, with a READY/ATTENTION/BLOCKED assessment. It never creates files or changes your source. It writes only its own `.docguard/history.jsonl` (opt out: `--no-history`). `--threshold <n>` fails below a score, `--fail-on-warning` fails on warnings, `--format json` is for parsers. Exit codes: 0 pass, 1 blocked, 2 warnings only |
+| `ci` | Pipeline gate: guard and structural maturity in one command, with a READY/ATTENTION/BLOCKED assessment. It never creates files or changes your source. It writes only its own `.docguard/history.jsonl` (opt out: `--no-history`). `--threshold <n>` fails below a score, `--fail-on-warning` fails on warnings, `--warnings-exit-zero` exits 0 on warnings, `--format json` is for parsers. Exit codes: 0 pass, 1 blocked, 2 warnings only |
 | `ratchet` | Non-regression totals gate: compares score, blocking findings, and per-validator failure counts against a committed `.docguard/ratchet.json` (older projects: `.docguard-ratchet.json`) (`--update`, `--base <ref>`, `--exceptions <file>`) |
 | `score --trend` | Score history from recorded `ci` runs: sparkline, change, and the last 10 runs with their commits |
 | `memory` | Accuracy summary for each domain (endpoints / entities / env / tech) |
@@ -456,13 +458,13 @@ Everything else in `.docguard/` is local: the plan cache, score history, fix mem
 | `--compact` | With `--format json`: each fact once. The MCP guard tool returns this form by default | guard |
 | `--pack` | Write `.docguard/context-pack.md`: session-start context for agents | memory |
 | `--symbols` | With `--pack`: add a symbol map (the most central files and their exported names, within `memory.symbolMap.maxBytes`). It is off by default, because the frozen agent-context benchmark (protocol v3) found no regression and no benefit | memory |
-| `--sync` | Regenerate the agent files (CLAUDE.md, Copilot, Cursor, …) from AGENTS.md. Each file carries a hash marker. DocGuard never changes hand-written files without `--force` | agents (legacy form, still works) |
-| `--check` | CI check for the synced agent files. It exits 2 when one is stale | agents (legacy form, still works) |
+| `--sync` | Regenerate the agent files (CLAUDE.md, Copilot, Cursor, …) from AGENTS.md. Each file carries a hash marker. DocGuard never changes hand-written files without `--force` | init --with agents (replaces `docguard agents --sync`) |
+| `--check` | CI check for the synced agent files. It exits 2 when one is stale | init --with agents (replaces `docguard agents --check`) |
 | `--agent <name>` | Write the config for one agent (`claude`, `copilot`, `cursor`, `windsurf`, `cline`, `gemini`) | init --with agents |
 | `--yes` / `-y` | Skip the prompts and use the profile defaults | init |
 | `--baseline` | After init, freeze the findings that exist on day one into a baseline | init |
 | `--write` | With the smart scan, write the generated canonical docs to disk on day one | init |
-| `--warnings-exit-zero` | Exit 0 instead of 2 when only advisory warnings remain. The config key is `"enforcement": { "mode": "strict", "warningsExitZero": true }` | guard |
+| `--warnings-exit-zero` | Exit 0 instead of 2 when only advisory warnings remain. The config key is `"enforcement": { "mode": "strict", "warningsExitZero": true }` | guard, ci |
 | `--fail-on-warning` | Exit 1 when any warning remains | guard, ci |
 | `--fail-on-inconclusive` | Exit 4 when a check could not decide (`ci` blocks) | guard, ci |
 | `--alcoa` | Show the full ALCOA+ data integrity table | score |
@@ -537,7 +539,8 @@ DocGuard runs **37 automated validators** on every `guard` run. Validators that 
 > row more than there are validators. The validator registry (`cli/validator-registry.mjs`)
 > lists the same 38 entries. The published number, 37, is the count of shipped
 > `cli/validators/*.mjs` modules, and tests enforce it. Count those modules, not
-> output rows.
+> output rows. This is also why `guard` prints "of 38": Doc Sections has its own
+> row, so there are 37 modules and 38 keys.
 
 | # | Validator | What It Checks | Default |
 |:--|:----------|:--------------|:--------|
@@ -840,7 +843,7 @@ These parts matter at company scale:
 | **Audit trail** for compliance reviews | `docguard report` — an evidence bundle with the git commit (guard verdict, findings by code, CDD score, ALCOA+ data-integrity attributes, fix history) and a sha256 integrity hash that shows tampering |
 | **Every CI system**, not just GitHub | `guard --format sarif` (GitHub Code Scanning) · `--format junit` (GitLab, Jenkins, Azure DevOps, CircleCI) · `--format json` (anything else) |
 | **Trajectory, not snapshots** | `docguard ci` records every run to `.docguard/history.jsonl`; `score --trend` shows the sparkline and the change |
-| **AI agents on the team** | The MCP server (stdio or team-shared HTTP) offers 14 read-only tools: guard, score, verify, report, doc navigation, doc search and task context. `agents --sync` keeps all the agent files from drifting |
+| **AI agents on the team** | The MCP server (stdio or team-shared HTTP) offers 14 read-only tools: guard, score, verify, report, doc navigation, doc search and task context. `init --with agents --sync` keeps all the agent files from drifting |
 | **Data-integrity framing auditors know** | ALCOA+ scoring (FDA 21 CFR Part 11 / EMA Annex 11 vocabulary) built into `score` and `report` |
 
 ## ⚙️ CI/CD Integration
@@ -867,6 +870,8 @@ jobs:
 The action installs the `docguard-cli` version it was released with, so pinning
 the action also pins the CLI. To override this, set `docguard-version: latest` (or
 an exact `x.y.z`).
+
+`command: audit` runs as `guard`. `command: ci` runs `docguard ci`: `score-threshold` sets `--threshold`, and `fail-on-warning` sets `--fail-on-warning`.
 
 On pull requests, guard mode also gives feedback in the PR (both are on by default):
 
@@ -917,6 +922,12 @@ Two ready-to-use templates ship with the Spec Kit extension and as standalone fi
 
 Highlights from recent releases:
 
+- **0.55.0: macros for C and C++.** `anchors.treeSitter.ignoreMacros` lists macro names, such as an SDK's
+  `AAX_CALLBACK`. The opt-in tree-sitter tier blanks them before it parses C and C++, so a file that uses them
+  parses. Nothing changes until you set the key.
+- **0.55.0: exit code fixes.** `ci --threshold` with a bad value exits 1. The GitLab component passes a `ci`
+  run that has only warnings. The pre-commit hooks no longer block on warnings. Read the
+  [CHANGELOG](https://github.com/raccioly/docguard/blob/main/CHANGELOG.md) before you upgrade.
 - **0.54.0: a faster first day.** `docguard init --yes` skips the prompts. `init --write` writes the scanned
   docs at once, and `init --baseline` freezes the findings that exist on day one. `score` prints one ALCOA+ line;
   `score --alcoa` prints the full table. `docguard --help` shows four tiers, and `docguard <command> --help`
@@ -937,7 +948,7 @@ Highlights from recent releases:
 - **Calibrated finding channels** — `disposition`, `evidence.status` and `parserTier` now sit
   next to `severity` and `confidence` on every finding. Five questions now have five fields:
   "does CI block", "who decides", "how sure is the detector", "has this code ever been measured"
-  and "which analyzer saw it". Before, one overloaded field answered all of them. See [Reading a Finding](#-reading-a-finding).
+  and "which analyzer saw it". Before, one overloaded field answered all of them. See [Reading a Finding](#%EF%B8%8F-reading-a-finding).
 - **Adoption baseline** — `guard --update-baseline` freezes a legacy repo's existing findings
   in a committed `.docguard.baseline.json`; guard and ci then fail only on NEW drift, and DocGuard
   always shows what it hides. Adopt it today, and fix the old findings at your own pace.
@@ -950,7 +961,7 @@ Highlights from recent releases:
   Scanning), and `--format junit` (GitLab, Jenkins, Azure DevOps, CircleCI).
 - **MCP server, stdio + team HTTP** — guard, score, verify, report, doc navigation and task
   context as read-only agent tools: `claude mcp add docguard -- npx -y docguard-cli mcp`.
-- **Agent-file family sync** — `agents --sync` uses AGENTS.md as the source and regenerates
+- **Agent-file family sync** — `init --with agents --sync` uses AGENTS.md as the source and regenerates
   the CLAUDE.md, `.cursor/rules`, Copilot and Gemini versions. Source-hash markers show when a file drifts.
 - **`verify --evidence`, `verify --semantic`, and `verify --instructions`** — check exact local
   evidence declarations first, list the remaining numbers, limits and enums as tasks for an agent, and check
@@ -1007,7 +1018,7 @@ your-project/
 
 ## 🌐 Writing your docs in another language
 
-DocGuard reads documentation written in any language. It looks for structural labels: the required headings of the canonical docs, the changelog's unreleased section, the README sections, the Spec Kit section names and the decision-record status words. It matches them by **id**, not by English text. So a Portuguese or Spanish project needs no English headings. You can say which heading is which in three ways. DocGuard tries them in this order:
+DocGuard reads documentation written in any language. It looks for structural labels. These are the required headings of the canonical docs, the changelog's unreleased section and the README sections. They are also the Spec Kit section names and the decision-record status words. It matches them by **id**, not by English text. So a Portuguese or Spanish project needs no English headings. You can say which heading is which in three ways. DocGuard tries them in this order:
 
 1. **A marker.** Put `<!-- docguard:heading system-overview -->` on the line directly under your heading. It works in every language and needs no configuration. The fixed list of ids is in [Documents in other languages](https://raccioly.github.io/docguard/languages.html); `docguard explain STR009` prints it too.
 2. **`docs.language`.** Set a [BCP 47](https://www.rfc-editor.org/info/bcp47) tag in `.docguard.json`. DocGuard then accepts the built-in headings and words for that language. This release includes Portuguese (`pt`, which covers `pt-BR` and `pt-PT`) and Spanish (`es`). DocGuard ignores case, accents and a leading section number. It always accepts English too, so mixed documents work.
@@ -1026,7 +1037,7 @@ The example is a team's own wording, added to the built-in set; it is not a buil
 
 **A language with no built-in set** (`"de"`, for example) works too. DocGuard does not report a required heading as missing if it has no marker and no alias, because DocGuard cannot tell a missing section from one written in German. The document appears under "DocGuard could not read", with the cause `language-not-supported` and what to add. The exit code does not change. When `docs.language` is set, DocGuard reads a document in that language if the document is named `<name>.<lang>.md` or is under `i18n/<lang>/` or `locales/<lang>/`. DocGuard never guesses the language from the text.
 
-**Text-quality numbers.** DocGuard skips passive voice, Flesch readability and the metrics that rely on English word lists for every language but English. It reports each skip with its reason, and it gives no number. The sentence length check still runs.
+**Text-quality numbers.** DocGuard skips passive voice and Flesch readability for every language but English. For Portuguese and Spanish it measures negation, conditions, compound sentences and ambiguous pronouns (DQ007, DQ008, DQ003, DQ002). It reports each skip with its reason. The sentence length check still runs.
 
 **New documents.** `docguard init` and `docguard generate` write the marker under each required heading they generate. If `docs.language` is `pt` or `es`, they also write the heading in that language (the changelog as `## [Não lançado]` or `## [Sin publicar]`). They never rewrite a document that already exists.
 

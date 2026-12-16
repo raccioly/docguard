@@ -111,6 +111,6 @@ DocGuard keeps committed state files (the baseline, the spec registry and others
 
 - [Commands Reference](./commands.md) — All 29 commands
 - [Configuration](./configuration.md) — `.docguard.json` options and the [State files](./configuration.md#state-files) DocGuard writes
-- [Profiles](./profiles.md) — Starter, Standard, CLI, Library and Enterprise
+- [Profiles](./profiles.md) — Starter, Standard, CLI, Library, Enterprise and Enterprise AI
 - [AI Integration](./ai-integration.md) — How agents use DocGuard
 - [FAQ](./faq.md) — Common questions

@@ -7,21 +7,69 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrading from 0.54
+
+These changes can affect a pipeline. Some runs exit differently, and some print different text.
+
+- Exit codes: an unknown option, a `--format` value that the command does not support, or a `--dir` that does not exist now exits 1 with a message (JSON with `--format json`), before the command runs. Before, DocGuard ignored them. A mistyped `--fail-on-warnng` dropped the gate in silence. Ratchet refusals still exit 2.
+- Exit codes: `guard` and `ci` now print `⛔ BLOCKED` when a check that applies examined nothing. Before, the text said PASS or "commit with confidence" beside exit 4. The exit codes do not change: `guard` exits 4 and `ci` exits 1.
+- Exit codes: `docguard ci --threshold` with a value that is not a whole number (`80%`, `85.5`) now exits 1. The 0.54.0 notes said 2. The JSON `exitCode` says 1 too.
+- Exit codes: the GitLab component now passes a `ci` run that has only warnings, as `guard` does. Exit 2 becomes 0 unless `fail_on_warning` is true.
+- Exit codes: the pre-commit framework hooks now run `guard --warnings-exit-zero`. Warnings (exit 2) no longer block a commit or a push. Errors still block.
+- Exit codes: `action.yml` now prints an error when `guard` exits 3 (no `.docguard.json`). The exit code does not change.
+- Exit codes: the GitHub Action runs `command: audit` as `guard`, and runs `command: ci` as `docguard ci`. For `ci`, `score-threshold` sets `--threshold` and `fail-on-warning` sets `--fail-on-warning`. Exit 1 fails the step, and exit 2 (warnings only) passes with a warning.
+- Exit codes: `ci --warnings-exit-zero` is new, so a hook can run `ci` and let warnings (exit 2) pass. The hook-manager lines that DocGuard prints now include the flag.
+
 ### Added
 
-- **Macros the C and C++ reader ignores (spec 124, `docguard.ignore-macros`, refs issue 740).** The new key `anchors.treeSitter.ignoreMacros` lists macro names, such as an SDK's `AAX_CALLBACK` and `AAX_OVERRIDE`. Before the opt-in tree-sitter tier parses C or C++ source, DocGuard replaces each listed name with spaces, so a file such as `static Gain* AAX_CALLBACK Create();` parses instead of being read as plain words. Only whole identifiers change: comments, strings and preprocessor lines are kept, every line and column stays the same, and other languages are never changed. Anchors, REF003 and the `native-initializer` adapter all read the same text. An invalid value (not a list, a name that is not a C identifier, more than 1,000 names) is a configuration error that stops every command with exit code 1, like every other configuration error. **Exit codes:** nothing changes without the key. With it, C and C++ files that use a listed macro now parse, so REF003 can report names those files lack and stop reporting `partial` for them, and tree-sitter fingerprints of code that uses a listed name can change.
+- **Macros the C and C++ reader ignores (spec 124, `docguard.ignore-macros`, refs issue 740).** Exit codes: nothing changes unless you set the new key. With the key, a C or C++ file that uses a listed macro can parse where it did not before. REF003 can then report names that file lacks, and it stops reporting the file as `partial` (only partly read). Anchor fingerprints of code that uses a listed name can change.
+  - The key `anchors.treeSitter.ignoreMacros` lists macro names, such as an SDK's `AAX_CALLBACK` and `AAX_OVERRIDE`.
+  - Before the opt-in tree-sitter tier parses C or C++ source, DocGuard replaces each listed name with spaces. A file such as `static Gain* AAX_CALLBACK Create();` then parses. Before, it was read as plain words.
+  - Only whole identifiers change. Comments, strings and preprocessor lines are kept, and every line and column stays the same. Other languages are never changed.
+  - Anchors, REF003 and the `native-initializer` evidence adapter (it reads C and C++ initializers) all read the same text.
+  - An invalid value is a configuration error, like every other one: it stops every command with exit code 1. A value is invalid when it is not a list, when a name is not a C identifier, or when it has more than 1,000 names.
+
+- **New options and help pages.** `docguard generate --doc <name>` generates one document only. An unknown name exits 1 and lists the names. `docguard init --with agents --sync` and `--check` replace `docguard agents --sync` and `--check`: they sync or check the agent files without any scaffolding. The old forms still run and print a notice. `diagnose`, `explain`, `report`, `watch`, `demo` and `hooks` have their own `--help` pages, and each alias (`audit`, `setup`, `agents`, `hooks`, `badge`, `llms`, `publish`, `impact`) prints a note and the page of its target.
 
 ### Fixed
 
-- **Code fixes from the 0.54 audit (spec 125, `docguard.audit-code-fixes`).** **Exit codes and CI:** `ci --threshold` with a value that is not a whole number exits 1 (a usage error), not 2, and its JSON `exitCode` says 1. The GitLab component passes `ci` exit 2 (warnings) like `guard`, unless `fail_on_warning` is true. The pre-commit framework hooks run `guard --warnings-exit-zero`, so warnings no longer block a commit. Nothing else changes an exit code.
+- **Pre-0.55 code cleanup (spec 125, FR-012 to FR-027, #763).**
+  - `docguard hooks` and `init --with hooks` in a project that is set up install only the hook. They no longer scaffold again.
+  - `diagnose` names the document in its `fix --doc` commands. `demo` grades on the same scale as `score`.
+  - Every schema `$id`, and every `$schema` in `configs/*.json`, is a `https://raccioly.github.io/docguard/schemas/…` URL.
+  - A message, help text or template line that names a legacy state file now also names its `.docguard/` location.
+  - Under strict, "Not honored" lists only the `validators: false` entries that the project or its profile wrote.
+  - PSR002 reads "If `a` (or `b`) exists" as one condition. It no longer reports it as two. This removes findings.
+  - `llms.txt` and `llms-full.txt` describe each document with its curated line, else its first plain sentence, else nothing. No description repeats the file name.
+  - The `init --baseline` line says that a baselined finding no longer fails guard, while a check that examined nothing still exits 4.
+  - American spelling extends to "capitalized", "colored" and "license". The `.pre-commit-hooks.yaml` comments and the extension command files match the code.
+- **Code fixes from the 0.54 audit (spec 125, `docguard.audit-code-fixes`).** The exit code changes are in "Upgrading from 0.54". Nothing else changes an exit code.
   - After `upgrade --consolidate-state` and a commit, `anchors` no longer reports ANC010 or ignores its cache. The nine state files and `.docguard/.gitignore` are exempt. Any other tracked file under `.docguard/` still makes the cache untrusted.
   - The configuration schema accepts all six profiles that `init --profile` writes (`cli`, `library` and `enterprise-ai` were rejected).
-  - The Spec Kit extension scripts read guard's JSON: `docguard-check-docs.sh --verbose` accepts every guard exit code 0 to 4, and `docguard-suggest-fix.sh` reads `guard --format json` instead of the text output.
-  - `action.yml` says that `score` and `grade` are set only for `command: score`, and `result` only with `format: json` too. Guard exit 3 prints an error.
+  - The Spec Kit extension scripts read guard's JSON. `docguard-check-docs.sh --verbose` accepts every guard exit code 0 to 4. `docguard-suggest-fix.sh` reads `guard --format json` instead of the text output.
+  - `action.yml` says that `score` and `grade` are set only for `command: score`, and `result` only with `format: json` too.
   - The AGENTS.md that `init` writes runs `docguard <command>` or `npx docguard-cli <command>`. `npx docguard` named a package that does not exist.
   - Shipped command and skill files match the code: grade thresholds (A from 80), `init` profiles and flags, `guard` flags and exit codes, `score --alcoa`, `specs complete`, `fix --doc`. `init --help` and `guard --help` list `enterprise-ai`, `--yes` and `--fail-on-warning`.
-  - Every `$schema` URL DocGuard writes (`https://raccioly.github.io/docguard/schemas/…`) resolves once GitHub Pages builds `main`: the schemas are published under `docs/schemas/`.
+  - Every `$schema` URL DocGuard writes (`https://raccioly.github.io/docguard/schemas/…`) resolves. The schemas are published under `docs/schemas/`.
   - American spelling in shipped messages, skills and comments. Finding messages keep their text, so committed baselines still match.
+- **`specs reanchor` works for a spec that an agent completed (#758).** Before, it rolled back with "re-anchored registry does not match the resulting repository". It now keeps the agent approver's keys in the order the registry projection writes them.
+- **The ANC010 advice no longer says `git rm --cached -r .docguard` (#759).** That command would untrack the committed state files that `upgrade --consolidate-state` moves into `.docguard/`. The finding help, `docguard explain ANC010` and the validator's suggestion now say to untrack only a tracked file that is not a state file or `.docguard/.gitignore`. The finding message is unchanged, so committed baselines still match.
+- **The MCPB manifest says 37 validators.** Its long description said 27.
+
+### Documentation
+
+- **Public text audit after 0.54.0 (spec 126, #755 and #757).** The pages, the README translations and `docs-canonical/` now agree with the CLI. This covers exit codes, the six profiles, the pre-commit hooks, the `docs/schemas/` files and the counts of commands, validators and tools.
+- **One tagline.** The README, its translations, the Pages site and the FAQ call DocGuard "the enforcement tool for Canonical-Driven Development (CDD)". It matches `package.json` and `pyproject.toml`.
+- **Two flags are now documented.** `sync --tests` reconciles the TEST-SPEC Source-to-Test Map. `retire --superseded-by` names the document that replaces retired material.
+- **`agents --sync` and `agents --check` point to `init --with agents --sync` and `--check`.** The Deprecated forms table, the README and its translations say so.
+- **One page for the action inputs.** `docs/guides/ci.md` lists `command: ci`, `score-threshold` and `fail-on-warning` for it.
+- **Hook lines for husky, lefthook and similar managers use `--warnings-exit-zero`, for `guard` and for `ci`.** `STANDARD.md` no longer shows a separate `docguard audit` scan: `audit` is a permanent alias of `guard`. Its config example uses the schema URL and the config version that `init` writes.
+- **The text-quality note is exact.** DocGuard skips passive voice and Flesch readability for every language but English. For Portuguese and Spanish it measures negation, conditions, compound sentences and ambiguous pronouns.
+
+### Maintenance
+
+- TestGuard is pinned to 0.27.0 (#754).
+- Forty stale TestGuard claim anchors point at the current code (#760).
 
 ## [0.54.0] - 2026-12-15
 
@@ -42,7 +90,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - DocGuard follows symlinks that stay inside the repository. A symlink that points nowhere is reported as not read.
 - SPR013 checks the approver of a spec only when that spec is approved.
 - DSY003 understands Next.js App Router routes, so a documented route is no longer reported.
-- `guard --changed-only` also runs a validator that you set to `severity: high`, or that owns a code you set to `high` in `findingSeverity`, even when the quick set leaves it out.
+- `guard --changed-only` also runs a validator that you set to `severity: high`. It does the same for a validator that owns a code you set to `high` in `findingSeverity`. The quick set may leave such a validator out.
 
 **New behavior.**
 
@@ -88,7 +136,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `guard --changed-only` includes working tree changes.
   - `task-context` ranks sections before it cuts the list.
 - **Validator accuracy (spec 119).**
-  - Code readers: multi line Zod schemas, Go, Java, Kotlin and Rails schemas, Python f-strings and `match`, PHP heredocs, Rust raw strings, and TypeScript import cycles through `import type`.
+  - Code readers now handle multi line Zod schemas, Go, Java, Kotlin and Rails schemas, Python f-strings and `match`, PHP heredocs, and Rust raw strings. They also find TypeScript import cycles through `import type`.
   - DQ001, DQ010 and the reference checks ignore fenced code, front matter and `https://` links.
   - SPK010 skips `.git/`.
   - The freshness check reads long git histories without failing.
@@ -106,7 +154,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Budgets
 
-The agent task and `docguard_task_context` replies grew for two reasons. They now score all specs and `AGENTS.md` instead of dropping specs after the first 32 files (spec 119, FR-009), and they gain a `pointers` section (spec 122). The tool list grew because of the two new tools.
+The agent task and `docguard_task_context` replies grew for two reasons. First, they now score all specs and `AGENTS.md`. Before, they dropped specs after the first 32 files (spec 119, FR-009). Second, they gain a `pointers` section (spec 122). The tool list grew because of the two new tools.
+
+A `Budget-Exempt:` line means that the size limit for one reply was raised on purpose. The release tool reads these lines, so the format is fixed. Each line names the reply and gives the reason.
 
 Budget-Exempt: bytes:mcp:tools/list — +1.8 KB (+18.5%) is two new MCP tools, `docguard_search_docs` and `docguard_requirement` (spec 122); their names, descriptions and input schemas are part of the list.
 Budget-Exempt: bytes:agent-task:as-built — +2.8 KB (+13%) measured on this repository: the task payload gains a `pointers` section (8 implementation files tagged for the task's requirements; empty at v0.53.0) and 1.3 KB more `excerpts` (spec 122).

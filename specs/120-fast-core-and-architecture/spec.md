@@ -36,7 +36,7 @@ As a maintainer and package consumer, `cli/scanners/pattern-lexer.mjs` is split 
 
 - **SC-001**: Guard execution wall time on this repository improves substantially from the 12,009 ms baseline with identical error/warning counts and outcomes.
 - **SC-002**: `node cli/docguard.mjs --version` avoids importing command handlers and completes rapidly.
-- **SC-003**: `npm pack --dry-run` unpacked size drops below 5.0 MB (down from 6.02 MB) while `tests/update-awareness.test.mjs`, `tests/release-readiness.test.mjs`, and `tests/adoption-workflow.test.mjs` pass.
+- **SC-003**: `npm pack --dry-run` unpacked size dropped below 5.0 MB (down from 6.02 MB) when this spec was completed, while `tests/update-awareness.test.mjs`, `tests/release-readiness.test.mjs`, and `tests/adoption-workflow.test.mjs` pass. This is a point-in-time figure. The package has since grown to about 5.006 MB, and the package budget in `budgets.json` now limits further growth.
 - **SC-004**: Full `npm test`, `npm run fuzz`, and `docguard guard` pass after all changes (verified by CI / full-suite run, not unit `@req` tags).
 
 ## Verification Notes
