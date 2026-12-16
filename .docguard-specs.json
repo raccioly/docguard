@@ -2261,7 +2261,7 @@
         "artifacts": [
           {
             "path": "specs/125-audit-code-fixes/spec.md",
-            "digest": "sha256:eef918e3ab3db3f0b1b2a00afd78e589db28715b702daa149d6d5738f4796696"
+            "digest": "sha256:041bbdc52cba1dc108ee9d52289320356947ae94a328efe13e1354c13ab052d2"
           },
           {
             "path": "specs/125-audit-code-fixes/plan.md",
@@ -2372,37 +2372,32 @@
           {
             "requirementId": "FR-012",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 25
+            "line": 32
           },
           {
             "requirementId": "FR-013",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 36
+            "line": 43
           },
           {
             "requirementId": "FR-014",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 55
+            "line": 62
           },
           {
             "requirementId": "FR-014",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 63
+            "line": 70
           },
           {
             "requirementId": "FR-014",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 72
+            "line": 79
           },
           {
             "requirementId": "FR-015",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 80
-          },
-          {
-            "requirementId": "FR-016",
-            "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 100
+            "line": 87
           },
           {
             "requirementId": "FR-016",
@@ -2417,67 +2412,77 @@
           {
             "requirementId": "FR-016",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 123
+            "line": 121
+          },
+          {
+            "requirementId": "FR-016",
+            "file": "tests/pre-055-cleanup.test.mjs",
+            "line": 130
           },
           {
             "requirementId": "FR-017",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 137
+            "line": 144
           },
           {
             "requirementId": "FR-018",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 150
+            "line": 157
           },
           {
             "requirementId": "FR-019",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 198
+            "line": 205
           },
           {
             "requirementId": "FR-020",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 178
+            "line": 185
           },
           {
             "requirementId": "FR-020",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 187
+            "line": 194
           },
           {
             "requirementId": "FR-021",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 215
+            "line": 222
           },
           {
             "requirementId": "FR-022",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 231
+            "line": 238
+          },
+          {
+            "requirementId": "FR-022",
+            "file": "tests/pre-055-cleanup.test.mjs",
+            "line": 250
           },
           {
             "requirementId": "FR-023",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 247
+            "line": 262
           },
           {
             "requirementId": "FR-024",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 257
+            "line": 272
           },
           {
             "requirementId": "FR-024",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 267
+            "line": 282
           },
           {
             "requirementId": "FR-024",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 276
+            "line": 291
           },
           {
             "requirementId": "FR-025",
             "file": "tests/pre-055-cleanup.test.mjs",
-            "line": 286
+            "line": 301
           },
           {
             "requirementId": "FR-026",

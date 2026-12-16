@@ -20,6 +20,13 @@ const run = (args, opts = {}) => {
   return { status: r.status, out: `${r.stdout}${r.stderr}`, stdout: r.stdout };
 };
 const read = file => readFileSync(join(ROOT, file), 'utf8');
+// `hooks` refuses a global or system core.hooksPath (spec 065), so the hook tests meet an empty global Git
+// configuration of their own, like tests/field-report-followups.test.mjs.
+const hooksEnv = (t) => {
+  const config = join(makeTempDir('dg-055-gitcfg-', t), 'gitconfig');
+  writeFileSync(config, '');
+  return { ...ENV, GIT_CONFIG_GLOBAL: config, GIT_CONFIG_NOSYSTEM: '1' };
+};
 
 describe('FR-012: the demo grades a score on the scale score uses', () => {
   // @req docguard.audit-code-fixes#FR-012
@@ -115,7 +122,7 @@ describe('FR-016: hook pointers name the current commands and install only the h
   it('hooks --type pre-commit in a bare git repository writes only the hook', (t) => {
     const dir = makeTempDir('dg-hooks-only-', t);
     fixtureGit(dir, ['init', '-q']);
-    const r = run(['hooks', '--type', 'pre-commit', '--dir', dir]);
+    const r = run(['hooks', '--type', 'pre-commit', '--dir', dir], { env: hooksEnv(t) });
     assert.equal(r.status, 0, r.out);
     assert.ok(existsSync(join(dir, '.git', 'hooks', 'pre-commit')));
     assert.deepEqual(readdirSync(dir).filter(f => f !== '.git'), []);
@@ -125,7 +132,7 @@ describe('FR-016: hook pointers name the current commands and install only the h
     const dir = makeTempDir('dg-with-hooks-', t);
     fixtureGit(dir, ['init', '-q']);
     writeFileSync(join(dir, '.docguard.json'), JSON.stringify({ projectName: 'fixture' }));
-    const r = run(['init', '--with', 'hooks', '--type', 'pre-commit', '--dir', dir], { input: '' });
+    const r = run(['init', '--with', 'hooks', '--type', 'pre-commit', '--dir', dir], { input: '', env: hooksEnv(t) });
     assert.equal(r.status, 0, r.out);
     assert.doesNotMatch(r.out, /Which canonical docs/);
     assert.deepEqual(readdirSync(dir).filter(f => f !== '.git').sort(), ['.docguard.json']);
@@ -240,6 +247,14 @@ describe('FR-022: a message that names a state file names both locations', () =>
       });
     }
     assert.deepEqual(misses, []);
+  });  // @req docguard.audit-code-fixes#FR-022
+  it('the template line "If `.docguard/evidence.json` (or ...) exists" is a condition, not a pointer PSR002 checks', async () => {
+    const { extractInstructionPointers } = await import('../cli/scanners/instruction-audit.mjs');
+    const line = read('templates/AGENTS.md.template').split('\n').find(l => l.includes('.docguard/evidence.json'));
+    assert.ok(line);
+    assert.deepEqual(extractInstructionPointers(line), []);
+    // A code span followed by a capital still starts a new sentence, so a later plain pointer is still checked.
+    assert.deepEqual(extractInstructionPointers('Run `a/x.sh` Read `b/y.md` if present.').map(p => p.path), ['a/x.sh']);
   });
 });
 
