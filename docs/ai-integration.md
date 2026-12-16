@@ -154,7 +154,7 @@ permissions: { contents: read, pull-requests: write }
 steps:
   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     with: { fetch-depth: 0, persist-credentials: false }
-  - uses: raccioly/docguard@v0.54.0
+  - uses: raccioly/docguard@v0.55.0
     with:
       command: guard
       # both default to 'true':

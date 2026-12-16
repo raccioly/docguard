@@ -3,20 +3,20 @@ name: docguard-fix
 description: AI-driven documentation repair with structured research workflow, template-aware
   generation, and quality validation loops. Generates or fixes canonical docs
   by researching the actual codebase, not using placeholders. Iterates until guard passes.
-compatibility: Requires DocGuard CLI installed (npm i -g docguard-cli, or npx --yes docguard-cli@0.54.0)
+compatibility: Requires DocGuard CLI installed (npm i -g docguard-cli, or npx --yes docguard-cli@0.55.0)
 metadata:
   author: docguard
-  version: 0.54.0
+  version: 0.55.0
   source: extensions/spec-kit-docguard/skills/docguard-fix
 ---
-<!-- docguard:version: 0.54.0 -->
+<!-- docguard:version: 0.55.0 -->
 
 # DocGuard Fix Skill
 
 ## Running DocGuard
 
 Run `docguard` from PATH when it is installed. Otherwise run
-`npx --yes docguard-cli@0.54.0`, the release these instructions ship with, in its
+`npx --yes docguard-cli@0.55.0`, the release these instructions ship with, in its
 place. Every `docguard …` command below means one of the two.
 
 ## User Input

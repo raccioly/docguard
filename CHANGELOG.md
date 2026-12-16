@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-16
+
 ### Upgrading from 0.54
 
 These changes can affect a pipeline. Some runs exit differently, and some print different text.
@@ -70,6 +72,21 @@ These changes can affect a pipeline. Some runs exit differently, and some print 
 
 - TestGuard is pinned to 0.27.0 (#754).
 - Forty stale TestGuard claim anchors point at the current code (#760).
+
+### Commits
+
+- chore(specs): approve specs 123 to 126 as implemented (#764)
+- docs: pre-0.55.0 cleanup of the public text (#762)
+- fix: pre-0.55 code cleanup (spec 125 FR-012 to FR-027) (#763)
+- test(llms): the bundle check survives the release cut (#761)
+- fix(anchors): ANC010 advice keeps committed .docguard/ state files (#759)
+- chore(claims): repoint 40 stale TestGuard fault anchors; excuse one removed by spec 102 (#760)
+- docs: follow the spec 125 code fixes (ANC010 row, pre-commit hooks, profiles, schemas) (#757)
+- fix(specs): re-anchor the records PR 756 stranded; reanchor keeps an agent approver's key order (#758)
+- fix: code fixes from the 0.54 audit (spec 125) (#756)
+- docs: public text audit after 0.54.0 (spec 126) (#755)
+- docs: pin TestGuard 0.27.0 (#754)
+- feat: anchors.treeSitter.ignoreMacros, C and C++ macro names the tree-sitter tier ignores (spec 124) (#753)
 
 ## [0.54.0] - 2026-12-15
 
