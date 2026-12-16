@@ -1,4 +1,4 @@
-<!-- docguard:translation source=README.md lang=pt-BR reviewed=2026-10-10 -->
+<!-- docguard:translation source=README.md lang=pt-BR reviewed=2026-12-15 -->
 <!-- O README em inglês é a fonte canônica. Esta é uma versão curada — números
      e listas voláteis ficam apenas no original para nunca divergirem do código. -->
 
