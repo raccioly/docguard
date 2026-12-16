@@ -6597,6 +6597,11 @@
             "line": 170
           },
           {
+            "requirementId": "FR-010",
+            "file": "tests/helpers/llms-bundles.mjs",
+            "line": 11
+          },
+          {
             "requirementId": "SC-001",
             "file": "tests/docs-audit-0-54.test.mjs",
             "line": 187

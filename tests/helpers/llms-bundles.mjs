@@ -7,6 +7,8 @@
  * version, and deliberately does not regenerate the bundles, then runs `npm test`. A
  * byte-exact `generate-llms.mjs --check` fails that run on content nobody reviews; this
  * rule fails only on a doc a pull request changed without `npm run llms`.
+ *
+ * @req docguard.docs-audit-0-54#FR-010
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
