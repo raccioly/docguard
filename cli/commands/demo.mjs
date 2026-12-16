@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { c } from '../shared.mjs';
 import { runGuardInternal, classifyResult } from './guard.mjs';
-import { runScoreInternal } from './score.mjs';
+import { runScoreInternal, getGrade } from './score.mjs';
 import { loadConfig } from '../config.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -159,7 +159,8 @@ function presentResults(guardData, scoreData) {
 
   // Score line
   if (scoreData && typeof scoreData.score === 'number') {
-    const grade = scoreData.score >= 90 ? 'A' : scoreData.score >= 80 ? 'B' : scoreData.score >= 70 ? 'C' : scoreData.score >= 60 ? 'D' : 'F';
+    // The same scale `docguard score` prints, so the demo never grades a score differently.
+    const grade = getGrade(scoreData.score);
     const color = scoreData.score >= 80 ? c.green : scoreData.score >= 60 ? c.yellow : c.red;
     console.log(`${c.bold}📊 CDD Maturity Score:${c.reset} ${color}${scoreData.score}/100 (${grade})${c.reset}`);
     console.log(`${c.dim}   ↑ This is the fixture's score. Yours will hopefully be higher.${c.reset}\n`);

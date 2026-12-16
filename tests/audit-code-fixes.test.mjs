@@ -261,7 +261,7 @@ describe('FR-008: the AGENTS.md template names a command that exists', () => {
 });
 
 // ── FR-009: American spelling in shipped prose ───────────────────────────
-const BRITISH = /\b(?:un)?(?:judgements?|behaviours?|colours?|catalogues?|initialis(?:e|ed|es|ing|ation)|recognis(?:e|ed|es|ing)|honour(?:s|ed|ing)?|labell(?:ed|ing)|normalis(?:e|ed|es|ing|ation)|neighbour(?:s|ing|hood)?|analys(?:e|ed|ing)|organis(?:e|ed|es|ing|ation)|favour(?:s|ed|ite)?|centre|artefacts?|cancelled|modelled)\b/gi;
+const BRITISH = /\b(?:un)?(?:judgements?|behaviours?|colour(?:s|ed|ing|ful)?|capitalis(?:e|ed|es|ing|ation)|licences?|catalogues?|initialis(?:e|ed|es|ing|ation)|recognis(?:e|ed|es|ing)|honour(?:s|ed|ing)?|labell(?:ed|ing)|normalis(?:e|ed|es|ing|ation)|neighbour(?:s|ing|hood)?|analys(?:e|ed|ing)|organis(?:e|ed|es|ing|ation)|favour(?:s|ed|ite)?|centre|artefacts?|cancelled|modelled)\b/gi;
 const SHIPPED = ['cli', 'templates', 'extensions', '.agent', 'commands', 'benchmarks/lib', 'action.yml', 'smithery.yaml', 'mcpb', '.pre-commit-hooks.yaml'];
 /**
  * Spec decision 4: spellings that stay. Finding messages are part of each
@@ -272,6 +272,8 @@ const KEEP = [
   { file: 'cli/commands/guard.mjs', word: 'uninitialised', why: 'option key of guardExitDecision' },
   { file: 'cli/scanners/anchor-tags.mjs', word: 'recognises', why: 'anchor note text, part of finding messages' },
   { file: 'cli/shared-requirement-ids.mjs', word: 'behaviour', why: 'the `{{behaviour}}` slot as templates write it' },
+  { file: 'cli/shared-labels.mjs', word: 'licence', why: 'a README heading users write in British English, matched as well as License' },
+  { file: 'cli/validators/docs-coverage.mjs', word: 'licence', why: 'a README heading users write in British English, matched as well as license' },
   { file: 'benchmarks/lib/baseline.mjs', word: 'labelled', why: 'the caveat of the reviewed benchmark envelope (benchmarks/baseline.json)' },
   { file: 'cli/precision-evidence-data.mjs', word: 'labelled', why: 'the same caveat, generated from the envelope' },
 ];

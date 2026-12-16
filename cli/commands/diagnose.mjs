@@ -339,6 +339,28 @@ function isEscalation(issue) {
  * derives `errors`/`warnings` from the same array, so the issue COUNT is
  * identical either way — only the metadata is richer.
  */
+// The documents `fix --doc <name>` can write, by file name.
+const FIX_DOC_NAMES = {
+  __proto__: null,
+  'ARCHITECTURE.md': 'architecture', 'DATA-MODEL.md': 'data-model', 'SECURITY.md': 'security',
+  'TEST-SPEC.md': 'test-spec', 'ENVIRONMENT.md': 'environment', 'API-REFERENCE.md': 'api-reference', 'GLOSSARY.md': 'glossary',
+};
+
+/**
+ * A fix command that ends in a bare `--doc` names the document the finding is about,
+ * read from its location or, failing that, from a `NAME.md` in its message. When the
+ * document is not one `fix --doc` writes, the command drops `--doc` and asks for the
+ * general fix instead of printing a command that cannot run.
+ */
+export function withDocName(command, finding, message) {
+  if (!command || !/ --doc$/.test(command)) return command || null;
+  const where = String(finding?.location || finding?.file || '').replace(/:\d+(:\d+)?$/, '');
+  const fromPath = where.split('/').pop();
+  const fromMessage = (String(message || '').match(/\b([A-Z][A-Z-]*\.md)\b/) || [])[1];
+  const name = FIX_DOC_NAMES[fromPath] || FIX_DOC_NAMES[fromMessage];
+  return name ? `${command} ${name}` : command.replace(/ --doc$/, '');
+}
+
 function collectIssues(guardData) {
   const issues = [];
   for (const v of guardData.validators) {
@@ -367,8 +389,8 @@ function collectIssues(guardData) {
         suggestionText: finding?.suggestion?.text || null,
         action: mechanical ? 'Remove stale endpoint from API-REFERENCE.md' : fixInfo.action,
         // Mechanical fixes point at the deterministic CLI applier, not an LLM.
-        command: mechanical ? 'docguard fix --write' : (fixInfo.command || null),
-        llmCommand: mechanical ? null : (fixInfo.llmCommand || null),
+        command: mechanical ? 'docguard fix --write' : withDocName(fixInfo.command, finding, message),
+        llmCommand: mechanical ? null : withDocName(fixInfo.llmCommand, finding, message),
         mechanical,
         docTarget: mechanical ? null : docTarget,
         autoFixable: fixInfo.autoFixable || false,
@@ -410,7 +432,7 @@ function outputJSON(guardData, scoreData, issues, assessment) {
     checkCoverage: guardData.checkCoverage,
     issueCount: issues.length,
     // The split an automated consumer must respect before it edits anything.
-    // `unclassified` is a legacy string-only validator, not a licence to fix.
+    // `unclassified` is a legacy string-only validator, not a license to fix.
     dispositionCounts: {
       act: issues.filter(i => i.disposition === 'act').length,
       escalate: issues.filter(isEscalation).length,

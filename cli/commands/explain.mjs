@@ -300,7 +300,7 @@ const EXPLAINERS = {
   },
   documentLifecycle: {
     title: 'Document-Lifecycle — retired documents leave active AI context safely',
-    what: 'Scans Git-tracked Markdown for exact terminal lifecycle metadata, completed specs that merit review, and disagreement between the working tree and .docguard-archive.json. It does not infer that completed work is safe to retire.',
+    what: 'Scans Git-tracked Markdown for exact terminal lifecycle metadata, completed specs that merit review, and disagreement between the working tree and .docguard/archive.json (or .docguard-archive.json). It does not infer that completed work is safe to retire.',
     why: 'Historical specs and plans can mislead people and agents when they remain mixed with current intent. Retirement must preserve recovery evidence and avoid deleting still-referenced context.',
     triggers: [
       ['declares terminal lifecycle status', 'Review the document, its backreferences, and its replacement or evidence, then retire the explicit clean tracked path with `docguard retire --write`.'],
@@ -309,7 +309,7 @@ const EXPLAINERS = {
       ['Document lifecycle coverage is', 'Restore Git access, repair the retirement manifest, or make tracked Markdown readable before relying on the lifecycle result.'],
       ['recorded as retired but remains', 'Complete the recorded retirement or correct the manifest so active context and recovery metadata agree.'],
     ],
-    example: 'A superseded plan is absent from the working tree, recorded in .docguard-archive.json with a retained Git ref, and linked to its current replacement.',
+    example: 'A superseded plan is absent from the working tree, recorded in .docguard/archive.json (or .docguard-archive.json) with a retained Git ref, and linked to its current replacement.',
     standard: 'Canonical-Driven Development lifecycle and Git-backed recovery contract',
   },
   suppressions: {
@@ -326,7 +326,7 @@ const EXPLAINERS = {
   },
   specRegistry: {
     title: 'Spec-Registry — one lifecycle index for intent, delivery, and evidence',
-    what: 'Checks that every active spec has an immutable identity and that `.docguard-specs.json` exactly reflects spec artifacts, task counts, explicit test references, and archive tombstones while preserving reviewed lifecycle, lineage, and scope fields.',
+    what: 'Checks that every active spec has an immutable identity and that `.docguard/specs.json` (or `.docguard-specs.json`) exactly reflects spec artifacts, task counts, explicit test references, and archive tombstones while preserving reviewed lifecycle, lineage, and scope fields.',
     why: 'Agents need to know which intent is current and what evidence exists before they create another spec. A deterministic registry makes stale state visible without copying or rewriting requirement prose.',
     triggers: [
       ['registry is missing or stale', 'Run `docguard specs --write`, review the projection, and commit it with the relevant change.'],
@@ -338,7 +338,7 @@ const EXPLAINERS = {
   },
   docDependency: {
     title: 'Doc-Dependency — a reviewed doc section whose covered code changed',
-    what: 'For each `docguard:section` that declares `covers="path#symbol, …"`, compares the current fingerprint of every covered dependency (normalized JS/TS AST, Python `ast.dump`, file bytes, or a glob set) with the one `docguard review --accept` recorded in `.docguard-doc-lock.json`.',
+    what: 'For each `docguard:section` that declares `covers="path#symbol, …"`, compares the current fingerprint of every covered dependency (normalized JS/TS AST, Python `ast.dump`, file bytes, or a glob set) with the one `docguard review --accept` recorded in `.docguard/doc-lock.json` (or `.docguard-doc-lock.json`).',
     why: 'Freshness counts every commit in the repository; this names the one section whose code changed, and ignores formatting, comments and line moves. A same-size edit that line counts and file sizes cannot see is still caught.',
     triggers: [
       ['changed since the section was reviewed', 'Run the git diff the finding names, update the prose if it no longer holds, then `docguard review --accept <doc>#<id> --reason "<what you checked>"`.'],
@@ -351,7 +351,7 @@ const EXPLAINERS = {
   },
   requirementAnchors: {
     title: 'Requirement-Anchors — code→requirement tags that cite nothing, or were read below their exact tier',
-    what: 'Resolves every `@implements` / `@req` tag in a non-test source file to the code under it (the file, a qualified symbol, a statement or a route) and to the requirement it cites. Reports a tag whose requirement no spec or requirement document declares, and files anchored below their exact tier. Not applicable until the project commits `.docguard-anchor-lock.jsonl` or sets `anchors.enabled`.',
+    what: 'Resolves every `@implements` / `@req` tag in a non-test source file to the code under it (the file, a qualified symbol, a statement or a route) and to the requirement it cites. Reports a tag whose requirement no spec or requirement document declares, and files anchored below their exact tier. Not applicable until the project commits `.docguard/anchor-lock.jsonl` (or `.docguard-anchor-lock.jsonl`) or sets `anchors.enabled`.',
     why: 'A tag that names a requirement nobody declares is a dead link: the code claims intent the specs no longer state. A file the exact parser could not read is anchored less precisely, and saying so keeps a green result honest.',
     triggers: [
       ['which no spec or requirement document declares', 'Qualify the tag with the Spec ID that declares the requirement (`@implements acme.billing#FR-003`), fix the ID, or remove the tag.'],
@@ -397,10 +397,10 @@ const EXPLAINERS = {
   },
   evidence: {
     title: 'Evidence — declared statements match bounded local sources',
-    what: 'Evaluates opt-in declarations in `.docguard-evidence.json`. Each declaration selects one exact statement under one Markdown heading, reads a bounded local JSON value, file collection, saved oasdiff report, or saved Buf report, and reports verified-within-scope, contradicted, stale, inconclusive, or unsupported.',
+    what: 'Evaluates opt-in declarations in `.docguard/evidence.json` (or `.docguard-evidence.json`). Each declaration selects one exact statement under one Markdown heading, reads a bounded local JSON value, file collection, saved oasdiff report, or saved Buf report, and reports verified-within-scope, contradicted, stale, inconclusive, or unsupported.',
     why: 'Structural checks can prove that documentation exists and is connected, but they cannot prove factual claims. Evidence declarations add reproducible checks for selected high-value statements without claiming that the whole document is accurate.',
     triggers: [
-      ['Evidence manifest is invalid', 'Validate `.docguard-evidence.json` against `schemas/docguard-evidence.schema.json`; unknown fields and ambiguous declarations fail closed.'],
+      ['Evidence manifest is invalid', 'Validate `.docguard/evidence.json` (or `.docguard-evidence.json`) against `schemas/docguard-evidence.schema.json`; unknown fields and ambiguous declarations fail closed.'],
       ['Declared evidence contradicts', 'Inspect the selected statement and source. Update the implementation when the canonical statement is still intended, or revise the statement through the normal reviewed documentation workflow.'],
       ['Declared evidence is stale', 'Regenerate the saved external-tool report from the declared inputs and update their SHA-256 digests.'],
       ['Declared evidence is inconclusive', 'Repair the missing or ambiguous heading/statement, unreadable source, unsafe collection, or malformed saved report before relying on the declaration.'],

@@ -465,7 +465,7 @@ function collectIssues(projectDir, config) {
         autoFixable: false,
         fix: {
           action: 'improve',
-          ai_instruction: `Improve ${filePath}. ${quality.failedSignals.join('. ')}.\nRun: docguard fix --doc ${basename(filePath, '.md').toLowerCase()} --format prompt`,
+          ai_instruction: `${[`Improve ${filePath}.`, ...quality.failedSignals.map(signal => `${signal}.`)].join(' ')}\nRun: docguard fix --doc ${basename(filePath, '.md').toLowerCase()} --format prompt`,
         },
       });
     }

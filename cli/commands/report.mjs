@@ -164,7 +164,7 @@ export function toMarkdown(r) {
     lines.push(`| Findings by disposition | ${d.act} to fix, ${d.escalate} to review${unclassified} — \`escalate\` means DocGuard reported a signal, not a defect it established |`);
   }
   if (r.guard.baselineSuppressed > 0) {
-    lines.push(`| Baseline | ⚠️ ${r.guard.baselineSuppressed} pre-existing finding(s) suppressed by \`.docguard.baseline.json\` — not reflected in the counts above |`);
+    lines.push(`| Baseline | ⚠️ ${r.guard.baselineSuppressed} pre-existing finding(s) suppressed by \`.docguard/baseline.json\` (or \`.docguard.baseline.json\`) — not reflected in the counts above |`);
   }
   lines.push(`| ALCOA+ data integrity | ${r.alcoa.score}% (${r.alcoa.met}/${r.alcoa.total} attributes) |`);
   lines.push(`| Profile | ${r.project.profile} (${r.project.type}) |`);

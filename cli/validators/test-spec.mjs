@@ -36,11 +36,11 @@ function detectTests(projectDir, config) {
     'tests', 'test', 'spec', 'specs', 'testing',
     'e2e', 'integration', 'unit', 'acceptance',
   ]);
-  const normaliseDir = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const normalizeDir = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
   let testDir = null;
   try {
     testDir = readdirSync(projectDir, { withFileTypes: true })
-      .find(e => e.isDirectory() && TEST_DIR_NAMES.has(normaliseDir(e.name)))?.name || null;
+      .find(e => e.isDirectory() && TEST_DIR_NAMES.has(normalizeDir(e.name)))?.name || null;
   } catch { /* unreadable root: fall through to the other signals */ }
   if (testDir) return { evidence: `the test directory ${testDir}/` };
 

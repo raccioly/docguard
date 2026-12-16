@@ -30,8 +30,8 @@ import { ROOT_AGENT_FILES } from '../shared-agent-instructions.mjs';
 // the line belongs instead. (docguard.field-report-followups#FR-004)
 const MANAGER_COMMANDS = {
   __proto__: null,
-  'pre-commit': 'npx docguard-cli guard --changed-only',
-  'pre-push': 'npx docguard-cli ci',
+  'pre-commit': 'npx docguard-cli guard --changed-only --warnings-exit-zero',
+  'pre-push': 'npx docguard-cli ci --warnings-exit-zero',
 };
 
 /**
@@ -176,7 +176,7 @@ const HOOKS = {
     content: `#!/bin/sh
 # DocGuard pre-commit hook
 # Validates CDD compliance before allowing commits
-# Install: docguard hooks --type pre-commit
+# Install: docguard init --with hooks --type pre-commit
 # Remove: rm .git/hooks/pre-commit
 
 echo "🛡️  Running DocGuard guard..."
@@ -208,7 +208,7 @@ fi
     content: `#!/bin/sh
 # DocGuard pre-push hook
 # Enforces minimum CDD score before allowing push
-# Install: docguard hooks --type pre-push
+# Install: docguard init --with hooks --type pre-push
 # Remove: rm .git/hooks/pre-push
 
 MIN_SCORE=60
@@ -259,7 +259,7 @@ echo "   ✅ Score meets minimum threshold"
     content: `#!/bin/sh
 # DocGuard commit-msg hook
 # Validates conventional commit message format
-# Install: docguard hooks --type commit-msg
+# Install: docguard init --with hooks --type commit-msg
 # Remove: rm .git/hooks/commit-msg
 
 COMMIT_MSG_FILE=$1
@@ -292,11 +292,11 @@ fi
 };
 
 // Auto-fix variant of the pre-commit hook: apply deterministic fixes, re-stage,
-// then validate. Installed with: docguard hooks --type pre-commit --auto-fix
+// then validate. Installed with: docguard init --with hooks --type pre-commit --auto-fix
 const PRE_COMMIT_AUTOFIX = `#!/bin/sh
 # DocGuard pre-commit hook (auto-fix mode)
 # Applies deterministic (no-LLM) fixes, then validates.
-# Install: docguard hooks --type pre-commit --auto-fix
+# Install: docguard init --with hooks --type pre-commit --auto-fix
 # Remove: rm .git/hooks/pre-commit
 
 ${ENFORCEMENT_RUNTIME}
@@ -364,7 +364,7 @@ function refuseSharedFolder(target, hookTypes, flags) {
       if (MANAGER_COMMANDS[name]) console.log(`       ${name}: ${c.cyan}${MANAGER_COMMANDS[name]}${c.reset}`);
     }
     console.log(`   ${c.dim}• Or give this repository its own hooks folder (Git then skips the shared hooks here):${c.reset}`);
-    console.log(`       ${c.cyan}git config --local core.hooksPath .githooks && docguard hooks${c.reset}`);
+    console.log(`       ${c.cyan}git config --local core.hooksPath .githooks && docguard init --with hooks${c.reset}`);
   }
   console.log('');
   process.exit(1);
@@ -429,8 +429,8 @@ export function runHooks(projectDir, config, flags) {
               : `${c.dim}not installed${c.reset}`;
       console.log(`    ${c.cyan}${name}${c.reset}: ${hook.description} [${status}]`);
     }
-    console.log(`\n  ${c.dim}Install: docguard hooks --type <name>${c.reset}`);
-    console.log(`  ${c.dim}Install all: docguard hooks${c.reset}\n`);
+    console.log(`\n  ${c.dim}Install: docguard init --with hooks --type <name>${c.reset}`);
+    console.log(`  ${c.dim}Install all: docguard init --with hooks${c.reset}\n`);
     return;
   }
 
@@ -538,7 +538,7 @@ export function runHooks(projectDir, config, flags) {
   if (installed > 0) {
     console.log(`\n  ${c.dim}Hooks run automatically on git operations.${c.reset}`);
     console.log(`  ${c.dim}Skip with: git commit --no-verify${c.reset}`);
-    console.log(`  ${c.dim}Remove with: docguard hooks --remove${c.reset}`);
+    console.log(`  ${c.dim}Remove with: docguard init --with hooks --remove${c.reset}`);
   }
 
   console.log('');

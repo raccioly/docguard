@@ -513,8 +513,10 @@ export function runGuardInternal(projectDir, config) {
   if (strict && !lite) {
     validators = {};
     for (const [key, value] of Object.entries(config.validators || {})) {
-      if (value === false) ignoredDisabled.push(key);
-      else validators[key] = value;
+      if (value !== false) validators[key] = value;
+      // Only an entry the project (or its profile) wrote is reported as not honored; a registry
+      // default of off is not a setting anyone made.
+      else if (!Array.isArray(config.validatorsWrittenOff) || config.validatorsWrittenOff.includes(key)) ignoredDisabled.push(key);
     }
   }
   const gatingContext = strict ? strictFindingContext({ gating: deriveGatingSet(undefined, CLI_VERSION), enforcement, runningVersion: CLI_VERSION, config }) : null;
@@ -1384,7 +1386,16 @@ export function runGuard(projectDir, config, flags) {
     if (enable.length) console.log(`  ${c.dim}${enable.join(' and ')} declarations are read when the tree-sitter tier is configured (${NATIVE_READER_SETTING}).${c.reset}`);
   }
 
-  if (data.status === 'PASS') {
+  // An exit 4 outranks the severity verdict in what the run says: a check that
+  // examined nothing (or did not decide) blocks, so the line never says PASS or WARN.
+  const blockedBy4 = decision.exitCode === 4;
+  if (blockedBy4) {
+    const empty = (data.strict?.unexamined || []).filter(u => u.blocking).length;
+    const why = decision.outcome === 'unexamined'
+      ? `${empty} check(s) that apply examined nothing`
+      : 'a check did not decide';
+    console.log(`  ${c.red}${c.bold}⛔ BLOCKED${c.reset} ${c.red}— ${data.passed}/${data.total} passed, but ${why} (exit 4)${c.reset}`);
+  } else if (data.status === 'PASS') {
     // PASS can still carry raw warnings if a validator was demoted to
     // severity=low — surface that honestly rather than claiming a clean sweep.
     if (data.warnings > 0) {
@@ -1485,7 +1496,9 @@ export function runGuard(projectDir, config, flags) {
   const surface = readAgentSurface(projectDir);
   const skill = (name) => commandHint(projectDir, surface, name);
 
-  if (data.status !== 'PASS') {
+  if (blockedBy4) {
+    console.log(`  ${c.dim}Next: run ${c.cyan}${skill('diagnose')}${c.dim} for fix prompts, resolve each item listed above, then run ${c.cyan}docguard guard${c.dim} again; the run stays blocked until then.${c.reset}`);
+  } else if (data.status !== 'PASS') {
     console.log(`  ${c.dim}Next: run ${c.cyan}${skill('diagnose')}${c.dim} to get AI fix prompts that resolve the issues above.${c.reset}`);
   } else {
     console.log(`  ${c.dim}Next: ${c.cyan}${skill('score')}${c.dim} for your CDD maturity score, or commit with confidence.${c.reset}`);

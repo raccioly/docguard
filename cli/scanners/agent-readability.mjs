@@ -184,7 +184,7 @@ export function assessAgentReadability(projectDir, config = {}) {
     label: 'llms.txt index',
     score: hasLlms ? 100 : 0,
     detail: hasLlms ? 'llms.txt present at root' : 'no llms.txt at root',
-    fix: hasLlms ? null : 'Run docguard llms — generates the llms.txt AI index from your canonical docs',
+    fix: hasLlms ? null : 'Run docguard init --with llms — generates the llms.txt AI index from your canonical docs',
   });
 
   // 7. self-containedness — broken relative pointers strand an agent mid-task.

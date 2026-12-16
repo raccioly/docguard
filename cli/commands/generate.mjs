@@ -212,6 +212,17 @@ export function runGeneratePlan(projectDir, config, flags) {
   console.log(`\n  ${c.dim}Scaffold the skeleton: ${c.cyan}docguard generate --plan --write${c.dim} · Machine manifest: ${c.cyan}--plan --format json${c.reset}\n`);
 }
 
+// `generate --doc <name>` names, with the aliases `fix --doc` accepts.
+const GENERATE_DOC_ROLES = {
+  __proto__: null,
+  architecture: 'architecture',
+  'api-reference': 'apiReference', api: 'apiReference', apireference: 'apiReference',
+  'data-model': 'dataModel', datamodel: 'dataModel',
+  environment: 'environment', env: 'environment',
+  'test-spec': 'testSpec', testspec: 'testSpec',
+  security: 'security',
+};
+
 export function runGenerate(projectDir, config, flags) {
   // --spec <area>: an as-built Spec Kit spec for one area (specs/024-as-built-specs).
   if (flags.spec) {
@@ -223,6 +234,16 @@ export function runGenerate(projectDir, config, flags) {
   if (flags.plan) {
     return runGeneratePlan(projectDir, config, flags);
   }
+
+  // --doc <name>: generate that one canonical document and nothing else.
+  const only = flags.doc ? GENERATE_DOC_ROLES[String(flags.doc).toLowerCase().replace(/\.md$/, '')] : null;
+  if (flags.doc && !only) {
+    console.error(`${c.red}Unknown document: ${flags.doc}${c.reset}`);
+    console.error(`${c.dim}Available: architecture, api-reference, data-model, environment, test-spec, security${c.reset}`);
+    process.exitCode = 1;
+    return;
+  }
+  const wants = role => !only || only === role;
 
   console.log(`${c.bold}🔮 DocGuard Generate — ${config.projectName}${c.reset}`);
   console.log(`${c.dim}   Directory: ${projectDir}${c.reset}`);
@@ -286,8 +307,8 @@ export function runGenerate(projectDir, config, flags) {
   // Preflight every mapped whole-document target before the first generator
   // writes. Existing targets are skipped unless --force, so they do not need
   // ownership merely to run ordinary generation.
-  const candidateRoles = ['architecture', ...(deepRoutes.length > 0 ? ['apiReference'] : []),
-    'dataModel', 'environment', 'testSpec', 'security'];
+  const candidateRoles = ['architecture', ...(deepRoutes.length > 0 || only === 'apiReference' ? ['apiReference'] : []),
+    'dataModel', 'environment', 'testSpec', 'security'].filter(wants);
   const writableRoles = candidateRoles.filter(role => {
     const target = resolveDocRole(projectDir, config, role);
     return !existsSync(target) || flags.force;
@@ -296,7 +317,7 @@ export function runGenerate(projectDir, config, flags) {
 
   // ── Safety: warn if --force will overwrite existing files ──
   if (flags.force) {
-    const targetFiles = [
+    const targetFiles = only ? [docRolePath(config, only)] : [
       docRolePath(config, 'architecture'), docRolePath(config, 'apiReference'),
       docRolePath(config, 'dataModel'), docRolePath(config, 'environment'),
       docRolePath(config, 'testSpec'), docRolePath(config, 'security'),
@@ -313,43 +334,52 @@ export function runGenerate(projectDir, config, flags) {
   let skipped = 0;
 
   // Generate ARCHITECTURE.md (arc42-aligned)
-  const archResult = generateArchitecture(projectDir, config, stack, scan, flags, docTools);
-  if (archResult) { created++; } else { skipped++; }
+  if (wants('architecture')) {
+    const archResult = generateArchitecture(projectDir, config, stack, scan, flags, docTools);
+    if (archResult) { created++; } else { skipped++; }
+  }
 
   // Generate API-REFERENCE.md (NEW — from deep route scanning)
-  if (deepRoutes.length > 0) {
+  if (wants('apiReference') && (deepRoutes.length > 0 || only === 'apiReference')) {
     const apiResult = generateApiReference(projectDir, config, stack, deepRoutes, flags);
     if (apiResult) { created++; } else { skipped++; }
   }
 
   // Generate DATA-MODEL.md (enhanced with deep schema scanning)
-  const dataResult = generateDataModel(projectDir, config, stack, scan, flags, deepSchemas);
-  if (dataResult) { created++; } else { skipped++; }
+  if (wants('dataModel')) {
+    const dataResult = generateDataModel(projectDir, config, stack, scan, flags, deepSchemas);
+    if (dataResult) { created++; } else { skipped++; }
+  }
 
   // Generate ENVIRONMENT.md
-  const envResult = generateEnvironment(projectDir, config, stack, scan, flags);
-  if (envResult) { created++; } else { skipped++; }
+  if (wants('environment')) {
+    const envResult = generateEnvironment(projectDir, config, stack, scan, flags);
+    if (envResult) { created++; } else { skipped++; }
+  }
 
   // Generate TEST-SPEC.md
-  const testResult = generateTestSpec(projectDir, config, stack, scan, flags);
-  if (testResult) { created++; } else { skipped++; }
+  if (wants('testSpec')) {
+    const testResult = generateTestSpec(projectDir, config, stack, scan, flags);
+    if (testResult) { created++; } else { skipped++; }
+  }
 
   // Generate SECURITY.md
-  const secResult = generateSecurity(projectDir, config, stack, scan, flags);
-  if (secResult) { created++; } else { skipped++; }
+  if (wants('security')) {
+    const secResult = generateSecurity(projectDir, config, stack, scan, flags);
+    if (secResult) { created++; } else { skipped++; }
+  }
 
-  // Generate root files (AGENTS.md, CHANGELOG, DRIFT-LOG)
-  const rootResults = generateRootFiles(projectDir, config, stack, scan, flags, docTools);
-  created += rootResults.created;
-  skipped += rootResults.skipped;
+  // Generate root files (AGENTS.md, CHANGELOG, DRIFT-LOG); --doc writes only its document.
+  if (!only) {
+    const rootResults = generateRootFiles(projectDir, config, stack, scan, flags, docTools);
+    created += rootResults.created;
+    skipped += rootResults.skipped;
+  }
 
   // B7: keep guard coherent — register the canonical docs we emitted so the
   // traceability validator doesn't flag the generator's own output.
-  const registered = registerGeneratedCanonicalDocs(projectDir, [
-    docRolePath(config, 'architecture'), docRolePath(config, 'apiReference'),
-    docRolePath(config, 'dataModel'), docRolePath(config, 'environment'),
-    docRolePath(config, 'testSpec'), docRolePath(config, 'security'),
-  ]);
+  const registered = registerGeneratedCanonicalDocs(projectDir, (only ? [only] : ['architecture', 'apiReference', 'dataModel', 'environment', 'testSpec', 'security'])
+    .map(role => docRolePath(config, role)));
 
   console.log(`\n${c.bold}  ─────────────────────────────────────${c.reset}`);
   console.log(`  ${c.green}Generated: ${created}${c.reset}  Skipped: ${skipped} (already exist)`);

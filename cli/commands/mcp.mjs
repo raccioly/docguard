@@ -127,7 +127,7 @@ const TOOLS = [
   {
     name: 'docguard_verify_evidence',
     title: 'Verify declared evidence',
-    description: 'Evaluate `.docguard-evidence.json` against bounded local sources. Returns explicit verified-within-scope, contradicted, stale, inconclusive, and unsupported states; verification applies only to each selected statement.',
+    description: 'Evaluate `.docguard/evidence.json` (or `.docguard-evidence.json`) against bounded local sources. Returns explicit verified-within-scope, contradicted, stale, inconclusive, and unsupported states; verification applies only to each selected statement.',
     inputSchema: {
       type: 'object',
       properties: { ...PROJECT_DIR_PROP },

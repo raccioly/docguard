@@ -185,7 +185,7 @@ function runEvidenceVerification(projectDir, config, flags) {
   console.log(`${c.bold}🔬 DocGuard Verify — declared evidence${c.reset}`);
   console.log(`${c.dim}   ${config.projectName} · exact statement-to-source checks${c.reset}\n`);
   if (!evaluation.exists) {
-    console.log(`  ${c.dim}No .docguard-evidence.json manifest is configured.${c.reset}`);
+    console.log(`  ${c.dim}No .docguard/evidence.json (or .docguard-evidence.json) manifest is configured.${c.reset}`);
     console.log(`  ${c.dim}Start from templates/evidence-manifest.json; heuristic discovery remains available with docguard verify --semantic.${c.reset}\n`);
     return;
   }
