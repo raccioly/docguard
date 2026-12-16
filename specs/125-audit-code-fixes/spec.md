@@ -133,6 +133,7 @@ A user who runs a command, reads its help or wires it into CI gets the behavior 
 - **FR-024**: The extension's `fix.md` names all three `fixKind` values, `sync.md` says what `--since` does, `packaging/submissions.md` says where the tool list is, the AGENTS.md template points at the JSON that carries `ai_instruction`, `fix --format prompt` prints no stray period, and guard reports only `validators: false` entries the project or its profile wrote.
 - **FR-025**: `init --with agents --sync` and `--check` replace `docguard agents --sync` and `--check`, run without scaffolding, and every pointer and generated marker names the new form.
 - **FR-026**: The fuzz test's slowed run injects 3x the baseline cost, so it clears the unchanged ceiling by about 50% and not 25%.
+- **FR-027**: `llms.txt` and `llms-full.txt` describe each document with its curated line, else its first sentence of plain prose, else nothing; no description repeats the file name ("CI-RECIPES documentation").
 
 ## Success Criteria
 

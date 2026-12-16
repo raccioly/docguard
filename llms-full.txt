@@ -345,6 +345,7 @@ The Spec-Registry validator also compares a closed spec's latest record with `HE
 ---
 
 ## docs-canonical/CI-RECIPES.md
+> How to run DocGuard in CI: workflow templates, exit codes and warning policy
 
 # CI Recipes
 
@@ -1337,6 +1338,7 @@ What must be visible:
 ---
 
 ## docs-canonical/REQUIREMENTS.md
+> Tracked requirements with traceability IDs
 
 # Requirements
 

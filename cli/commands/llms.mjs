@@ -33,6 +33,11 @@ const DOC_DESCRIPTIONS = {
   'MONITORING.md': 'Observability, logging, alerting, and health checks',
   'PERFORMANCE.md': 'Performance requirements, benchmarks, and optimization',
   'ACCESSIBILITY.md': 'WCAG compliance, accessibility standards, and testing',
+  'REQUIREMENTS.md': 'Tracked requirements with traceability IDs',
+  'CI-RECIPES.md': 'How to run DocGuard in CI: workflow templates, exit codes and warning policy',
+  'GLOSSARY.md': 'Project terms: the word to use, the words to avoid, and what each one means',
+  'ADR.md': 'Architecture decisions with their context and consequences',
+  'RUNBOOK.md': 'Operational procedures for running and recovering the system',
 };
 
 const OPTIONAL_DOCS = {
@@ -50,9 +55,8 @@ const OPTIONAL_DOCS = {
  * root docs that are actually present.
  *
  * Exported because the two forms MUST agree on this set. They render it
- * differently — the index form falls back to a derived description, the full
- * form omits the line when there is none — so `description` is the raw lookup
- * and each caller applies its own policy.
+ * the same way: the curated line, else the document's first prose sentence,
+ * else no description.
  *
  * @returns {{path: string, name: string, description: string|null, canonical: boolean}[]}
  */
@@ -60,7 +64,8 @@ export function llmsDocSet(projectDir) {
   const docs = [];
   for (const doc of listCanonicalDocs(projectDir)) {
     const name = basename(doc.rel);
-    docs.push({ path: doc.rel, name, description: DOC_DESCRIPTIONS[name] || null, canonical: true });
+    const description = DOC_DESCRIPTIONS[name] || OPTIONAL_DOCS[name] || firstProseSentence(resolve(projectDir, doc.rel));
+    docs.push({ path: doc.rel, name, description, canonical: true });
   }
   for (const [file, description] of Object.entries(OPTIONAL_DOCS)) {
     if (existsSync(resolve(projectDir, file))) {
@@ -68,6 +73,34 @@ export function llmsDocSet(projectDir) {
     }
   }
   return docs;
+}
+
+/**
+ * A description for a document DocGuard has no curated line for: its first sentence of plain prose,
+ * after the title, comments, headings, tables, lists and code. A line that only repeated the file name
+ * ("CI-RECIPES documentation") told a reader nothing, so a document with no prose gets no description.
+ * (docguard.audit-code-fixes#FR-027)
+ * @returns {string|null}
+ */
+export function firstProseSentence(path) {
+  let text;
+  try { text = readFileSync(path, 'utf-8'); } catch { return null; }
+  let inFence = false;
+  let inComment = false;
+  const body = text.replace(/^---\n[\s\S]*?\n---\n/, '');
+  for (const raw of body.split('\n')) {
+    const line = raw.trim();
+    if (/^(```|~~~)/.test(line)) { inFence = !inFence; continue; }
+    if (inFence) continue;
+    if (inComment) { if (line.includes('-->')) inComment = false; continue; }
+    if (line.startsWith('<!--')) { if (!line.includes('-->')) inComment = true; continue; }
+    if (!line || /^(#|\||[-*+] |\d+[.)] |>|<|!\[)/.test(line)) continue;
+    const plain = line.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`]/g, '').trim();
+    const sentence = (plain.match(/^.+?[.!?](?=\s|$)/) || [plain])[0].trim();
+    if (sentence.length < 12) continue;
+    return sentence.length <= 200 ? sentence : `${sentence.slice(0, sentence.lastIndexOf(' ', 197))}…`;
+  }
+  return null;
 }
 
 /**
@@ -93,16 +126,15 @@ export function generateLlmsTxt(projectDir, config) {
     .map(d => ({
       path: d.path,
       name: d.name,
-      // The index form always carries a description; derive one when the doc
-      // is not in the curated table.
-      desc: d.description || `${d.name.replace('.md', '')} documentation`,
+      // A doc with no curated line and no prose is listed without a description.
+      desc: d.description,
     }));
 
   if (existingDocs.length > 0) {
     lines.push('## Docs');
     lines.push('');
     for (const doc of existingDocs) {
-      lines.push(`- [${doc.name.replace('.md', '')}](${doc.path}): ${doc.desc}`);
+      lines.push(`- [${doc.name.replace('.md', '')}](${doc.path})${doc.desc ? `: ${doc.desc}` : ''}`);
     }
     lines.push('');
   }

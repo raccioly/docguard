@@ -2252,6 +2252,7 @@
           "docguard.audit-code-fixes#FR-024",
           "docguard.audit-code-fixes#FR-025",
           "docguard.audit-code-fixes#FR-026",
+          "docguard.audit-code-fixes#FR-027",
           "docguard.audit-code-fixes#SC-001",
           "docguard.audit-code-fixes#SC-002",
           "docguard.audit-code-fixes#SC-003"
@@ -2261,7 +2262,7 @@
         "artifacts": [
           {
             "path": "specs/125-audit-code-fixes/spec.md",
-            "digest": "sha256:041bbdc52cba1dc108ee9d52289320356947ae94a328efe13e1354c13ab052d2"
+            "digest": "sha256:bd79d9f9432b898afc7a94d0d5d4120dad64a266c8bdc7ac1d890eb95106569d"
           },
           {
             "path": "specs/125-audit-code-fixes/plan.md",
@@ -2269,7 +2270,7 @@
           },
           {
             "path": "specs/125-audit-code-fixes/tasks.md",
-            "digest": "sha256:6662305771e82118660aaa5696ee33ef9a090112bc0b6e32bb86cf90f2de0fc9"
+            "digest": "sha256:6530f6dc80cf289d2b88caecccb3a0d35232c1034391b533359335937a1981aa"
           }
         ],
         "taskCompletion": {
@@ -2488,6 +2489,11 @@
             "requirementId": "FR-026",
             "file": "tests/validator-fuzz.test.mjs",
             "line": 12
+          },
+          {
+            "requirementId": "FR-027",
+            "file": "tests/pre-055-cleanup.test.mjs",
+            "line": 322
           },
           {
             "requirementId": "SC-001",

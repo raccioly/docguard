@@ -317,3 +317,22 @@ describe('FR-025: init --with agents --sync and --check replace the deprecated a
     assert.doesNotMatch(stale.out, /docguard agents --/);
   });
 });
+
+describe('FR-027: llms.txt never describes a document by repeating its name', () => {
+  // @req docguard.audit-code-fixes#FR-027
+  it('a known doc gets its curated line, an unknown one its first prose sentence, one with no prose no description', async (t) => {
+    const { generateLlmsTxt, generateLlmsFullTxt } = await import('../cli/commands/llms.mjs');
+    const dir = makeTempDir('dg-llms-desc-', t);
+    mkdirSync(join(dir, 'docs-canonical'));
+    writeFileSync(join(dir, 'docs-canonical', 'CI-RECIPES.md'), '# CI Recipes\n\n## Recipe 1\n\nRun it.\n');
+    writeFileSync(join(dir, 'docs-canonical', 'BILLING.md'), '# Billing\n\n<!-- docguard:status active -->\n\nInvoices are issued on the first day of each month. Late fees follow.\n');
+    writeFileSync(join(dir, 'docs-canonical', 'NOTES.md'), '# Notes\n\n| a | b |\n|---|---|\n');
+    const index = generateLlmsTxt(dir, { projectName: 'fixture' });
+    assert.match(index, /- \[CI-RECIPES\]\(docs-canonical\/CI-RECIPES\.md\): How to run DocGuard in CI/);
+    assert.match(index, /- \[BILLING\]\(docs-canonical\/BILLING\.md\): Invoices are issued on the first day of each month\.\n/);
+    assert.match(index, /- \[NOTES\]\(docs-canonical\/NOTES\.md\)\n/);
+    assert.doesNotMatch(index, /\b[A-Z-]+ documentation\b/);
+    assert.match(generateLlmsFullTxt(dir, { projectName: 'fixture' }), /## docs-canonical\/BILLING\.md\n> Invoices are issued/);
+    assert.doesNotMatch(read('llms.txt'), /: [A-Z-]+ documentation$/m);
+  });
+});
