@@ -837,6 +837,7 @@ npx docguard-cli generate       # Generate docs from code
 
 - Never commit without updating CHANGELOG.md
 - If code deviates from docs, add \`// DRIFT: reason\`
+- Keep code comments minimal and verifiable: prefer \`@implements <spec>#<REQ>\` pointers in code and put behavioral details in canonical docs; avoid narrative prose comments and commented-out code
 - Security rules in \`${docRolePath(config, 'security')}\` are mandatory
 - Test requirements in \`${docRolePath(config, 'testSpec')}\` must be met
 - Documentation changes must pass \`docguard guard\`

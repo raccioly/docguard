@@ -3,21 +3,20 @@
   "schemaVersion": 2,
   "review": {
     "status": "reviewed",
-    "reviewedAt": "2026-12-14",
+    "reviewedAt": "2026-12-19",
     "reviewer": "DocGuard maintainers",
-    "scope": "Thirty exact defect/control pairs (plus one unsupported_syntax Python case excluded from ratios) across twenty-five synthetic and five pinned public repository groups covering sixteen validators.",
-    "methodology": "Labels were authored from pinned source and seeded mutations before DocGuard output was reviewed. External pinned Git cases remain as reviewed at their pinned revisions; the ten new Phase 4 doc-drift validator pairs (drift, environment, apiSurface, schemaSync, testSpec, docQuality, changelog, traceability, generatedStaleness, crossReference) are each one synthetic 4-line fixture pair authored and executed against seeded labels.",
-    "limitations": "Finite scoped cases do not establish exhaustive documentation or detector correctness. Twenty-four of the tool’s finding codes are measured here; the rest carry no benchmark evidence. ARC001, PSR006, PSR007, PSR008, STR004, STR008 and STR009, as well as the ten Phase 4 doc-drift validators (API005, CHG001, DQ009, DRF002, ENV003, GST002, SCH002, TRC004, TSP003 and XRF001), are each measured by a single defect/control pair in one repository group (one synthetic 4-line fixture pair each for the ten Phase 4 validators), so each point estimate is below minN (5) and backs off to the aggregate measured tier. PSR008 has no positive example in the 21 real repositories surveyed (no two root instruction files share more than 13% of their lines), so its pair measures the detector, not its rate on real files. Raising the aggregate Wilson lower bound from 0.85 to 0.89 by adding ten synthetic single-pair fixtures does not represent stronger evidence on real repositories.",
+    "scope": "Thirty-two exact defect/control pairs (plus one unsupported_syntax Python case excluded from ratios) across twenty-seven synthetic and five pinned public repository groups covering seventeen validators.",
+    "methodology": "Labels were authored from pinned source and seeded mutations before DocGuard output was reviewed. External pinned Git cases remain as reviewed; the ten Phase 4 doc-drift pairs and two Spec 127 code-comment pairs (CMT001, CMT002) are each one synthetic fixture pair.",
+    "limitations": "Finite scoped cases do not establish exhaustive detector correctness. ARC001, PSR006-008, STR004/008/009, the ten Phase 4 validators (API005, CHG001, DQ009, DRF002, ENV003, GST002, SCH002, TRC004, TSP003, XRF001), and CMT001/CMT002 are each measured by one synthetic single-pair fixture (below minN=5, backing off to aggregate tier). PSR008 has no real-repo positive. Synthetic pairs raising the Wilson bound do not mean stronger real-repo evidence.",
     "measures": "benchmark-precision",
-    "caveat": "Benchmark precision on a deliberately balanced corpus of 30 defect and 30 clean-control cases across 30 repository groups and 30 causal families. This is DocGuard's precision on labelled cases, not the probability that a finding in your repository is real; quote every ratio with its n and Wilson 95% bound."
+    "caveat": "Benchmark precision on a deliberately balanced corpus of 27 defect and 27 clean-control cases across 27 repository groups and 27 causal families. This is DocGuard's precision on labelled cases, not the probability that a finding in your repository is real; quote every ratio with its n and Wilson 95% bound."
   },
   "core": {
     "schemaVersion": 1,
-    "manifestDigest": "sha256:52ec8ca98cef8c42e0e8877e3047627e1015a6ad0fe316f05eaaf8a8a4f22a46",
+    "manifestDigest": "sha256:80723982eca1b8cd1cd0681e6f667d2652b9b2738bca4c9f1def0255cb34130c",
     "tool": {
-      "version": "0.52.0",
-      "revision": "5e94b2b45780130cff6569e33c6de22f7f406033",
-      "detectorsDigest": "sha256:3f53181ce6add3712d26b3ba0ed754ad7f71dc651f85983148de07ea6f270177"
+      "version": "0.55.0",
+      "revision": "0441436c8652c67a57370b3f3022bdaecbcf49ed"
     },
     "cases": [
       {
@@ -258,6 +257,166 @@
           "status": "warn",
           "passed": 1,
           "total": 2,
+          "quality": "MEDIUM"
+        },
+        "commandStatus": "FAIL",
+        "status": "PASS"
+      },
+      {
+        "id": "dev-code-comments-dead-code-control",
+        "split": "development",
+        "repositoryGroup": "synthetic-code-comments-dead-code",
+        "causalFamily": "commented-out-code-block",
+        "parserTier": "js-ast",
+        "classification": "clean_control",
+        "repairOutcome": "not_evaluated",
+        "sourceRevision": "sha256:c17830b143824b4f3ea7561ae2f1890b8b0d4a6c351340f0d96d0c232e2f77c6",
+        "configDigest": "sha256:8780f02204813f8fb66646e3badcb1ca530430492e4735e20f6425eb5a558893",
+        "scope": {
+          "validatorKey": "codeComments",
+          "codes": [
+            "CMT002"
+          ]
+        },
+        "expected": [],
+        "forbidden": [
+          "CMT002@src/math.mjs"
+        ],
+        "actual": [],
+        "unexpected": [],
+        "missing": [],
+        "forbiddenObserved": [],
+        "abstained": false,
+        "applicability": {
+          "status": "checked",
+          "reason": "Completed the declared checks; this does not establish exhaustive language, framework, or semantic coverage.",
+          "class": "applicable"
+        },
+        "checkCoverage": {
+          "status": "pass",
+          "passed": 1,
+          "total": 1,
+          "quality": "HIGH"
+        },
+        "commandStatus": "FAIL",
+        "status": "PASS"
+      },
+      {
+        "id": "dev-code-comments-dead-code-defect",
+        "split": "development",
+        "repositoryGroup": "synthetic-code-comments-dead-code",
+        "causalFamily": "commented-out-code-block",
+        "parserTier": "js-ast",
+        "classification": "defect",
+        "repairOutcome": "not_evaluated",
+        "sourceRevision": "sha256:c17830b143824b4f3ea7561ae2f1890b8b0d4a6c351340f0d96d0c232e2f77c6",
+        "configDigest": "sha256:8780f02204813f8fb66646e3badcb1ca530430492e4735e20f6425eb5a558893",
+        "scope": {
+          "validatorKey": "codeComments",
+          "codes": [
+            "CMT002"
+          ]
+        },
+        "expected": [
+          "CMT002@src/math.mjs"
+        ],
+        "forbidden": [],
+        "actual": [
+          "CMT002@src/math.mjs"
+        ],
+        "unexpected": [],
+        "missing": [],
+        "forbiddenObserved": [],
+        "abstained": false,
+        "applicability": {
+          "status": "checked",
+          "reason": "Completed the declared checks; this does not establish exhaustive language, framework, or semantic coverage.",
+          "class": "applicable"
+        },
+        "checkCoverage": {
+          "status": "warn",
+          "passed": 0,
+          "total": 1,
+          "quality": "MEDIUM"
+        },
+        "commandStatus": "FAIL",
+        "status": "PASS"
+      },
+      {
+        "id": "dev-code-comments-param-control",
+        "split": "development",
+        "repositoryGroup": "synthetic-code-comments-param",
+        "causalFamily": "doc-comment-param-drift",
+        "parserTier": "js-ast",
+        "classification": "clean_control",
+        "repairOutcome": "not_evaluated",
+        "sourceRevision": "sha256:5cbba1a67bd95eeaf27f5eff464c8d2728e37aff53da0ed3769cf69ba7417763",
+        "configDigest": "sha256:8780f02204813f8fb66646e3badcb1ca530430492e4735e20f6425eb5a558893",
+        "scope": {
+          "validatorKey": "codeComments",
+          "codes": [
+            "CMT001"
+          ]
+        },
+        "expected": [],
+        "forbidden": [
+          "CMT001@src/billing.mjs"
+        ],
+        "actual": [],
+        "unexpected": [],
+        "missing": [],
+        "forbiddenObserved": [],
+        "abstained": false,
+        "applicability": {
+          "status": "checked",
+          "reason": "Completed the declared checks; this does not establish exhaustive language, framework, or semantic coverage.",
+          "class": "applicable"
+        },
+        "checkCoverage": {
+          "status": "pass",
+          "passed": 1,
+          "total": 1,
+          "quality": "HIGH"
+        },
+        "commandStatus": "FAIL",
+        "status": "PASS"
+      },
+      {
+        "id": "dev-code-comments-param-defect",
+        "split": "development",
+        "repositoryGroup": "synthetic-code-comments-param",
+        "causalFamily": "doc-comment-param-drift",
+        "parserTier": "js-ast",
+        "classification": "defect",
+        "repairOutcome": "not_evaluated",
+        "sourceRevision": "sha256:5cbba1a67bd95eeaf27f5eff464c8d2728e37aff53da0ed3769cf69ba7417763",
+        "configDigest": "sha256:8780f02204813f8fb66646e3badcb1ca530430492e4735e20f6425eb5a558893",
+        "scope": {
+          "validatorKey": "codeComments",
+          "codes": [
+            "CMT001"
+          ]
+        },
+        "expected": [
+          "CMT001@src/billing.mjs"
+        ],
+        "forbidden": [],
+        "actual": [
+          "CMT001@src/billing.mjs"
+        ],
+        "unexpected": [],
+        "missing": [],
+        "forbiddenObserved": [],
+        "abstained": false,
+        "applicability": {
+          "status": "checked",
+          "reason": "Completed the declared checks; this does not establish exhaustive language, framework, or semantic coverage.",
+          "class": "applicable"
+        },
+        "checkCoverage": {
+          "status": "warn",
+          "passed": 0,
+          "total": 1,
           "quality": "MEDIUM"
         },
         "commandStatus": "FAIL",
@@ -671,7 +830,7 @@
         "parserTier": "js-ast",
         "classification": "clean_control",
         "repairOutcome": "not_evaluated",
-        "sourceRevision": "sha256:37d2b7ad33cd1899d97fec883526bcb600a840565becad78886086864bf799e6",
+        "sourceRevision": "sha256:e39f9de1901dbab7d6fe4a5904b72c5912baf8b29b8b17c2f4229f80dcb41f88",
         "configDigest": "sha256:e955b286974fcc6441883220bc5c057e55dd1ee89d9d17a44f0afdbbbb2b0a7f",
         "scope": {
           "validatorKey": "generatedStaleness",
@@ -710,7 +869,7 @@
         "parserTier": "js-ast",
         "classification": "defect",
         "repairOutcome": "not_evaluated",
-        "sourceRevision": "sha256:37d2b7ad33cd1899d97fec883526bcb600a840565becad78886086864bf799e6",
+        "sourceRevision": "sha256:e39f9de1901dbab7d6fe4a5904b72c5912baf8b29b8b17c2f4229f80dcb41f88",
         "configDigest": "sha256:e955b286974fcc6441883220bc5c057e55dd1ee89d9d17a44f0afdbbbb2b0a7f",
         "scope": {
           "validatorKey": "generatedStaleness",
@@ -1797,406 +1956,6 @@
         "status": "PASS"
       },
       {
-        "id": "eval-changesets-aws-control",
-        "split": "evaluation",
-        "repositoryGroup": "github-changesets-changesets",
-        "causalFamily": "changesets-typescript-aws-key",
-        "parserTier": "mixed",
-        "classification": "clean_control",
-        "repairOutcome": "not_evaluated",
-        "sourceRevision": "c9269c01af5f3f7463adc648890fc3a8a729dd18",
-        "configDigest": "sha256:09adbc023d8d015085e20316b9cff66f95f9069ed0b17c00ccd977ec0525c322",
-        "scope": {
-          "validatorKey": "security",
-          "codes": [
-            "SEC005"
-          ]
-        },
-        "expected": [],
-        "forbidden": [
-          "SEC005@packages/cli/src/index.ts"
-        ],
-        "actual": [],
-        "unexpected": [],
-        "missing": [],
-        "forbiddenObserved": [],
-        "abstained": false,
-        "applicability": {
-          "status": "checked",
-          "reason": "Completed the declared checks; this does not establish exhaustive language, framework, or semantic coverage.",
-          "class": "applicable"
-        },
-        "checkCoverage": {
-          "status": "fail",
-          "passed": 1,
-          "total": 2,
-          "quality": "LOW"
-        },
-        "commandStatus": "FAIL",
-        "status": "PASS"
-      },
-      {
-        "id": "eval-changesets-aws-defect",
-        "split": "evaluation",
-        "repositoryGroup": "github-changesets-changesets",
-        "causalFamily": "changesets-typescript-aws-key",
-        "parserTier": "mixed",
-        "classification": "defect",
-        "repairOutcome": "not_evaluated",
-        "sourceRevision": "c9269c01af5f3f7463adc648890fc3a8a729dd18",
-        "configDigest": "sha256:09adbc023d8d015085e20316b9cff66f95f9069ed0b17c00ccd977ec0525c322",
-        "scope": {
-          "validatorKey": "security",
-          "codes": [
-            "SEC005"
-          ]
-        },
-        "expected": [
-          "SEC005@packages/cli/src/index.ts"
-        ],
-        "forbidden": [],
-        "actual": [
-          "SEC005@packages/cli/src/index.ts"
-        ],
-        "unexpected": [],
-        "missing": [],
-        "forbiddenObserved": [],
-        "abstained": false,
-        "applicability": {
-          "status": "checked",
-          "reason": "Completed the declared checks; this does not establish exhaustive language, framework, or semantic coverage.",
-          "class": "applicable"
-        },
-        "checkCoverage": {
-          "status": "fail",
-          "passed": 1,
-          "total": 2,
-          "quality": "LOW"
-        },
-        "commandStatus": "FAIL",
-        "status": "PASS"
-      },
-      {
-        "id": "eval-chi-aws-control",
-        "split": "evaluation",
-        "repositoryGroup": "github-go-chi-chi",
-        "causalFamily": "chi-go-aws-key",
-        "parserTier": "fallback-language",
-        "classification": "clean_control",
-        "repairOutcome": "not_evaluated",
-        "sourceRevision": "b1c9ab47626cc46b34393ad4d35779c4363c4e1e",
-        "configDigest": "sha256:09adbc023d8d015085e20316b9cff66f95f9069ed0b17c00ccd977ec0525c322",
-        "scope": {
-          "validatorKey": "security",
-          "codes": [
-            "SEC005"
-          ]
-        },
-        "expected": [],
-        "forbidden": [
-          "SEC005@chi.go"
-        ],
-        "actual": [],
-        "unexpected": [],
-        "missing": [],
-        "forbiddenObserved": [],
-        "abstained": false,
-        "applicability": {
-          "status": "checked",
-          "reason": "Completed the declared checks; this does not establish exhaustive language, framework, or semantic coverage.",
-          "class": "applicable"
-        },
-        "checkCoverage": {
-          "status": "warn",
-          "passed": 1,
-          "total": 2,
-          "quality": "MEDIUM"
-        },
-        "commandStatus": "FAIL",
-        "status": "PASS"
-      },
-      {
-        "id": "eval-chi-aws-defect",
-        "split": "evaluation",
-        "repositoryGroup": "github-go-chi-chi",
-        "causalFamily": "chi-go-aws-key",
-        "parserTier": "fallback-language",
-        "classification": "defect",
-        "repairOutcome": "not_evaluated",
-        "sourceRevision": "b1c9ab47626cc46b34393ad4d35779c4363c4e1e",
-        "configDigest": "sha256:09adbc023d8d015085e20316b9cff66f95f9069ed0b17c00ccd977ec0525c322",
-        "scope": {
-          "validatorKey": "security",
-          "codes": [
-            "SEC005"
-          ]
-        },
-        "expected": [
-          "SEC005@chi.go"
-        ],
-        "forbidden": [],
-        "actual": [
-          "SEC005@chi.go"
-        ],
-        "unexpected": [],
-        "missing": [],
-        "forbiddenObserved": [],
-        "abstained": false,
-        "applicability": {
-          "status": "checked",
-          "reason": "Completed the declared checks; this does not establish exhaustive language, framework, or semantic coverage.",
-          "class": "applicable"
-        },
-        "checkCoverage": {
-          "status": "fail",
-          "passed": 0,
-          "total": 2,
-          "quality": "LOW"
-        },
-        "commandStatus": "FAIL",
-        "status": "PASS"
-      },
-      {
-        "id": "eval-express-aws-control",
-        "split": "evaluation",
-        "repositoryGroup": "github-expressjs-express",
-        "causalFamily": "express-javascript-aws-key",
-        "parserTier": "js-ast",
-        "classification": "clean_control",
-        "repairOutcome": "not_evaluated",
-        "sourceRevision": "3ce6d0eb86e9d93529ff3191c6bb5db8ce6e72c8",
-        "configDigest": "sha256:09adbc023d8d015085e20316b9cff66f95f9069ed0b17c00ccd977ec0525c322",
-        "scope": {
-          "validatorKey": "security",
-          "codes": [
-            "SEC005"
-          ]
-        },
-        "expected": [],
-        "forbidden": [
-          "SEC005@lib/application.js"
-        ],
-        "actual": [],
-        "unexpected": [],
-        "missing": [],
-        "forbiddenObserved": [],
-        "abstained": false,
-        "applicability": {
-          "status": "checked",
-          "reason": "Completed the declared checks; this does not establish exhaustive language, framework, or semantic coverage.",
-          "class": "applicable"
-        },
-        "checkCoverage": {
-          "status": "warn",
-          "passed": 1,
-          "total": 2,
-          "quality": "MEDIUM"
-        },
-        "commandStatus": "FAIL",
-        "status": "PASS"
-      },
-      {
-        "id": "eval-express-aws-defect",
-        "split": "evaluation",
-        "repositoryGroup": "github-expressjs-express",
-        "causalFamily": "express-javascript-aws-key",
-        "parserTier": "js-ast",
-        "classification": "defect",
-        "repairOutcome": "not_evaluated",
-        "sourceRevision": "3ce6d0eb86e9d93529ff3191c6bb5db8ce6e72c8",
-        "configDigest": "sha256:09adbc023d8d015085e20316b9cff66f95f9069ed0b17c00ccd977ec0525c322",
-        "scope": {
-          "validatorKey": "security",
-          "codes": [
-            "SEC005"
-          ]
-        },
-        "expected": [
-          "SEC005@lib/application.js"
-        ],
-        "forbidden": [],
-        "actual": [
-          "SEC005@lib/application.js"
-        ],
-        "unexpected": [],
-        "missing": [],
-        "forbiddenObserved": [],
-        "abstained": false,
-        "applicability": {
-          "status": "checked",
-          "reason": "Completed the declared checks; this does not establish exhaustive language, framework, or semantic coverage.",
-          "class": "applicable"
-        },
-        "checkCoverage": {
-          "status": "fail",
-          "passed": 0,
-          "total": 2,
-          "quality": "LOW"
-        },
-        "commandStatus": "FAIL",
-        "status": "PASS"
-      },
-      {
-        "id": "eval-fastify-aws-control",
-        "split": "evaluation",
-        "repositoryGroup": "github-fastify-fastify",
-        "causalFamily": "fastify-javascript-aws-key",
-        "parserTier": "js-ast",
-        "classification": "clean_control",
-        "repairOutcome": "not_evaluated",
-        "sourceRevision": "f1b1e1f3614d2665d941fc3da4d8e005ba9cbc82",
-        "configDigest": "sha256:09adbc023d8d015085e20316b9cff66f95f9069ed0b17c00ccd977ec0525c322",
-        "scope": {
-          "validatorKey": "security",
-          "codes": [
-            "SEC005"
-          ]
-        },
-        "expected": [],
-        "forbidden": [
-          "SEC005@fastify.js"
-        ],
-        "actual": [],
-        "unexpected": [],
-        "missing": [],
-        "forbiddenObserved": [],
-        "abstained": false,
-        "applicability": {
-          "status": "checked",
-          "reason": "Completed the declared checks; this does not establish exhaustive language, framework, or semantic coverage.",
-          "class": "applicable"
-        },
-        "checkCoverage": {
-          "status": "pass",
-          "passed": 2,
-          "total": 2,
-          "quality": "HIGH"
-        },
-        "commandStatus": "FAIL",
-        "status": "PASS"
-      },
-      {
-        "id": "eval-fastify-aws-defect",
-        "split": "evaluation",
-        "repositoryGroup": "github-fastify-fastify",
-        "causalFamily": "fastify-javascript-aws-key",
-        "parserTier": "js-ast",
-        "classification": "defect",
-        "repairOutcome": "not_evaluated",
-        "sourceRevision": "f1b1e1f3614d2665d941fc3da4d8e005ba9cbc82",
-        "configDigest": "sha256:09adbc023d8d015085e20316b9cff66f95f9069ed0b17c00ccd977ec0525c322",
-        "scope": {
-          "validatorKey": "security",
-          "codes": [
-            "SEC005"
-          ]
-        },
-        "expected": [
-          "SEC005@fastify.js"
-        ],
-        "forbidden": [],
-        "actual": [
-          "SEC005@fastify.js"
-        ],
-        "unexpected": [],
-        "missing": [],
-        "forbiddenObserved": [],
-        "abstained": false,
-        "applicability": {
-          "status": "checked",
-          "reason": "Completed the declared checks; this does not establish exhaustive language, framework, or semantic coverage.",
-          "class": "applicable"
-        },
-        "checkCoverage": {
-          "status": "fail",
-          "passed": 1,
-          "total": 2,
-          "quality": "LOW"
-        },
-        "commandStatus": "FAIL",
-        "status": "PASS"
-      },
-      {
-        "id": "eval-flask-aws-control",
-        "split": "evaluation",
-        "repositoryGroup": "github-pallets-flask",
-        "causalFamily": "flask-python-aws-key",
-        "parserTier": "regex-fallback",
-        "classification": "clean_control",
-        "repairOutcome": "not_evaluated",
-        "sourceRevision": "d73fa1cdcbd8b1465c151db8924ba58b1dd14e35",
-        "configDigest": "sha256:09adbc023d8d015085e20316b9cff66f95f9069ed0b17c00ccd977ec0525c322",
-        "scope": {
-          "validatorKey": "security",
-          "codes": [
-            "SEC005"
-          ]
-        },
-        "expected": [],
-        "forbidden": [
-          "SEC005@src/flask/app.py"
-        ],
-        "actual": [],
-        "unexpected": [],
-        "missing": [],
-        "forbiddenObserved": [],
-        "abstained": false,
-        "applicability": {
-          "status": "checked",
-          "reason": "Completed the declared checks; this does not establish exhaustive language, framework, or semantic coverage.",
-          "class": "applicable"
-        },
-        "checkCoverage": {
-          "status": "warn",
-          "passed": 1,
-          "total": 2,
-          "quality": "MEDIUM"
-        },
-        "commandStatus": "FAIL",
-        "status": "PASS"
-      },
-      {
-        "id": "eval-flask-aws-defect",
-        "split": "evaluation",
-        "repositoryGroup": "github-pallets-flask",
-        "causalFamily": "flask-python-aws-key",
-        "parserTier": "regex-fallback",
-        "classification": "defect",
-        "repairOutcome": "not_evaluated",
-        "sourceRevision": "d73fa1cdcbd8b1465c151db8924ba58b1dd14e35",
-        "configDigest": "sha256:09adbc023d8d015085e20316b9cff66f95f9069ed0b17c00ccd977ec0525c322",
-        "scope": {
-          "validatorKey": "security",
-          "codes": [
-            "SEC005"
-          ]
-        },
-        "expected": [
-          "SEC005@src/flask/app.py"
-        ],
-        "forbidden": [],
-        "actual": [
-          "SEC005@src/flask/app.py"
-        ],
-        "unexpected": [],
-        "missing": [],
-        "forbiddenObserved": [],
-        "abstained": false,
-        "applicability": {
-          "status": "checked",
-          "reason": "Completed the declared checks; this does not establish exhaustive language, framework, or semantic coverage.",
-          "class": "applicable"
-        },
-        "checkCoverage": {
-          "status": "fail",
-          "passed": 0,
-          "total": 2,
-          "quality": "LOW"
-        },
-        "commandStatus": "FAIL",
-        "status": "PASS"
-      },
-      {
         "id": "eval-python-layers-control",
         "split": "evaluation",
         "repositoryGroup": "synthetic-python-layers",
@@ -2477,20 +2236,20 @@
     ],
     "metrics": {
       "aggregate": {
-        "cases": 60,
-        "repositories": 30,
-        "truePositives": 31,
+        "cases": 54,
+        "repositories": 27,
+        "truePositives": 28,
         "falsePositives": 0,
         "falseNegatives": 0,
         "abstainedSupportedCases": 0,
         "unsupportedCases": 1,
-        "defectCases": 30,
-        "cleanControlCases": 30,
+        "defectCases": 27,
+        "cleanControlCases": 27,
         "cleanControlCasesWithFindings": 0,
         "repairs": {
           "accepted": 0,
           "rejected": 0,
-          "notEvaluated": 60
+          "notEvaluated": 54
         },
         "adjudicated": {
           "policyDisagreements": 0,
@@ -2500,241 +2259,26 @@
         "recall": 1,
         "falsePositivesPerRepository": 0,
         "abstentionRate": 0,
-        "unsupportedRate": 0.016393,
+        "unsupportedRate": 0.018182,
         "acceptedRepairRate": null,
         "confidence95": {
           "method": "Wilson score interval, z=1.96",
           "precision": {
-            "lower": 0.889741,
+            "lower": 0.879353,
             "upper": 1
           },
           "recall": {
-            "lower": 0.889741,
+            "lower": 0.879353,
             "upper": 1
           },
           "falsePositiveCaseRate": {
             "lower": 0,
-            "upper": 0.113517
+            "upper": 0.124559
           },
           "acceptedRepairRate": null
         }
       },
       "byRepository": {
-        "github-changesets-changesets": {
-          "cases": 2,
-          "repositories": 1,
-          "truePositives": 1,
-          "falsePositives": 0,
-          "falseNegatives": 0,
-          "abstainedSupportedCases": 0,
-          "unsupportedCases": 0,
-          "defectCases": 1,
-          "cleanControlCases": 1,
-          "cleanControlCasesWithFindings": 0,
-          "repairs": {
-            "accepted": 0,
-            "rejected": 0,
-            "notEvaluated": 2
-          },
-          "adjudicated": {
-            "policyDisagreements": 0,
-            "ambiguous": 0
-          },
-          "precision": 1,
-          "recall": 1,
-          "falsePositivesPerRepository": 0,
-          "abstentionRate": 0,
-          "unsupportedRate": 0,
-          "acceptedRepairRate": null,
-          "confidence95": {
-            "method": "Wilson score interval, z=1.96",
-            "precision": {
-              "lower": 0.206543,
-              "upper": 1
-            },
-            "recall": {
-              "lower": 0.206543,
-              "upper": 1
-            },
-            "falsePositiveCaseRate": {
-              "lower": 0,
-              "upper": 0.793457
-            },
-            "acceptedRepairRate": null
-          }
-        },
-        "github-expressjs-express": {
-          "cases": 2,
-          "repositories": 1,
-          "truePositives": 1,
-          "falsePositives": 0,
-          "falseNegatives": 0,
-          "abstainedSupportedCases": 0,
-          "unsupportedCases": 0,
-          "defectCases": 1,
-          "cleanControlCases": 1,
-          "cleanControlCasesWithFindings": 0,
-          "repairs": {
-            "accepted": 0,
-            "rejected": 0,
-            "notEvaluated": 2
-          },
-          "adjudicated": {
-            "policyDisagreements": 0,
-            "ambiguous": 0
-          },
-          "precision": 1,
-          "recall": 1,
-          "falsePositivesPerRepository": 0,
-          "abstentionRate": 0,
-          "unsupportedRate": 0,
-          "acceptedRepairRate": null,
-          "confidence95": {
-            "method": "Wilson score interval, z=1.96",
-            "precision": {
-              "lower": 0.206543,
-              "upper": 1
-            },
-            "recall": {
-              "lower": 0.206543,
-              "upper": 1
-            },
-            "falsePositiveCaseRate": {
-              "lower": 0,
-              "upper": 0.793457
-            },
-            "acceptedRepairRate": null
-          }
-        },
-        "github-fastify-fastify": {
-          "cases": 2,
-          "repositories": 1,
-          "truePositives": 1,
-          "falsePositives": 0,
-          "falseNegatives": 0,
-          "abstainedSupportedCases": 0,
-          "unsupportedCases": 0,
-          "defectCases": 1,
-          "cleanControlCases": 1,
-          "cleanControlCasesWithFindings": 0,
-          "repairs": {
-            "accepted": 0,
-            "rejected": 0,
-            "notEvaluated": 2
-          },
-          "adjudicated": {
-            "policyDisagreements": 0,
-            "ambiguous": 0
-          },
-          "precision": 1,
-          "recall": 1,
-          "falsePositivesPerRepository": 0,
-          "abstentionRate": 0,
-          "unsupportedRate": 0,
-          "acceptedRepairRate": null,
-          "confidence95": {
-            "method": "Wilson score interval, z=1.96",
-            "precision": {
-              "lower": 0.206543,
-              "upper": 1
-            },
-            "recall": {
-              "lower": 0.206543,
-              "upper": 1
-            },
-            "falsePositiveCaseRate": {
-              "lower": 0,
-              "upper": 0.793457
-            },
-            "acceptedRepairRate": null
-          }
-        },
-        "github-go-chi-chi": {
-          "cases": 2,
-          "repositories": 1,
-          "truePositives": 1,
-          "falsePositives": 0,
-          "falseNegatives": 0,
-          "abstainedSupportedCases": 0,
-          "unsupportedCases": 0,
-          "defectCases": 1,
-          "cleanControlCases": 1,
-          "cleanControlCasesWithFindings": 0,
-          "repairs": {
-            "accepted": 0,
-            "rejected": 0,
-            "notEvaluated": 2
-          },
-          "adjudicated": {
-            "policyDisagreements": 0,
-            "ambiguous": 0
-          },
-          "precision": 1,
-          "recall": 1,
-          "falsePositivesPerRepository": 0,
-          "abstentionRate": 0,
-          "unsupportedRate": 0,
-          "acceptedRepairRate": null,
-          "confidence95": {
-            "method": "Wilson score interval, z=1.96",
-            "precision": {
-              "lower": 0.206543,
-              "upper": 1
-            },
-            "recall": {
-              "lower": 0.206543,
-              "upper": 1
-            },
-            "falsePositiveCaseRate": {
-              "lower": 0,
-              "upper": 0.793457
-            },
-            "acceptedRepairRate": null
-          }
-        },
-        "github-pallets-flask": {
-          "cases": 2,
-          "repositories": 1,
-          "truePositives": 1,
-          "falsePositives": 0,
-          "falseNegatives": 0,
-          "abstainedSupportedCases": 0,
-          "unsupportedCases": 0,
-          "defectCases": 1,
-          "cleanControlCases": 1,
-          "cleanControlCasesWithFindings": 0,
-          "repairs": {
-            "accepted": 0,
-            "rejected": 0,
-            "notEvaluated": 2
-          },
-          "adjudicated": {
-            "policyDisagreements": 0,
-            "ambiguous": 0
-          },
-          "precision": 1,
-          "recall": 1,
-          "falsePositivesPerRepository": 0,
-          "abstentionRate": 0,
-          "unsupportedRate": 0,
-          "acceptedRepairRate": null,
-          "confidence95": {
-            "method": "Wilson score interval, z=1.96",
-            "precision": {
-              "lower": 0.206543,
-              "upper": 1
-            },
-            "recall": {
-              "lower": 0.206543,
-              "upper": 1
-            },
-            "falsePositiveCaseRate": {
-              "lower": 0,
-              "upper": 0.793457
-            },
-            "acceptedRepairRate": null
-          }
-        },
         "synthetic-agent-instructions": {
           "cases": 2,
           "repositories": 1,
@@ -2908,6 +2452,92 @@
           }
         },
         "synthetic-changelog": {
+          "cases": 2,
+          "repositories": 1,
+          "truePositives": 1,
+          "falsePositives": 0,
+          "falseNegatives": 0,
+          "abstainedSupportedCases": 0,
+          "unsupportedCases": 0,
+          "defectCases": 1,
+          "cleanControlCases": 1,
+          "cleanControlCasesWithFindings": 0,
+          "repairs": {
+            "accepted": 0,
+            "rejected": 0,
+            "notEvaluated": 2
+          },
+          "adjudicated": {
+            "policyDisagreements": 0,
+            "ambiguous": 0
+          },
+          "precision": 1,
+          "recall": 1,
+          "falsePositivesPerRepository": 0,
+          "abstentionRate": 0,
+          "unsupportedRate": 0,
+          "acceptedRepairRate": null,
+          "confidence95": {
+            "method": "Wilson score interval, z=1.96",
+            "precision": {
+              "lower": 0.206543,
+              "upper": 1
+            },
+            "recall": {
+              "lower": 0.206543,
+              "upper": 1
+            },
+            "falsePositiveCaseRate": {
+              "lower": 0,
+              "upper": 0.793457
+            },
+            "acceptedRepairRate": null
+          }
+        },
+        "synthetic-code-comments-dead-code": {
+          "cases": 2,
+          "repositories": 1,
+          "truePositives": 1,
+          "falsePositives": 0,
+          "falseNegatives": 0,
+          "abstainedSupportedCases": 0,
+          "unsupportedCases": 0,
+          "defectCases": 1,
+          "cleanControlCases": 1,
+          "cleanControlCasesWithFindings": 0,
+          "repairs": {
+            "accepted": 0,
+            "rejected": 0,
+            "notEvaluated": 2
+          },
+          "adjudicated": {
+            "policyDisagreements": 0,
+            "ambiguous": 0
+          },
+          "precision": 1,
+          "recall": 1,
+          "falsePositivesPerRepository": 0,
+          "abstentionRate": 0,
+          "unsupportedRate": 0,
+          "acceptedRepairRate": null,
+          "confidence95": {
+            "method": "Wilson score interval, z=1.96",
+            "precision": {
+              "lower": 0.206543,
+              "upper": 1
+            },
+            "recall": {
+              "lower": 0.206543,
+              "upper": 1
+            },
+            "falsePositiveCaseRate": {
+              "lower": 0,
+              "upper": 0.793457
+            },
+            "acceptedRepairRate": null
+          }
+        },
+        "synthetic-code-comments-param": {
           "cases": 2,
           "repositories": 1,
           "truePositives": 1,
@@ -3975,6 +3605,49 @@
             "acceptedRepairRate": null
           }
         },
+        "codeComments": {
+          "cases": 4,
+          "repositories": 2,
+          "truePositives": 2,
+          "falsePositives": 0,
+          "falseNegatives": 0,
+          "abstainedSupportedCases": 0,
+          "unsupportedCases": 0,
+          "defectCases": 2,
+          "cleanControlCases": 2,
+          "cleanControlCasesWithFindings": 0,
+          "repairs": {
+            "accepted": 0,
+            "rejected": 0,
+            "notEvaluated": 4
+          },
+          "adjudicated": {
+            "policyDisagreements": 0,
+            "ambiguous": 0
+          },
+          "precision": 1,
+          "recall": 1,
+          "falsePositivesPerRepository": 0,
+          "abstentionRate": 0,
+          "unsupportedRate": 0,
+          "acceptedRepairRate": null,
+          "confidence95": {
+            "method": "Wilson score interval, z=1.96",
+            "precision": {
+              "lower": 0.342372,
+              "upper": 1
+            },
+            "recall": {
+              "lower": 0.342372,
+              "upper": 1
+            },
+            "falsePositiveCaseRate": {
+              "lower": 0,
+              "upper": 0.657628
+            },
+            "acceptedRepairRate": null
+          }
+        },
         "crossReference": {
           "cases": 2,
           "repositories": 1,
@@ -4320,20 +3993,20 @@
           }
         },
         "security": {
-          "cases": 20,
-          "repositories": 10,
-          "truePositives": 10,
+          "cases": 10,
+          "repositories": 5,
+          "truePositives": 5,
           "falsePositives": 0,
           "falseNegatives": 0,
           "abstainedSupportedCases": 0,
           "unsupportedCases": 0,
-          "defectCases": 10,
-          "cleanControlCases": 10,
+          "defectCases": 5,
+          "cleanControlCases": 5,
           "cleanControlCasesWithFindings": 0,
           "repairs": {
             "accepted": 0,
             "rejected": 0,
-            "notEvaluated": 20
+            "notEvaluated": 10
           },
           "adjudicated": {
             "policyDisagreements": 0,
@@ -4348,16 +4021,16 @@
           "confidence95": {
             "method": "Wilson score interval, z=1.96",
             "precision": {
-              "lower": 0.72246,
+              "lower": 0.565509,
               "upper": 1
             },
             "recall": {
-              "lower": 0.72246,
+              "lower": 0.565509,
               "upper": 1
             },
             "falsePositiveCaseRate": {
               "lower": 0,
-              "upper": 0.27754
+              "upper": 0.434491
             },
             "acceptedRepairRate": null
           }
@@ -4537,20 +4210,20 @@
       },
       "byParserTier": {
         "fallback-language": {
-          "cases": 4,
-          "repositories": 2,
-          "truePositives": 2,
+          "cases": 2,
+          "repositories": 1,
+          "truePositives": 1,
           "falsePositives": 0,
           "falseNegatives": 0,
           "abstainedSupportedCases": 0,
           "unsupportedCases": 0,
-          "defectCases": 2,
-          "cleanControlCases": 2,
+          "defectCases": 1,
+          "cleanControlCases": 1,
           "cleanControlCasesWithFindings": 0,
           "repairs": {
             "accepted": 0,
             "rejected": 0,
-            "notEvaluated": 4
+            "notEvaluated": 2
           },
           "adjudicated": {
             "policyDisagreements": 0,
@@ -4565,16 +4238,16 @@
           "confidence95": {
             "method": "Wilson score interval, z=1.96",
             "precision": {
-              "lower": 0.342372,
+              "lower": 0.206543,
               "upper": 1
             },
             "recall": {
-              "lower": 0.342372,
+              "lower": 0.206543,
               "upper": 1
             },
             "falsePositiveCaseRate": {
               "lower": 0,
-              "upper": 0.657628
+              "upper": 0.793457
             },
             "acceptedRepairRate": null
           }
@@ -4618,49 +4291,6 @@
             "falsePositiveCaseRate": {
               "lower": 0,
               "upper": 0.27754
-            },
-            "acceptedRepairRate": null
-          }
-        },
-        "mixed": {
-          "cases": 2,
-          "repositories": 1,
-          "truePositives": 1,
-          "falsePositives": 0,
-          "falseNegatives": 0,
-          "abstainedSupportedCases": 0,
-          "unsupportedCases": 0,
-          "defectCases": 1,
-          "cleanControlCases": 1,
-          "cleanControlCasesWithFindings": 0,
-          "repairs": {
-            "accepted": 0,
-            "rejected": 0,
-            "notEvaluated": 2
-          },
-          "adjudicated": {
-            "policyDisagreements": 0,
-            "ambiguous": 0
-          },
-          "precision": 1,
-          "recall": 1,
-          "falsePositivesPerRepository": 0,
-          "abstentionRate": 0,
-          "unsupportedRate": 0,
-          "acceptedRepairRate": null,
-          "confidence95": {
-            "method": "Wilson score interval, z=1.96",
-            "precision": {
-              "lower": 0.206543,
-              "upper": 1
-            },
-            "recall": {
-              "lower": 0.206543,
-              "upper": 1
-            },
-            "falsePositiveCaseRate": {
-              "lower": 0,
-              "upper": 0.793457
             },
             "acceptedRepairRate": null
           }
@@ -4752,20 +4382,20 @@
           }
         },
         "regex-fallback": {
-          "cases": 8,
-          "repositories": 4,
-          "truePositives": 4,
+          "cases": 6,
+          "repositories": 3,
+          "truePositives": 3,
           "falsePositives": 0,
           "falseNegatives": 0,
           "abstainedSupportedCases": 0,
           "unsupportedCases": 0,
-          "defectCases": 4,
-          "cleanControlCases": 4,
+          "defectCases": 3,
+          "cleanControlCases": 3,
           "cleanControlCasesWithFindings": 0,
           "repairs": {
             "accepted": 0,
             "rejected": 0,
-            "notEvaluated": 8
+            "notEvaluated": 6
           },
           "adjudicated": {
             "policyDisagreements": 0,
@@ -4780,16 +4410,16 @@
           "confidence95": {
             "method": "Wilson score interval, z=1.96",
             "precision": {
-              "lower": 0.5101,
+              "lower": 0.438494,
               "upper": 1
             },
             "recall": {
-              "lower": 0.5101,
+              "lower": 0.438494,
               "upper": 1
             },
             "falsePositiveCaseRate": {
               "lower": 0,
-              "upper": 0.4899
+              "upper": 0.561506
             },
             "acceptedRepairRate": null
           }
@@ -4806,308 +4436,278 @@
     "cases": [
       {
         "id": "dev-api-surface-control",
-        "coldMs": 218.654,
-        "warmMs": 185.521
+        "coldMs": 194.813,
+        "warmMs": 193.923
       },
       {
         "id": "dev-api-surface-defect",
-        "coldMs": 188.423,
-        "warmMs": 182.294
+        "coldMs": 196.446,
+        "warmMs": 199.538
       },
       {
         "id": "dev-backup-docs-control",
-        "coldMs": 173.029,
-        "warmMs": 177.235
+        "coldMs": 196.776,
+        "warmMs": 266.588
       },
       {
         "id": "dev-backup-docs-defect",
-        "coldMs": 207.141,
-        "warmMs": 186.31
+        "coldMs": 286.142,
+        "warmMs": 197.821
       },
       {
         "id": "dev-changelog-control",
-        "coldMs": 236.781,
-        "warmMs": 164.599
+        "coldMs": 203.131,
+        "warmMs": 193.472
       },
       {
         "id": "dev-changelog-defect",
-        "coldMs": 166.998,
-        "warmMs": 160.096
+        "coldMs": 270.836,
+        "warmMs": 205.357
+      },
+      {
+        "id": "dev-code-comments-dead-code-control",
+        "coldMs": 192.97,
+        "warmMs": 188.972
+      },
+      {
+        "id": "dev-code-comments-dead-code-defect",
+        "coldMs": 198.311,
+        "warmMs": 194.844
+      },
+      {
+        "id": "dev-code-comments-param-control",
+        "coldMs": 193.364,
+        "warmMs": 198.428
+      },
+      {
+        "id": "dev-code-comments-param-defect",
+        "coldMs": 224.941,
+        "warmMs": 213.015
       },
       {
         "id": "dev-cross-reference-control",
-        "coldMs": 174.513,
-        "warmMs": 181.213
+        "coldMs": 199.136,
+        "warmMs": 190.097
       },
       {
         "id": "dev-cross-reference-defect",
-        "coldMs": 191.527,
-        "warmMs": 205.566
+        "coldMs": 192.941,
+        "warmMs": 222.091
       },
       {
         "id": "dev-doc-quality-control",
-        "coldMs": 216.189,
-        "warmMs": 192.095
+        "coldMs": 198.079,
+        "warmMs": 190.971
       },
       {
         "id": "dev-doc-quality-defect",
-        "coldMs": 208.299,
-        "warmMs": 197.009
+        "coldMs": 185.146,
+        "warmMs": 192.556
       },
       {
         "id": "dev-drift-comment-control",
-        "coldMs": 197.408,
-        "warmMs": 195.372
+        "coldMs": 180.342,
+        "warmMs": 196.233
       },
       {
         "id": "dev-drift-comment-defect",
-        "coldMs": 180.408,
-        "warmMs": 180.184
+        "coldMs": 184.386,
+        "warmMs": 179.126
       },
       {
         "id": "dev-env-vars-control",
-        "coldMs": 177.163,
-        "warmMs": 181.301
+        "coldMs": 196.801,
+        "warmMs": 196.504
       },
       {
         "id": "dev-env-vars-defect",
-        "coldMs": 172.056,
-        "warmMs": 177.607
+        "coldMs": 194.146,
+        "warmMs": 195.923
       },
       {
         "id": "dev-generated-security-control",
-        "coldMs": 172.067,
-        "warmMs": 177.643
+        "coldMs": 178.739,
+        "warmMs": 180.857
       },
       {
         "id": "dev-generated-security-defect",
-        "coldMs": 183.803,
-        "warmMs": 200.95
+        "coldMs": 187.774,
+        "warmMs": 198.319
       },
       {
         "id": "dev-generated-staleness-control",
-        "coldMs": 260.423,
-        "warmMs": 241.654
+        "coldMs": 217.568,
+        "warmMs": 219.311
       },
       {
         "id": "dev-generated-staleness-defect",
-        "coldMs": 219.755,
-        "warmMs": 228.12
+        "coldMs": 227.039,
+        "warmMs": 209.953
       },
       {
         "id": "dev-go-todo-control",
-        "coldMs": 220.048,
-        "warmMs": 181.11
+        "coldMs": 191.434,
+        "warmMs": 194.267
       },
       {
         "id": "dev-go-todo-defect",
-        "coldMs": 209.732,
-        "warmMs": 194.45
+        "coldMs": 201.626,
+        "warmMs": 255.685
       },
       {
         "id": "dev-heading-marker-control",
-        "coldMs": 216.673,
-        "warmMs": 196.463
+        "coldMs": 238.064,
+        "warmMs": 284.145
       },
       {
         "id": "dev-heading-marker-defect",
-        "coldMs": 185.459,
-        "warmMs": 195.137
+        "coldMs": 264.817,
+        "warmMs": 291.063
       },
       {
         "id": "dev-instruction-budget-control",
-        "coldMs": 220.135,
-        "warmMs": 202.673
+        "coldMs": 264.895,
+        "warmMs": 228.98
       },
       {
         "id": "dev-instruction-budget-defect",
-        "coldMs": 224.247,
-        "warmMs": 211.273
+        "coldMs": 238.892,
+        "warmMs": 243.26
       },
       {
         "id": "dev-instruction-copy-control",
-        "coldMs": 215.692,
-        "warmMs": 201.384
+        "coldMs": 227.54,
+        "warmMs": 244.359
       },
       {
         "id": "dev-instruction-copy-defect",
-        "coldMs": 196.389,
-        "warmMs": 222.109
+        "coldMs": 243.614,
+        "warmMs": 247.132
       },
       {
         "id": "dev-js-security-control",
-        "coldMs": 223.677,
-        "warmMs": 211.96
+        "coldMs": 223.228,
+        "warmMs": 236.584
       },
       {
         "id": "dev-js-security-defect",
-        "coldMs": 201.218,
-        "warmMs": 189.387
+        "coldMs": 230.698,
+        "warmMs": 233.609
       },
       {
         "id": "dev-mirror-control",
-        "coldMs": 236.168,
-        "warmMs": 262.56
+        "coldMs": 232.48,
+        "warmMs": 234.445
       },
       {
         "id": "dev-mirror-defect",
-        "coldMs": 404.973,
-        "warmMs": 223.123
+        "coldMs": 225.859,
+        "warmMs": 225.305
       },
       {
         "id": "dev-monorepo-security-control",
-        "coldMs": 185.201,
-        "warmMs": 177.436
+        "coldMs": 208.91,
+        "warmMs": 209.395
       },
       {
         "id": "dev-monorepo-security-defect",
-        "coldMs": 177.612,
-        "warmMs": 178.909
+        "coldMs": 202.964,
+        "warmMs": 211.248
       },
       {
         "id": "dev-python-security-control",
-        "coldMs": 175.516,
-        "warmMs": 179.442
+        "coldMs": 229.582,
+        "warmMs": 225.396
       },
       {
         "id": "dev-python-security-defect",
-        "coldMs": 202.352,
-        "warmMs": 201.966
+        "coldMs": 214.143,
+        "warmMs": 207.183
       },
       {
         "id": "dev-schema-sync-control",
-        "coldMs": 201.855,
-        "warmMs": 198.844
+        "coldMs": 189.752,
+        "warmMs": 181.519
       },
       {
         "id": "dev-schema-sync-defect",
-        "coldMs": 194.87,
-        "warmMs": 185.523
+        "coldMs": 184.442,
+        "warmMs": 183.035
       },
       {
         "id": "dev-sparse-doc-control",
-        "coldMs": 198.477,
-        "warmMs": 188.473
+        "coldMs": 194.184,
+        "warmMs": 189.885
       },
       {
         "id": "dev-sparse-doc-defect",
-        "coldMs": 215.298,
-        "warmMs": 215.759
+        "coldMs": 194.63,
+        "warmMs": 189.593
       },
       {
         "id": "dev-test-spec-control",
-        "coldMs": 189.822,
-        "warmMs": 179.722
+        "coldMs": 200.553,
+        "warmMs": 192.824
       },
       {
         "id": "dev-test-spec-defect",
-        "coldMs": 175.086,
-        "warmMs": 189.71
+        "coldMs": 192.129,
+        "warmMs": 190.806
       },
       {
         "id": "dev-traceability-control",
-        "coldMs": 178.178,
-        "warmMs": 191.681
+        "coldMs": 192.421,
+        "warmMs": 196.252
       },
       {
         "id": "dev-traceability-defect",
-        "coldMs": 186.293,
-        "warmMs": 196.564
+        "coldMs": 186.785,
+        "warmMs": 184.742
       },
       {
         "id": "dev-vendored-instruction-control",
-        "coldMs": 198.083,
-        "warmMs": 196.287
+        "coldMs": 183.716,
+        "warmMs": 184.924
       },
       {
         "id": "dev-vendored-instruction-defect",
-        "coldMs": 189.514,
-        "warmMs": 194.493
-      },
-      {
-        "id": "eval-changesets-aws-control",
-        "coldMs": 5227.703,
-        "warmMs": 3787.859
-      },
-      {
-        "id": "eval-changesets-aws-defect",
-        "coldMs": 3782.823,
-        "warmMs": 3874.557
-      },
-      {
-        "id": "eval-chi-aws-control",
-        "coldMs": 2128.343,
-        "warmMs": 2649.671
-      },
-      {
-        "id": "eval-chi-aws-defect",
-        "coldMs": 2528.255,
-        "warmMs": 2575.327
-      },
-      {
-        "id": "eval-express-aws-control",
-        "coldMs": 3473.228,
-        "warmMs": 2440.881
-      },
-      {
-        "id": "eval-express-aws-defect",
-        "coldMs": 2919.692,
-        "warmMs": 3663.729
-      },
-      {
-        "id": "eval-fastify-aws-control",
-        "coldMs": 4386.446,
-        "warmMs": 3534.571
-      },
-      {
-        "id": "eval-fastify-aws-defect",
-        "coldMs": 4235.342,
-        "warmMs": 2606.477
-      },
-      {
-        "id": "eval-flask-aws-control",
-        "coldMs": 1532.209,
-        "warmMs": 2535.209
-      },
-      {
-        "id": "eval-flask-aws-defect",
-        "coldMs": 3827.58,
-        "warmMs": 3475.383
+        "coldMs": 182.62,
+        "warmMs": 182.253
       },
       {
         "id": "eval-python-layers-control",
-        "coldMs": 218.631,
-        "warmMs": 258.798
+        "coldMs": 226.289,
+        "warmMs": 224.229
       },
       {
         "id": "eval-python-layers-defect",
-        "coldMs": 223.827,
-        "warmMs": 217.596
+        "coldMs": 230.263,
+        "warmMs": 228.353
       },
       {
         "id": "eval-python-unsupported",
-        "coldMs": 178.407,
-        "warmMs": 183.475
+        "coldMs": 222.727,
+        "warmMs": 238.396
       },
       {
         "id": "eval-ts-security-control",
-        "coldMs": 186.367,
-        "warmMs": 166.113
+        "coldMs": 185.116,
+        "warmMs": 183.869
       },
       {
         "id": "eval-ts-security-defect",
-        "coldMs": 177.375,
-        "warmMs": 189.525
+        "coldMs": 223.693,
+        "warmMs": 265.167
       },
       {
         "id": "eval-vendored-instruction-control",
-        "coldMs": 172.072,
-        "warmMs": 208.613
+        "coldMs": 182.519,
+        "warmMs": 188.879
       },
       {
         "id": "eval-vendored-instruction-defect",
-        "coldMs": 204.911,
-        "warmMs": 212.518
+        "coldMs": 194.618,
+        "warmMs": 186.116
       }
     ],
     "retainedRoot": null

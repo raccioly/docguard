@@ -139,6 +139,12 @@ export function loadConfig(projectDir, opts = {}) {
       tests: 'tests/**/*.test.{ts,js,py,java}',
     },
     validators: defaultValidatorConfig(),
+    codeComments: {
+      mode: 'verified',
+      minProseLines: null,
+      allowExportedDocstrings: true,
+      minBodyChangeRatio: 0.3,
+    },
     findingSeverity: {},
   };
 
@@ -204,6 +210,15 @@ export function loadConfig(projectDir, opts = {}) {
 
       applyLabelConfig(merged);
       applyGlossaryConfig(merged);
+
+      if (merged.codeComments !== undefined) {
+        if (!merged.codeComments || typeof merged.codeComments !== 'object' || Array.isArray(merged.codeComments)) {
+          throw new Error('codeComments must be a JSON object');
+        }
+        if (merged.codeComments.mode !== undefined && merged.codeComments.mode !== 'verified' && merged.codeComments.mode !== 'pointers-only') {
+          throw new Error(`codeComments.mode must be "verified" or "pointers-only", got ${JSON.stringify(merged.codeComments.mode)}`);
+        }
+      }
 
       // docguard.ignore-macros#FR-001: a bad macro list stops every command like any other configuration error, tier on or off.
       const ignoreMacros = merged.anchors?.treeSitter?.ignoreMacros;

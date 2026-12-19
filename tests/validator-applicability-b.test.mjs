@@ -38,6 +38,7 @@ const MODULE = {
   crossReference: 'cross-reference', generatedStaleness: 'generated-staleness', suppressions: 'suppressions',
   diffSuspicion: 'diff-suspicion', referenceExistence: 'reference-existence', apiDocSmells: 'api-doc-smells',
   decisionRecords: 'decision-records', aidlc: 'aidlc', canonicalSync: 'canonical-sync', metricsConsistency: 'metrics-consistency',
+  codeComments: 'code-comments',
 };
 
 describe('group B: the result contract, per validator', () => {

@@ -396,6 +396,26 @@ export function getDiffText(dir, ref = 'HEAD~1', pathspec = null) {
   }
 }
 
+/**
+ * Working-tree diff (staged + unstaged against HEAD). Returns '' if HEAD does
+ * not exist yet or git diff fails.
+ */
+export function getWorkingTreeDiffText(dir, pathspec = null) {
+  try {
+    const args = ['diff', '--no-color', '--no-ext-diff', 'HEAD'];
+    if (pathspec && pathspec.length) args.push('--', ...pathspec);
+    const raw = execGit(dir, args, {
+      encoding: 'utf-8',
+      stdio: ['pipe', 'pipe', 'ignore'],
+      maxBuffer: 1024 * 1024 * 5,
+    });
+    return raw || '';
+  } catch (err) {
+    noteExecFailure(dir, 'git diff HEAD', err);
+    return '';
+  }
+}
+
 const DEFAULT_DIFF_LIMITS = Object.freeze({
   maxPatchBytes: 5 * 1024 * 1024,
   maxInventoryBytes: 5 * 1024 * 1024,

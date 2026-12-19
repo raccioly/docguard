@@ -42,6 +42,11 @@ export const STRICT_ADDITIONS = Object.freeze({
     validators: Object.freeze(['glossary']),
     gatingCodes: Object.freeze([]),
   }),
+  // docguard.code-comment-integrity (spec 127).
+  '0.56': Object.freeze({
+    validators: Object.freeze(['codeComments']),
+    gatingCodes: Object.freeze([]),
+  }),
 });
 
 /** `"0.48"` or `"0.48.3"` to `[0, 48]`; null when it is neither. */

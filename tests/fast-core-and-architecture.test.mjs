@@ -180,8 +180,8 @@ describe('FR-004: Single validator registry', () => {
     } = await import('../cli/validator-registry.mjs');
     const { liteValidatorsConfig, CHANGED_ONLY_VALIDATORS: guardChangedOnly } = await import('../cli/commands/guard.mjs');
 
-    assert.equal(VALIDATOR_REGISTRY.length, 38);
-    assert.equal(new Set(ALL_VALIDATOR_KEYS).size, 38);
+    assert.equal(VALIDATOR_REGISTRY.length, 39);
+    assert.equal(new Set(ALL_VALIDATOR_KEYS).size, 39);
     assert.equal(VALIDATOR_BY_KEY.architecture.defaultEnabled, false);
     assert.equal(VALIDATOR_BY_KEY.security.defaultEnabled, false);
     assert.deepEqual(CHANGED_ONLY_VALIDATORS, guardChangedOnly);
@@ -193,13 +193,13 @@ describe('FR-004: Single validator registry', () => {
     });
 
     const defaults = defaultValidatorConfig();
-    assert.equal(Object.keys(defaults).length, 21);
+    assert.equal(Object.keys(defaults).length, 22);
     assert.equal(defaults.architecture, false);
     assert.equal(defaults.security, false);
     assert.equal(defaults.structure, true);
 
     const lite = liteValidatorsConfig({});
-    assert.equal(Object.keys(lite).length, 38);
+    assert.equal(Object.keys(lite).length, 39);
     for (const k of CHANGED_ONLY_VALIDATORS) assert.equal(lite[k], true);
   });
 });

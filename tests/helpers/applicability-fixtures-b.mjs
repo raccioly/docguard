@@ -55,7 +55,7 @@ export function project(files, config, { git = true, history = [], aged = {}, br
 export const KEYS = [
   'specRegistry', 'docDependency', 'requirementAnchors', 'pathScopedRules', 'docOwnership', 'evidence',
   'crossReference', 'generatedStaleness', 'suppressions', 'diffSuspicion', 'referenceExistence', 'apiDocSmells',
-  'decisionRecords', 'aidlc', 'canonicalSync', 'metricsConsistency',
+  'decisionRecords', 'aidlc', 'canonicalSync', 'metricsConsistency', 'codeComments',
 ];
 // Every other validator is switched off so a fixture measures one validator.
 export const ALL_KEYS = [
@@ -264,6 +264,13 @@ export const FIXTURES = {
       'nothing-of-this-kind': { files: { ...BASE, 'README.md': '# Readme\n\nA small service.\n' }, cause: 'nothing-of-this-kind' },
     },
     fix: { files: { ...BASE, 'src/extractors/one.js': 'export const one = 1;\n', 'README.md': '# Readme\n\nThe service has 1 extractor.\n' }, extra: { collections: { extractors: 'src/extractors/*.js' } } },
+  },
+  codeComments: {
+    empties: {
+      'nothing-of-this-kind': { files: { 'package.json': PKG, 'README.md': '# Readme\n' }, cause: 'nothing-of-this-kind' },
+    },
+    applying: { files: BASE },
+    why: 'every repository with product source files checks those files directly',
   },
 };
 

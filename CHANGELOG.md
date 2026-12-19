@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Code-Comment Integrity (`codeComments`, spec 127, `docguard.code-comment-integrity`)**: added the default-on `codeComments` validator (`cli/validators/code-comments.mjs`, `cli/scanners/code-comments.mjs`, `VALIDATOR_REGISTRY`) with deterministic AST checks for doc-comment parameter drift (`CMT001`, JS/TS + Python, supporting destructured `opts` patterns), AST-verified commented-out code blocks (`CMT002`), and diff-scoped stale leading comments (`CMT003`), plus opt-in `codeComments.mode: "pointers-only"` (`CMT004`), `docguard init --pointers-only`, a default minimal-verifiable-comments rule in generated `AGENTS.md`, and synthetic benchmark pairs for `CMT001` and `CMT002`.
+
 ## [0.55.0] - 2026-12-16
 
 ### Upgrading from 0.54

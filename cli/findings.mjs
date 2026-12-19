@@ -1299,6 +1299,31 @@ export const CODES = {
     help: 'This `.docguardignore` line has an `expires:` value that is not a calendar date written YYYY-MM-DD, or an expiry or reason with no pattern. DocGuard cannot tell when the entry should end, so it excludes nothing. Write the date as `expires:2026-12-31`, or remove the token.',
     suppress: null,
   },
+  // docguard.code-comment-integrity — AST-verified inline comment drift and pointers-only mode.
+  CMT001: {
+    validator: 'codeComments',
+    title: 'Doc-comment parameter mismatches function signature',
+    help: 'A JSDoc `@param` or Python docstring `:param:` / `Args:` entry names a parameter that does not exist on the attached function signature. Update or remove the stale parameter documentation so code and comment match.',
+    suppress: '// docguard:ignore CMT001 — reason',
+  },
+  CMT002: {
+    validator: 'codeComments',
+    title: 'Commented-out code block in source file',
+    help: 'A multi-line comment block parses cleanly as executable code statements. Dead commented-out code distracts both developers and AI coding agents; delete it and rely on git history.',
+    suppress: '// docguard:ignore CMT002 — reason',
+  },
+  CMT003: {
+    validator: 'codeComments',
+    title: 'Function changed substantially while leading comment stayed untouched',
+    help: 'The function signature or a large fraction of its body changed in the current diff while its multi-line leading prose comment was untouched. Review whether the comment still holds, update/delete it, or move behavioral prose to canonical docs and replace with an `@implements <spec>#<REQ>` pointer.',
+    suppress: '// docguard:ignore CMT003 — comment still accurate',
+  },
+  CMT004: {
+    validator: 'codeComments',
+    title: 'Narrative prose comment block in pointers-only mode',
+    help: '`codeComments.mode` is set to `"pointers-only"`. Move behavioral explanations out of source comments into `docs-canonical/` or `specs/` and leave a verifiable `@implements <spec>#<REQ>` or `@req <REQ>` pointer in code.',
+    suppress: '// docguard:ignore CMT004 — non-obvious invariant cannot be expressed in docs',
+  },
 };
 
 /**

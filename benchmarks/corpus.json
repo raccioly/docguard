@@ -2417,6 +2417,148 @@
       ],
       "forbidden": [],
       "oppositeControl": "eval-vendored-instruction-control"
+    },
+    {
+      "id": "dev-code-comments-param-control",
+      "split": "development",
+      "repositoryGroup": "synthetic-code-comments-param",
+      "causalFamily": "doc-comment-param-drift",
+      "parserTier": "js-ast",
+      "classification": "clean_control",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/code-comments-param"
+      },
+      "scope": {
+        "validatorKey": "codeComments",
+        "codes": [
+          "CMT001"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "codeComments": true
+        }
+      },
+      "mutations": [],
+      "expected": [],
+      "forbidden": [
+        "CMT001@src/billing.mjs"
+      ],
+      "oppositeControl": "dev-code-comments-param-defect"
+    },
+    {
+      "id": "dev-code-comments-param-defect",
+      "split": "development",
+      "repositoryGroup": "synthetic-code-comments-param",
+      "causalFamily": "doc-comment-param-drift",
+      "parserTier": "js-ast",
+      "classification": "defect",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/code-comments-param"
+      },
+      "scope": {
+        "validatorKey": "codeComments",
+        "codes": [
+          "CMT001"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "codeComments": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "src/billing.mjs",
+          "find": " * @param {boolean} [opts.strict=false]",
+          "replace": " * @param {boolean} [opts.removedFlag=false]",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "CMT001@src/billing.mjs"
+      ],
+      "forbidden": [],
+      "oppositeControl": "dev-code-comments-param-control"
+    },
+    {
+      "id": "dev-code-comments-dead-code-control",
+      "split": "development",
+      "repositoryGroup": "synthetic-code-comments-dead-code",
+      "causalFamily": "commented-out-code-block",
+      "parserTier": "js-ast",
+      "classification": "clean_control",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/code-comments-dead-code"
+      },
+      "scope": {
+        "validatorKey": "codeComments",
+        "codes": [
+          "CMT002"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "codeComments": true
+        }
+      },
+      "mutations": [],
+      "expected": [],
+      "forbidden": [
+        "CMT002@src/math.mjs"
+      ],
+      "oppositeControl": "dev-code-comments-dead-code-defect"
+    },
+    {
+      "id": "dev-code-comments-dead-code-defect",
+      "split": "development",
+      "repositoryGroup": "synthetic-code-comments-dead-code",
+      "causalFamily": "commented-out-code-block",
+      "parserTier": "js-ast",
+      "classification": "defect",
+      "repairOutcome": "not_evaluated",
+      "source": {
+        "kind": "fixture",
+        "path": "fixtures/code-comments-dead-code"
+      },
+      "scope": {
+        "validatorKey": "codeComments",
+        "codes": [
+          "CMT002"
+        ]
+      },
+      "config": {
+        "profile": "starter",
+        "diskCache": false,
+        "validators": {
+          "codeComments": true
+        }
+      },
+      "mutations": [
+        {
+          "path": "src/math.mjs",
+          "find": "// This explains why we clamp inputs.\n// Negative values are normalized to zero.\n// Matches the canonical pricing contract.",
+          "replace": "// const legacy = n * 2;\n// if (legacy < 0) {\n//   return 0;\n// }\n// return legacy;",
+          "expectedOccurrences": 1
+        }
+      ],
+      "expected": [
+        "CMT002@src/math.mjs"
+      ],
+      "forbidden": [],
+      "oppositeControl": "dev-code-comments-dead-code-control"
     }
   ]
 }

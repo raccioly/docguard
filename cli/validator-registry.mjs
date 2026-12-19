@@ -1,5 +1,5 @@
 /**
- * Single authoritative registry for DocGuard's 38 validators (specs/120-fast-core-and-architecture).
+ * Single authoritative registry for DocGuard's 39 validators (specs/120-fast-core-and-architecture).
  *
  * Replaces four separate hand-maintained lists across guard.mjs, config.mjs, and
  * validator-coverage.mjs (`validatorMap`, `defaults.validators`, `_KNOWN_VALIDATORS`,
@@ -64,6 +64,7 @@ export const VALIDATOR_REGISTRY = Object.freeze([
   freezeEntry({ key: 'decisionRecords', name: 'Decision-Records', inConfigDefaults: true }),
   freezeEntry({ key: 'aidlc', name: 'AI-DLC', inConfigDefaults: true }),
   freezeEntry({ key: 'glossary', name: 'Glossary' }),
+  freezeEntry({ key: 'codeComments', name: 'Code-Comments', inConfigDefaults: true, changedOnly: true }),
   // Post-loop validators (run after all main-loop validators complete).
   freezeEntry({ key: 'canonicalSync', name: 'Canonical-Sync', postLoop: true }),
   freezeEntry({ key: 'metricsConsistency', name: 'Metrics-Consistency', postLoop: true }),

@@ -181,10 +181,11 @@ const COMMAND_HELP = {
   __proto__: null,
   init: {
     summary: 'Bootstrap CDD docs — smart-scans existing code, or writes blank templates.',
-    usage: 'docguard init [--write] [--baseline] [--skeleton|--wizard] [--profile <p>] [--enforcement strict|standard] [--with <name>] [--fix] [--yes] [--no-spec-kit|--spec-kit]',
+    usage: 'docguard init [--write] [--baseline] [--pointers-only] [--skeleton|--wizard] [--profile <p>] [--enforcement strict|standard] [--with <name>] [--fix] [--yes] [--no-spec-kit|--spec-kit]',
     flags: [
       ['--write', 'With smart scan: write generated canonical docs to disk on Day 1'],
       ['--baseline', 'Freeze pre-existing findings into a baseline after initialization'],
+      ['--pointers-only', 'Configure codeComments.mode = "pointers-only" (flag narrative prose blocks in code, preferring canonical docs + @implements pointers)'],
       ['--skeleton', 'Blank templates instead of the smart scan-and-propose'],
       ['--wizard', 'Guided interactive onboarding'],
       ['--with <name>', 'Add a scaffolder: agents, hooks, ci, badge, llms, publish, glossary'],
@@ -949,6 +950,8 @@ async function main() {
       flags.bulk = true;
     } else if (args[i] === '--baseline' && (command === 'anchors' || command === 'init')) {
       flags.baseline = true;
+    } else if (args[i] === '--pointers-only' && command === 'init') {
+      flags.pointersOnly = true;
     } else if (args[i] === '--gitattributes' && command === 'anchors') {
       flags.gitattributes = true;
     } else if (args[i] === '--matrix' && command === 'trace') {
