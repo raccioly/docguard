@@ -12367,7 +12367,7 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "28fe5c6b83a60efc66e8609538a68a4f38a850b2",
+          "lastReviewedRevision": "fdae4db684214dd96c5dca570771c6bfebaa3e74",
           "outcomes": [
             {
               "revision": "7db0ae5fa8809ddbd40c6b23d69a1d4ca5ae06b4",
@@ -12575,6 +12575,35 @@
                 "role": "maintainer-agent",
                 "model": "claude-opus-5-5"
               }
+            },
+            {
+              "revision": "fdae4db684214dd96c5dca570771c6bfebaa3e74",
+              "reason": "Added codeComments entry to tests/glossary-compat.test.mjs; verified spec 105 glossary and plain-writing tests pass unchanged",
+              "evidence": [
+                "cli/commands/fix.mjs",
+                "cli/commands/init.mjs",
+                "cli/config.mjs",
+                "cli/shared-glossary.mjs",
+                "cli/shared-sentences.mjs",
+                "cli/validators/doc-quality.mjs",
+                "cli/validators/glossary.mjs",
+                "docs-canonical/ARCHITECTURE.md",
+                "docs-canonical/DATA-MODEL.md",
+                "tests/doc-quality-plain-writing.test.mjs",
+                "tests/glossary-compat.test.mjs",
+                "tests/glossary-init.test.mjs",
+                "tests/glossary-match.test.mjs",
+                "tests/glossary-parse.test.mjs",
+                "tests/glossary-validator.test.mjs",
+                "tests/glossary-verification.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "implementation-agent",
+                "model": "gemini"
+              }
             }
           ]
         }
@@ -12621,7 +12650,7 @@
         "artifacts": [
           {
             "path": "specs/105-glossary-and-plain-writing/spec.md",
-            "digest": "sha256:4b8dd2127041322f71b07e6a845fd02ab3c5fd3e393460a997bbc73c05a31c03"
+            "digest": "sha256:d3254af4bfa0b1c9fac27843ddeab6fe5a39355498bd1a6fe424ccae165b3043"
           },
           {
             "path": "specs/105-glossary-and-plain-writing/plan.md",
