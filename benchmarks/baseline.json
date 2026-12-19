@@ -17,7 +17,7 @@
     "tool": {
       "version": "0.55.0",
       "revision": "355ff2afc03411f2a9dfa3f29e7864f589c26e77",
-      "detectorsDigest": "sha256:82147e31cb2aff256e2834383be9449be996e3ec55c21e174e1e31ddb2f5b611"
+      "detectorsDigest": "sha256:df39bfbd954a15f672dc1313c500d157aa283ef61af674574450818cb1b1bba4"
     },
     "cases": [
       {
@@ -831,7 +831,7 @@
         "parserTier": "js-ast",
         "classification": "clean_control",
         "repairOutcome": "not_evaluated",
-        "sourceRevision": "sha256:e39f9de1901dbab7d6fe4a5904b72c5912baf8b29b8b17c2f4229f80dcb41f88",
+        "sourceRevision": "sha256:37d2b7ad33cd1899d97fec883526bcb600a840565becad78886086864bf799e6",
         "configDigest": "sha256:e955b286974fcc6441883220bc5c057e55dd1ee89d9d17a44f0afdbbbb2b0a7f",
         "scope": {
           "validatorKey": "generatedStaleness",
@@ -870,7 +870,7 @@
         "parserTier": "js-ast",
         "classification": "defect",
         "repairOutcome": "not_evaluated",
-        "sourceRevision": "sha256:e39f9de1901dbab7d6fe4a5904b72c5912baf8b29b8b17c2f4229f80dcb41f88",
+        "sourceRevision": "sha256:37d2b7ad33cd1899d97fec883526bcb600a840565becad78886086864bf799e6",
         "configDigest": "sha256:e955b286974fcc6441883220bc5c057e55dd1ee89d9d17a44f0afdbbbb2b0a7f",
         "scope": {
           "validatorKey": "generatedStaleness",

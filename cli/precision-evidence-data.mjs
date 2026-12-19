@@ -20,7 +20,7 @@ export const PRECISION_EVIDENCE = Object.freeze({
     "manifestDigest": "sha256:80723982eca1b8cd1cd0681e6f667d2652b9b2738bca4c9f1def0255cb34130c",
     "toolVersion": "0.55.0",
     "toolRevision": "355ff2afc03411f2a9dfa3f29e7864f589c26e77",
-    "detectorsDigest": "sha256:82147e31cb2aff256e2834383be9449be996e3ec55c21e174e1e31ddb2f5b611",
+    "detectorsDigest": "sha256:df39bfbd954a15f672dc1313c500d157aa283ef61af674574450818cb1b1bba4",
     "reviewStatus": "reviewed",
     "reviewedAt": "2026-12-19",
     "reviewer": "DocGuard maintainers",
