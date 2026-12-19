@@ -9641,6 +9641,72 @@
           }
         }
       ]
+    },
+    {
+      "id": "CODE-COMMENT-INTEGRITY",
+      "source": {
+        "kind": "spec",
+        "ref": "specs/127-code-comment-integrity/spec.md#FR-001"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "gemini-agent (spec 127)"
+      },
+      "statement": "Code-Comments catches stale JSDoc @param names (CMT001), multi-line commented-out executable code (CMT002), and untouched leading prose on modified functions (CMT003) by default, and flags narrative prose blocks (CMT004) when codeComments.mode is pointers-only.",
+      "defendedBy": [
+        "tests/code-comment-integrity.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "CMT001 skips every top-level JSDoc @param name check even when missing from the signature.",
+          "faultClass": "condition-forced",
+          "file": "cli/scanners/code-comments.mjs",
+          "find": "    if (namedParams.has(tag.rawName)) continue;",
+          "replace": "    if (true) continue;",
+          "producedBy": {
+            "producer": "agent",
+            "by": "gemini-agent (spec 127)"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "CMT002 raises the executable statement threshold to 99 so commented-out blocks are never flagged.",
+          "faultClass": "literal-changed",
+          "file": "cli/scanners/code-comments.mjs",
+          "find": "    if (execStmts.length >= 2) {",
+          "replace": "    if (execStmts.length >= 99) {",
+          "producedBy": {
+            "producer": "agent",
+            "by": "gemini-agent (spec 127)"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "CMT003 never emits stale-comment warnings for modified functions.",
+          "faultClass": "condition-forced",
+          "file": "cli/scanners/code-comments.mjs",
+          "find": "    if (signatureChanged || (bodyChanged >= 3 && ratio >= minBodyChangeRatio)) {",
+          "replace": "    if (false) {",
+          "producedBy": {
+            "producer": "agent",
+            "by": "gemini-agent (spec 127)"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "Validator ignores pointers-only mode and forces verified mode so CMT004 never runs.",
+          "faultClass": "literal-changed",
+          "file": "cli/validators/code-comments.mjs",
+          "find": "  const mode = cfg.mode === 'pointers-only' ? 'pointers-only' : 'verified';",
+          "replace": "  const mode = 'verified';",
+          "producedBy": {
+            "producer": "agent",
+            "by": "gemini-agent (spec 127)"
+          }
+        }
+      ]
     }
   ]
 }

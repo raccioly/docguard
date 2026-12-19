@@ -4,7 +4,7 @@
   "display_name": "DocGuard",
   "version": "__VERSION__",
   "description": "Deterministic doc-drift detection and exact doc navigation as read-only MCP tools.",
-  "long_description": "DocGuard validates your project's documentation against its code — 37 deterministic validators, CDD maturity score, compliance-evidence reports, requirements traceability — with a zero-LLM core. Every tool is read-only: it inspects the project folder you choose and never writes, mutates, or reaches the network. Local-first: no telemetry, no data collection (see PRIVACY.md in the repository).",
+  "long_description": "DocGuard validates your project's documentation against its code — 38 deterministic validators, CDD maturity score, compliance-evidence reports, requirements traceability — with a zero-LLM core. Every tool is read-only: it inspects the project folder you choose and never writes, mutates, or reaches the network. Local-first: no telemetry, no data collection (see PRIVACY.md in the repository).",
   "author": {
     "name": "Ricardo Accioly",
     "url": "https://github.com/raccioly"

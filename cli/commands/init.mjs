@@ -303,7 +303,7 @@ async function confirmCanonicalLocation(projectDir, flags) {
  * smart path, so both record the same facts.
  * @implements docguard.output-ux#FR-007
  */
-function buildInitConfig({ projectDir, config, profileName, profile, detectedType, canonical, adoptedOrConfiguredRoles = {}, enforcement = null }) {
+function buildInitConfig({ projectDir, config, profileName, profile, detectedType, canonical, adoptedOrConfiguredRoles = {}, enforcement = null, pointersOnly = false }) {
   // Shared with runtime config loading, so a type means the same thing wherever
   // it is decided. Only the four documented booleans are written.
   const shared = getProjectTypeDefaults(detectedType);
@@ -325,6 +325,7 @@ function buildInitConfig({ projectDir, config, profileName, profile, detectedTyp
     profile: profileName,
     // Written only for an explicit choice (`--enforcement`, or a wizard answer that is not the default).
     ...(enforcement ? { enforcement } : {}),
+    ...(pointersOnly ? { codeComments: { mode: 'pointers-only' } } : {}),
     projectType: detectedType,
     projectTypeConfig: ptc,
     // Present only for a mapped layout; a default layout needs no docs.roles.
@@ -658,6 +659,7 @@ export async function runInit(projectDir, configArg, flags) {
         projectDir, config, profileName: 'standard', profile: PROFILES.standard, detectedType, canonical,
         adoptedOrConfiguredRoles: { ...(config.docs?.roles || {}) },
         enforcement: enforcementToWrite({ flagMode }),
+        pointersOnly: Boolean(flags.pointersOnly || flags['pointers-only']),
       });
       writeFileSync(smartConfigPath, JSON.stringify(inferred, null, 2) + '\n', 'utf-8');
       console.log(`  ${c.green}✅${c.reset} Created: ${c.cyan}.docguard.json${c.reset} ${c.dim}(profile: standard, type: ${detectedType}, ${canonical.length} canonical doc(s) from the plan)${c.reset}\n`);
@@ -797,6 +799,7 @@ export async function runInit(projectDir, configArg, flags) {
       projectDir, config, profileName, profile, detectedType,
       canonical: selectedDocs.map(d => d.file), adoptedOrConfiguredRoles,
       enforcement: enforcementToWrite({ flagMode, wizardMode }),
+      pointersOnly: Boolean(flags.pointersOnly || flags['pointers-only']),
     });
     writeFileSync(configPath, JSON.stringify(defaultConfig, null, 2) + '\n', 'utf-8');
     created.push('.docguard.json');

@@ -85,6 +85,7 @@ This auto-creates required documentation from templates. Then review and fill in
 ## Code Conventions
 
 <!-- Project-specific style rules -->
+- Keep code comments minimal and verifiable: prefer `@implements <spec>#<REQ>` pointers in code and put behavioral details in canonical docs; avoid narrative prose comments and commented-out code
 
 ## File Change Rules
 

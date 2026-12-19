@@ -160,7 +160,7 @@ The profile changes the documents `structure` requires, and under `"enforcement"
 
 ## Validators
 
-`guard` runs 37 validators. The registry lists 38 entries, because Doc Sections runs under Structure and has its own key (see the [counting note](https://github.com/raccioly/docguard#-validators) in the README). Every key below can be set in `validators`. A key you do not set is on, except `architecture` and `security`.
+`guard` runs 38 validators. The registry lists 39 entries, because Doc Sections runs under Structure and has its own key (see the [counting note](https://github.com/raccioly/docguard#-validators) in the README). Every key below can be set in `validators`. A key you do not set is on, except `architecture` and `security`.
 
 Under `"enforcement": "standard"`, `"validators": { "<key>": false }` switches a validator off. Under the default `strict` it does not (see [Enforcement mode](#enforcement-mode)).
 
@@ -204,6 +204,7 @@ Under `"enforcement": "standard"`, `"validators": { "<key>": false }` switches a
 | `decisionRecords` | `true` | ADR status, supersession links and index rows, and unanswered Spec Kit clarifications or `[Answer]:` tags (DEC001–DEC006, informational by default) |
 | `aidlc` | `true` | AWS AI-DLC records after the workflow. It reports traceability targets that no longer exist, gaps left in completed stages, and unit deliverables removed later. It also reports unreadable records (AID001–AID004, informational by default) |
 | `glossary` | `true` | Documents that use a term the project glossary says to avoid (GLS001) and unreadable glossary rows (GLS002–GLS004). See [Glossary](#glossary--docsglossary) |
+| `codeComments` | `true` | JSDoc and Python docstring parameter drift (CMT001), AST-verified commented-out code blocks (CMT002), untouched leading prose comments above functions heavily modified in the active diff (CMT003), and opt-in `pointers-only` narrative prose checks (CMT004). See [Code comments](#code-comments--codecomments) |
 
 ## Severity overrides
 
@@ -965,3 +966,26 @@ SARIF, JUnit, MCP tool results) never carry it. Turn it off everywhere with:
 ```bash
 export DOCGUARD_NO_UPDATE_HINT=1
 ```
+
+## Code comments — `codeComments`
+
+DocGuard checks code-comment integrity against real AST signatures and active git diffs so drifted comments cannot mislead readers or AI coding agents:
+
+```json
+{
+  "codeComments": {
+    "mode": "verified",
+    "minProseLines": 4,
+    "allowExportedDocstrings": true,
+    "minBodyChangeRatio": 0.3
+  }
+}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `codeComments.mode` | `"verified"` | `"verified"` runs deterministic checks (`CMT001` param drift, `CMT002` commented-out code blocks, `CMT003` stale leading prose on modified functions). `"pointers-only"` (also enabled via `docguard init --pointers-only`) adds `CMT004` to flag multi-line narrative prose blocks in code while keeping `@implements`, `@req`, `docguard:*`, `DRIFT:`, `TODO`/`FIXME`, linter/compiler pragmas, and license headers |
+| `codeComments.minProseLines` | `4` (`verified`) / `3` (`pointers-only`) | Minimum non-empty comment lines required before `CMT003` or `CMT004` flags a leading or narrative block |
+| `codeComments.allowExportedDocstrings` | `true` | When `true` in `"pointers-only"` mode, preserves docstrings attached to exported/public API functions |
+| `codeComments.minBodyChangeRatio` | `0.3` | Minimum fraction of changed body lines (with at least 3 changed lines, or any signature change) before `CMT003` warns on an untouched leading comment |
+| `codeComments.diffRef` | unset | Optional git ref for `CMT003` diff comparison when scanning committed changes instead of only working-tree changes |

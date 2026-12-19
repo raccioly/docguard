@@ -104,14 +104,16 @@ describe(`FR-027: no glossary, no plain-writing problem: ${TAG} and this tree ag
     // exitCode and outcome joined in spec 106 (docguard.field-report-fixes#FR-011).
     const later = new Set(['exitCode', 'outcome', 'unanalyzed', 'blockedBy']); // specs 106, 108, 110
     assert.deepEqual(Object.keys(runs.head.json).filter(k => !later.has(k)).sort(), Object.keys(runs.base.json).filter(k => !later.has(k)).sort());
-    const names = json => json.validators.filter(v => v.key !== 'glossary').map(v => v.key);
+    const laterValidators = new Set(['glossary', 'codeComments']);
+    const names = json => json.validators.filter(v => !laterValidators.has(v.key)).map(v => v.key);
     assert.deepEqual(names(runs.head.json), names(runs.base.json));
     assert.equal(runs.head.json.validators.filter(v => v.key === 'glossary').length, 1);
     assert.equal(runs.base.json.validators.some(v => v.key === 'glossary'), false);
   });
 
   it('give every other validator the same verdict', () => {
-    const verdicts = json => Object.fromEntries(json.validators.filter(v => v.key !== 'glossary').map(v => [v.key, v.verdict]));
+    const laterValidators = new Set(['glossary', 'codeComments']);
+    const verdicts = json => Object.fromEntries(json.validators.filter(v => !laterValidators.has(v.key)).map(v => [v.key, v.verdict]));
     assert.deepEqual(verdicts(runs.head.json), verdicts(runs.base.json));
   });
 

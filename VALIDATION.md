@@ -40,7 +40,7 @@ same-session samples.
 ### Reviewed baseline numbers (`benchmarks/baseline.json`, reviewed 2026-12-14)
 
 The current corpus (`benchmarks/corpus.json`) has 61 cases: 30 defect and 30 clean-control
-pairs over 16 of the 37 validators, plus one unsupported-syntax case that no ratio counts. Of the 30
+pairs over 16 of the 38 validators, plus one unsupported-syntax case that no ratio counts. Of the 30
 repository groups, 25 are synthetic and 5 are pinned public repositories.
 
 | Metric | Point estimate | n | Wilson 95% |
@@ -130,7 +130,7 @@ tuning; the levers that mattered:
 ## Standing verification
 
 - Built-in `node:test`, with Node 18/20/22/24 in the supported CI matrix. Per-change validation records contain measured test totals.
-- **Self-guarded:** every push runs all 37 validators against DocGuard's own
+- **Self-guarded:** every push runs all 38 validators against DocGuard's own
   docs; count claims in this README family are machine-governed
   (Canonical-Sync), so the validator count is checked, not remembered.
 - **Deterministic core:** no LLM calls at validation time, one pinned

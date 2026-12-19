@@ -14,36 +14,36 @@ export const PRECISION_EVIDENCE = Object.freeze({
   "$schema": "https://raccioly.github.io/docguard/schemas/docguard-precision-evidence.schema.json",
   "schemaVersion": 1,
   "measures": "benchmark-precision",
-  "caveat": "Benchmark precision on a deliberately balanced corpus of 30 defect and 30 clean-control cases across 30 repository groups and 30 causal families. This is DocGuard's precision on labelled cases, not the probability that a finding in your repository is real; quote every ratio with its n and Wilson 95% bound.",
+  "caveat": "Benchmark precision on a deliberately balanced corpus of 32 defect and 32 clean-control cases across 32 repository groups and 32 causal families. This is DocGuard's precision on labelled cases, not the probability that a finding in your repository is real; quote every ratio with its n and Wilson 95% bound.",
   "minN": 5,
   "source": {
-    "manifestDigest": "sha256:52ec8ca98cef8c42e0e8877e3047627e1015a6ad0fe316f05eaaf8a8a4f22a46",
-    "toolVersion": "0.52.0",
-    "toolRevision": "5e94b2b45780130cff6569e33c6de22f7f406033",
-    "detectorsDigest": "sha256:3f53181ce6add3712d26b3ba0ed754ad7f71dc651f85983148de07ea6f270177",
+    "manifestDigest": "sha256:80723982eca1b8cd1cd0681e6f667d2652b9b2738bca4c9f1def0255cb34130c",
+    "toolVersion": "0.55.0",
+    "toolRevision": "355ff2afc03411f2a9dfa3f29e7864f589c26e77",
+    "detectorsDigest": "sha256:df39bfbd954a15f672dc1313c500d157aa283ef61af674574450818cb1b1bba4",
     "reviewStatus": "reviewed",
-    "reviewedAt": "2026-12-14",
+    "reviewedAt": "2026-12-19",
     "reviewer": "DocGuard maintainers",
-    "limitations": "Finite scoped cases do not establish exhaustive documentation or detector correctness. Twenty-four of the tool’s finding codes are measured here; the rest carry no benchmark evidence. ARC001, PSR006, PSR007, PSR008, STR004, STR008 and STR009, as well as the ten Phase 4 doc-drift validators (API005, CHG001, DQ009, DRF002, ENV003, GST002, SCH002, TRC004, TSP003 and XRF001), are each measured by a single defect/control pair in one repository group (one synthetic 4-line fixture pair each for the ten Phase 4 validators), so each point estimate is below minN (5) and backs off to the aggregate measured tier. PSR008 has no positive example in the 21 real repositories surveyed (no two root instruction files share more than 13% of their lines), so its pair measures the detector, not its rate on real files. Raising the aggregate Wilson lower bound from 0.85 to 0.89 by adding ten synthetic single-pair fixtures does not represent stronger evidence on real repositories."
+    "limitations": "Finite scoped cases do not establish exhaustive detector correctness. ARC001, PSR006-008, STR004/008/009, the ten Phase 4 validators (API005, CHG001, DQ009, DRF002, ENV003, GST002, SCH002, TRC004, TSP003, XRF001), and CMT001/CMT002 are each measured by one synthetic single-pair fixture (below minN=5, backing off to aggregate tier). PSR008 has no real-repo positive. Synthetic pairs raising the Wilson bound do not mean stronger real-repo evidence."
   },
   "aggregate": {
-    "cases": 60,
-    "repositoryGroups": 30,
-    "causalFamilies": 30,
-    "truePositives": 31,
+    "cases": 64,
+    "repositoryGroups": 32,
+    "causalFamilies": 32,
+    "truePositives": 33,
     "falsePositives": 0,
     "falseNegatives": 0,
-    "cleanControls": 30,
+    "cleanControls": 32,
     "cleanControlsWithFindings": 0,
-    "precisionDenominator": 31,
+    "precisionDenominator": 33,
     "precision": 1,
     "precisionInterval": [
-      0.889741,
+      0.895727,
       1
     ],
     "recall": 1,
     "recallInterval": [
-      0.889741,
+      0.895727,
       1
     ],
     "quotable": true,
@@ -122,6 +122,29 @@ export const PRECISION_EVIDENCE = Object.freeze({
       ],
       "quotable": false,
       "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
+    },
+    "codeComments": {
+      "cases": 4,
+      "repositoryGroups": 2,
+      "causalFamilies": 2,
+      "truePositives": 2,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 2,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 2,
+      "precision": 1,
+      "precisionInterval": [
+        0.342372,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.342372,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 2 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5."
     },
     "crossReference": {
       "cases": 2,
@@ -453,23 +476,23 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 60,
-        "repositoryGroups": 30,
-        "causalFamilies": 30,
-        "truePositives": 31,
+        "cases": 64,
+        "repositoryGroups": 32,
+        "causalFamilies": 32,
+        "truePositives": 33,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 30,
+        "cleanControls": 32,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 31,
+        "precisionDenominator": 33,
         "precision": 1,
         "precisionInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "quotable": true,
@@ -509,23 +532,23 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 60,
-        "repositoryGroups": 30,
-        "causalFamilies": 30,
-        "truePositives": 31,
+        "cases": 64,
+        "repositoryGroups": 32,
+        "causalFamilies": 32,
+        "truePositives": 33,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 30,
+        "cleanControls": 32,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 31,
+        "precisionDenominator": 33,
         "precision": 1,
         "precisionInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "quotable": true,
@@ -565,23 +588,135 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 60,
-        "repositoryGroups": 30,
-        "causalFamilies": 30,
-        "truePositives": 31,
+        "cases": 64,
+        "repositoryGroups": 32,
+        "causalFamilies": 32,
+        "truePositives": 33,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 30,
+        "cleanControls": 32,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 31,
+        "precisionDenominator": 33,
         "precision": 1,
         "precisionInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.889741,
+          0.895727,
+          1
+        ],
+        "quotable": true,
+        "notQuotableReason": null
+      },
+      "adjudicated": {
+        "policyDisagreements": 0,
+        "ambiguous": 0
+      }
+    },
+    "CMT001": {
+      "status": "measured",
+      "validators": [
+        "codeComments"
+      ],
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "backoff": {
+        "tier": "aggregate",
+        "key": "all-measured-codes",
+        "cases": 64,
+        "repositoryGroups": 32,
+        "causalFamilies": 32,
+        "truePositives": 33,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "cleanControls": 32,
+        "cleanControlsWithFindings": 0,
+        "precisionDenominator": 33,
+        "precision": 1,
+        "precisionInterval": [
+          0.895727,
+          1
+        ],
+        "recall": 1,
+        "recallInterval": [
+          0.895727,
+          1
+        ],
+        "quotable": true,
+        "notQuotableReason": null
+      },
+      "adjudicated": {
+        "policyDisagreements": 0,
+        "ambiguous": 0
+      }
+    },
+    "CMT002": {
+      "status": "measured",
+      "validators": [
+        "codeComments"
+      ],
+      "cases": 2,
+      "repositoryGroups": 1,
+      "causalFamilies": 1,
+      "truePositives": 1,
+      "falsePositives": 0,
+      "falseNegatives": 0,
+      "cleanControls": 1,
+      "cleanControlsWithFindings": 0,
+      "precisionDenominator": 1,
+      "precision": 1,
+      "precisionInterval": [
+        0.206543,
+        1
+      ],
+      "recall": 1,
+      "recallInterval": [
+        0.206543,
+        1
+      ],
+      "quotable": false,
+      "notQuotableReason": "Only 1 labeled finding(s) behind this rate; DocGuard does not quote a point estimate below 5.",
+      "backoff": {
+        "tier": "aggregate",
+        "key": "all-measured-codes",
+        "cases": 64,
+        "repositoryGroups": 32,
+        "causalFamilies": 32,
+        "truePositives": 33,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "cleanControls": 32,
+        "cleanControlsWithFindings": 0,
+        "precisionDenominator": 33,
+        "precision": 1,
+        "precisionInterval": [
+          0.895727,
+          1
+        ],
+        "recall": 1,
+        "recallInterval": [
+          0.895727,
           1
         ],
         "quotable": true,
@@ -621,23 +756,23 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 60,
-        "repositoryGroups": 30,
-        "causalFamilies": 30,
-        "truePositives": 31,
+        "cases": 64,
+        "repositoryGroups": 32,
+        "causalFamilies": 32,
+        "truePositives": 33,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 30,
+        "cleanControls": 32,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 31,
+        "precisionDenominator": 33,
         "precision": 1,
         "precisionInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "quotable": true,
@@ -677,23 +812,23 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 60,
-        "repositoryGroups": 30,
-        "causalFamilies": 30,
-        "truePositives": 31,
+        "cases": 64,
+        "repositoryGroups": 32,
+        "causalFamilies": 32,
+        "truePositives": 33,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 30,
+        "cleanControls": 32,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 31,
+        "precisionDenominator": 33,
         "precision": 1,
         "precisionInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "quotable": true,
@@ -733,23 +868,23 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 60,
-        "repositoryGroups": 30,
-        "causalFamilies": 30,
-        "truePositives": 31,
+        "cases": 64,
+        "repositoryGroups": 32,
+        "causalFamilies": 32,
+        "truePositives": 33,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 30,
+        "cleanControls": 32,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 31,
+        "precisionDenominator": 33,
         "precision": 1,
         "precisionInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "quotable": true,
@@ -789,23 +924,23 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 60,
-        "repositoryGroups": 30,
-        "causalFamilies": 30,
-        "truePositives": 31,
+        "cases": 64,
+        "repositoryGroups": 32,
+        "causalFamilies": 32,
+        "truePositives": 33,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 30,
+        "cleanControls": 32,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 31,
+        "precisionDenominator": 33,
         "precision": 1,
         "precisionInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "quotable": true,
@@ -1069,23 +1204,23 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 60,
-        "repositoryGroups": 30,
-        "causalFamilies": 30,
-        "truePositives": 31,
+        "cases": 64,
+        "repositoryGroups": 32,
+        "causalFamilies": 32,
+        "truePositives": 33,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 30,
+        "cleanControls": 32,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 31,
+        "precisionDenominator": 33,
         "precision": 1,
         "precisionInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "quotable": true,
@@ -1325,23 +1460,23 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 60,
-        "repositoryGroups": 30,
-        "causalFamilies": 30,
-        "truePositives": 31,
+        "cases": 64,
+        "repositoryGroups": 32,
+        "causalFamilies": 32,
+        "truePositives": 33,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 30,
+        "cleanControls": 32,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 31,
+        "precisionDenominator": 33,
         "precision": 1,
         "precisionInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "quotable": true,
@@ -1381,23 +1516,23 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 60,
-        "repositoryGroups": 30,
-        "causalFamilies": 30,
-        "truePositives": 31,
+        "cases": 64,
+        "repositoryGroups": 32,
+        "causalFamilies": 32,
+        "truePositives": 33,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 30,
+        "cleanControls": 32,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 31,
+        "precisionDenominator": 33,
         "precision": 1,
         "precisionInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "quotable": true,
@@ -1437,23 +1572,23 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 60,
-        "repositoryGroups": 30,
-        "causalFamilies": 30,
-        "truePositives": 31,
+        "cases": 64,
+        "repositoryGroups": 32,
+        "causalFamilies": 32,
+        "truePositives": 33,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 30,
+        "cleanControls": 32,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 31,
+        "precisionDenominator": 33,
         "precision": 1,
         "precisionInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "quotable": true,
@@ -1493,23 +1628,23 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 60,
-        "repositoryGroups": 30,
-        "causalFamilies": 30,
-        "truePositives": 31,
+        "cases": 64,
+        "repositoryGroups": 32,
+        "causalFamilies": 32,
+        "truePositives": 33,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 30,
+        "cleanControls": 32,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 31,
+        "precisionDenominator": 33,
         "precision": 1,
         "precisionInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "quotable": true,
@@ -1549,23 +1684,23 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 60,
-        "repositoryGroups": 30,
-        "causalFamilies": 30,
-        "truePositives": 31,
+        "cases": 64,
+        "repositoryGroups": 32,
+        "causalFamilies": 32,
+        "truePositives": 33,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 30,
+        "cleanControls": 32,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 31,
+        "precisionDenominator": 33,
         "precision": 1,
         "precisionInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "quotable": true,
@@ -1605,23 +1740,23 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 60,
-        "repositoryGroups": 30,
-        "causalFamilies": 30,
-        "truePositives": 31,
+        "cases": 64,
+        "repositoryGroups": 32,
+        "causalFamilies": 32,
+        "truePositives": 33,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 30,
+        "cleanControls": 32,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 31,
+        "precisionDenominator": 33,
         "precision": 1,
         "precisionInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "quotable": true,
@@ -1661,23 +1796,23 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 60,
-        "repositoryGroups": 30,
-        "causalFamilies": 30,
-        "truePositives": 31,
+        "cases": 64,
+        "repositoryGroups": 32,
+        "causalFamilies": 32,
+        "truePositives": 33,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 30,
+        "cleanControls": 32,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 31,
+        "precisionDenominator": 33,
         "precision": 1,
         "precisionInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "quotable": true,
@@ -1717,23 +1852,23 @@ export const PRECISION_EVIDENCE = Object.freeze({
       "backoff": {
         "tier": "aggregate",
         "key": "all-measured-codes",
-        "cases": 60,
-        "repositoryGroups": 30,
-        "causalFamilies": 30,
-        "truePositives": 31,
+        "cases": 64,
+        "repositoryGroups": 32,
+        "causalFamilies": 32,
+        "truePositives": 33,
         "falsePositives": 0,
         "falseNegatives": 0,
-        "cleanControls": 30,
+        "cleanControls": 32,
         "cleanControlsWithFindings": 0,
-        "precisionDenominator": 31,
+        "precisionDenominator": 33,
         "precision": 1,
         "precisionInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "recall": 1,
         "recallInterval": [
-          0.889741,
+          0.895727,
           1
         ],
         "quotable": true,

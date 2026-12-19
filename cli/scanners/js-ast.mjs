@@ -114,6 +114,25 @@ export function parseJsTs(content, filename = 'file.ts') {
 }
 
 /**
+ * Strict Babel parse (no error recovery) for verifying whether comment text
+ * is valid executable JS/TS code.
+ */
+export function parseJsTsStrict(content, filename = 'file.ts') {
+  if (!_babelParse) return { ast: null, ok: false };
+  try {
+    const ast = _babelParse(String(content), {
+      sourceType: 'unambiguous',
+      allowReturnOutsideFunction: true,
+      errorRecovery: false,
+      plugins: pluginsFor(filename),
+    });
+    return { ast, ok: true };
+  } catch {
+    return { ast: null, ok: false };
+  }
+}
+
+/**
  * Minimal depth-first AST walker. Visits every node object (anything with a
  * string `.type`), calling `visit(node)`. No parent tracking — callers that
  * need names inspect the node's own children (e.g. a VariableDeclarator's id).

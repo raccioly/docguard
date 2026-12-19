@@ -1616,12 +1616,12 @@
           {
             "requirementId": "FR-002",
             "file": "cli/commands/guard.mjs",
-            "line": 200
+            "line": 201
           },
           {
             "requirementId": "FR-002",
             "file": "cli/commands/guard.mjs",
-            "line": 203
+            "line": 204
           },
           {
             "requirementId": "FR-003",
@@ -2877,7 +2877,7 @@
         "artifacts": [
           {
             "path": "specs/122-benchmarks-and-mcp-retrieval/spec.md",
-            "digest": "sha256:d878ccd96ed3f3f52822f2185482d192f966ec35a4e9f0dc9ee5c08844c9d9ea"
+            "digest": "sha256:d38619b0e105bef19dfe8e3aa808b6beebdd3999222a40e1ea366c9450bd8402"
           },
           {
             "path": "specs/122-benchmarks-and-mcp-retrieval/plan.md",
@@ -3189,12 +3189,12 @@
           {
             "requirementId": "FR-020",
             "file": "cli/commands/guard.mjs",
-            "line": 1006
+            "line": 1009
           },
           {
             "requirementId": "FR-020",
             "file": "cli/commands/guard.mjs",
-            "line": 1033
+            "line": 1036
           },
           {
             "requirementId": "FR-021",
@@ -3481,6 +3481,224 @@
             "requirementId": "SC-002",
             "file": "tests/canonical-requirement-links.test.mjs",
             "line": 10
+          }
+        ]
+      }
+    },
+    {
+      "specId": "docguard.code-comment-integrity",
+      "path": "specs/127-code-comment-integrity/spec.md",
+      "reviewed": {
+        "lifecycle": {
+          "approval": "approved",
+          "delivery": "verified",
+          "context": "current",
+          "retirementReason": null,
+          "storage": "working_tree",
+          "persistenceModel": "living"
+        },
+        "relations": {
+          "extends": [],
+          "duplicates": [],
+          "conflictsWith": [],
+          "supersedes": [],
+          "supersededBy": []
+        },
+        "scope": {
+          "canonicalDocs": [
+            "docs-canonical/ARCHITECTURE.md",
+            "docs-canonical/DATA-MODEL.md",
+            "docs-canonical/TEST-SPEC.md"
+          ],
+          "assetPaths": [
+            "benchmarks/fixtures/code-comments-dead-code/",
+            "benchmarks/fixtures/code-comments-param/"
+          ]
+        },
+        "reconciliation": {
+          "lastReviewedRevision": "54b6bb1c6365a0e0f4bc2dd0ffa10e6d59718662",
+          "outcomes": [
+            {
+              "revision": "54b6bb1c6365a0e0f4bc2dd0ffa10e6d59718662",
+              "reason": "Implemented codeComments validator (CMT001-CMT004), init --pointers-only, AGENTS.md comment rule, precision benchmark pairs, TestGuard claim, and Phase E comment-ablation harness; verified across full suite, fuzzing, and non-regression budgets",
+              "evidence": [
+                "benchmarks/agent-context/comment-ablation.mjs",
+                "cli/scanners/code-comments.mjs",
+                "cli/validators/code-comments.mjs",
+                "docs-canonical/ARCHITECTURE.md",
+                "docs-canonical/DATA-MODEL.md",
+                "docs-canonical/TEST-SPEC.md",
+                "tests/code-comment-integrity.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "implementation-agent",
+                "model": "gemini"
+              }
+            }
+          ]
+        }
+      },
+      "intent": {
+        "requirements": [
+          "docguard.code-comment-integrity#FR-001",
+          "docguard.code-comment-integrity#FR-002",
+          "docguard.code-comment-integrity#FR-003",
+          "docguard.code-comment-integrity#FR-004",
+          "docguard.code-comment-integrity#FR-005",
+          "docguard.code-comment-integrity#FR-006",
+          "docguard.code-comment-integrity#FR-007",
+          "docguard.code-comment-integrity#FR-008",
+          "docguard.code-comment-integrity#FR-009",
+          "docguard.code-comment-integrity#SC-001",
+          "docguard.code-comment-integrity#SC-002",
+          "docguard.code-comment-integrity#SC-003",
+          "docguard.code-comment-integrity#SC-004"
+        ]
+      },
+      "observed": {
+        "artifacts": [
+          {
+            "path": "specs/127-code-comment-integrity/spec.md",
+            "digest": "sha256:b2496033d15fc8fce8477c6ad68b57cdc5c90b318b92ef5e498617f37b0e711d"
+          },
+          {
+            "path": "specs/127-code-comment-integrity/plan.md",
+            "digest": "sha256:f04005659ac319eb7da112fb91a5b3756252b9d2201390b627413f55c2cd4cf1"
+          },
+          {
+            "path": "specs/127-code-comment-integrity/tasks.md",
+            "digest": "sha256:836e994f6836aeb036de51b4fcbe1a9e1e763bc2bb4f10582c8c98b17e502031"
+          }
+        ],
+        "taskCompletion": {
+          "checked": 9,
+          "total": 9
+        },
+        "implementationEvidence": [
+          {
+            "requirementId": "FR-001",
+            "file": "cli/validators/code-comments.mjs",
+            "line": 12
+          },
+          {
+            "requirementId": "FR-002",
+            "file": "cli/scanners/code-comments.mjs",
+            "line": 10
+          },
+          {
+            "requirementId": "FR-002",
+            "file": "cli/validators/code-comments.mjs",
+            "line": 13
+          },
+          {
+            "requirementId": "FR-003",
+            "file": "cli/scanners/code-comments.mjs",
+            "line": 11
+          },
+          {
+            "requirementId": "FR-003",
+            "file": "cli/validators/code-comments.mjs",
+            "line": 14
+          },
+          {
+            "requirementId": "FR-004",
+            "file": "cli/scanners/code-comments.mjs",
+            "line": 12
+          },
+          {
+            "requirementId": "FR-004",
+            "file": "cli/validators/code-comments.mjs",
+            "line": 15
+          },
+          {
+            "requirementId": "FR-005",
+            "file": "cli/scanners/code-comments.mjs",
+            "line": 13
+          },
+          {
+            "requirementId": "FR-005",
+            "file": "cli/validators/code-comments.mjs",
+            "line": 16
+          },
+          {
+            "requirementId": "FR-009",
+            "file": "benchmarks/agent-context/comment-ablation.mjs",
+            "line": 9
+          }
+        ],
+        "testEvidence": [
+          {
+            "requirementId": "FR-001",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 90
+          },
+          {
+            "requirementId": "FR-002",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 116
+          },
+          {
+            "requirementId": "FR-003",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 174
+          },
+          {
+            "requirementId": "FR-004",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 224
+          },
+          {
+            "requirementId": "FR-005",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 302
+          },
+          {
+            "requirementId": "FR-006",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 91
+          },
+          {
+            "requirementId": "FR-007",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 354
+          },
+          {
+            "requirementId": "FR-008",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 373
+          },
+          {
+            "requirementId": "FR-009",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 384
+          },
+          {
+            "requirementId": "SC-001",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 92
+          },
+          {
+            "requirementId": "SC-001",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 385
+          },
+          {
+            "requirementId": "SC-002",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 461
+          },
+          {
+            "requirementId": "SC-003",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 374
+          },
+          {
+            "requirementId": "SC-004",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 462
           }
         ]
       }
@@ -4404,7 +4622,7 @@
           {
             "requirementId": "FR-008",
             "file": "cli/shared-git.mjs",
-            "line": 510
+            "line": 530
           },
           {
             "requirementId": "FR-009",
@@ -10604,12 +10822,12 @@
           {
             "requirementId": "FR-008",
             "file": "cli/shared-git.mjs",
-            "line": 582
+            "line": 602
           },
           {
             "requirementId": "FR-009",
             "file": "cli/commands/guard.mjs",
-            "line": 204
+            "line": 205
           }
         ],
         "testEvidence": [
@@ -11797,7 +12015,7 @@
           {
             "requirementId": "FR-007",
             "file": "cli/findings.mjs",
-            "line": 1309
+            "line": 1334
           },
           {
             "requirementId": "FR-008",
@@ -12210,7 +12428,7 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "28fe5c6b83a60efc66e8609538a68a4f38a850b2",
+          "lastReviewedRevision": "fdae4db684214dd96c5dca570771c6bfebaa3e74",
           "outcomes": [
             {
               "revision": "7db0ae5fa8809ddbd40c6b23d69a1d4ca5ae06b4",
@@ -12418,6 +12636,35 @@
                 "role": "maintainer-agent",
                 "model": "claude-opus-5-5"
               }
+            },
+            {
+              "revision": "fdae4db684214dd96c5dca570771c6bfebaa3e74",
+              "reason": "Added codeComments entry to tests/glossary-compat.test.mjs; verified spec 105 glossary and plain-writing tests pass unchanged",
+              "evidence": [
+                "cli/commands/fix.mjs",
+                "cli/commands/init.mjs",
+                "cli/config.mjs",
+                "cli/shared-glossary.mjs",
+                "cli/shared-sentences.mjs",
+                "cli/validators/doc-quality.mjs",
+                "cli/validators/glossary.mjs",
+                "docs-canonical/ARCHITECTURE.md",
+                "docs-canonical/DATA-MODEL.md",
+                "tests/doc-quality-plain-writing.test.mjs",
+                "tests/glossary-compat.test.mjs",
+                "tests/glossary-init.test.mjs",
+                "tests/glossary-match.test.mjs",
+                "tests/glossary-parse.test.mjs",
+                "tests/glossary-validator.test.mjs",
+                "tests/glossary-verification.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "implementation-agent",
+                "model": "gemini"
+              }
             }
           ]
         }
@@ -12464,7 +12711,7 @@
         "artifacts": [
           {
             "path": "specs/105-glossary-and-plain-writing/spec.md",
-            "digest": "sha256:4b8dd2127041322f71b07e6a845fd02ab3c5fd3e393460a997bbc73c05a31c03"
+            "digest": "sha256:d3254af4bfa0b1c9fac27843ddeab6fe5a39355498bd1a6fe424ccae165b3043"
           },
           {
             "path": "specs/105-glossary-and-plain-writing/plan.md",
@@ -13162,12 +13409,12 @@
           {
             "requirementId": "FR-001",
             "file": "cli/shared-git.mjs",
-            "line": 734
+            "line": 754
           },
           {
             "requirementId": "FR-003",
             "file": "cli/shared-git.mjs",
-            "line": 735
+            "line": 755
           },
           {
             "requirementId": "FR-004",
@@ -13623,12 +13870,12 @@
           {
             "requirementId": "FR-006",
             "file": "cli/findings.mjs",
-            "line": 1592
+            "line": 1617
           },
           {
             "requirementId": "FR-006",
             "file": "cli/findings.mjs",
-            "line": 1602
+            "line": 1627
           },
           {
             "requirementId": "FR-006",
@@ -14397,12 +14644,12 @@
           {
             "requirementId": "FR-007",
             "file": "cli/scanners/js-ast.mjs",
-            "line": 677
+            "line": 696
           },
           {
             "requirementId": "FR-007",
             "file": "cli/scanners/js-ast.mjs",
-            "line": 686
+            "line": 705
           },
           {
             "requirementId": "FR-007",
@@ -14442,12 +14689,12 @@
           {
             "requirementId": "FR-011",
             "file": "cli/scanners/js-ast.mjs",
-            "line": 1115
+            "line": 1134
           },
           {
             "requirementId": "FR-011",
             "file": "cli/scanners/js-ast.mjs",
-            "line": 1157
+            "line": 1176
           },
           {
             "requirementId": "FR-011",
@@ -14626,7 +14873,7 @@
           {
             "requirementId": "FR-001",
             "file": "cli/scanners/js-ast.mjs",
-            "line": 684
+            "line": 703
           },
           {
             "requirementId": "FR-001",
@@ -14636,17 +14883,17 @@
           {
             "requirementId": "FR-002",
             "file": "cli/scanners/js-ast.mjs",
-            "line": 531
+            "line": 550
           },
           {
             "requirementId": "FR-002",
             "file": "cli/scanners/js-ast.mjs",
-            "line": 685
+            "line": 704
           },
           {
             "requirementId": "FR-002",
             "file": "cli/scanners/js-ast.mjs",
-            "line": 792
+            "line": 811
           },
           {
             "requirementId": "FR-002",
@@ -14741,7 +14988,7 @@
           {
             "requirementId": "FR-009",
             "file": "cli/scanners/js-ast.mjs",
-            "line": 795
+            "line": 814
           },
           {
             "requirementId": "FR-010",
@@ -16367,7 +16614,7 @@
           {
             "requirementId": "FR-005",
             "file": "cli/docguard.mjs",
-            "line": 908
+            "line": 909
           },
           {
             "requirementId": "FR-006",
@@ -16861,7 +17108,7 @@
           {
             "requirementId": "FR-006",
             "file": "cli/commands/guard.mjs",
-            "line": 205
+            "line": 206
           },
           {
             "requirementId": "FR-006",
@@ -17396,7 +17643,7 @@
           {
             "requirementId": "FR-015",
             "file": "cli/config.mjs",
-            "line": 269
+            "line": 284
           },
           {
             "requirementId": "FR-016",
@@ -18785,12 +19032,12 @@
           {
             "requirementId": "FR-010",
             "file": "cli/config.mjs",
-            "line": 268
+            "line": 283
           },
           {
             "requirementId": "FR-011",
             "file": "cli/commands/init.mjs",
-            "line": 415
+            "line": 416
           },
           {
             "requirementId": "FR-012",
@@ -19343,7 +19590,7 @@
           {
             "requirementId": "FR-001",
             "file": "cli/docguard.mjs",
-            "line": 1149
+            "line": 1152
           },
           {
             "requirementId": "FR-001",
@@ -19353,17 +19600,17 @@
           {
             "requirementId": "FR-002",
             "file": "cli/docguard.mjs",
-            "line": 1150
+            "line": 1153
           },
           {
             "requirementId": "FR-003",
             "file": "cli/docguard.mjs",
-            "line": 1151
+            "line": 1154
           },
           {
             "requirementId": "FR-004",
             "file": "cli/docguard.mjs",
-            "line": 1152
+            "line": 1155
           },
           {
             "requirementId": "FR-005",
@@ -19388,7 +19635,7 @@
           {
             "requirementId": "FR-006",
             "file": "cli/shared-git.mjs",
-            "line": 641
+            "line": 661
           }
         ],
         "testEvidence": [
@@ -22655,12 +22902,12 @@
           {
             "requirementId": "FR-002",
             "file": "cli/commands/init.mjs",
-            "line": 498
+            "line": 499
           },
           {
             "requirementId": "FR-002",
             "file": "cli/commands/init.mjs",
-            "line": 500
+            "line": 501
           },
           {
             "requirementId": "FR-002",
@@ -23088,7 +23335,7 @@
           {
             "requirementId": "FR-007",
             "file": "cli/commands/init.mjs",
-            "line": 439
+            "line": 440
           },
           {
             "requirementId": "FR-007",
@@ -23098,7 +23345,7 @@
           {
             "requirementId": "FR-008",
             "file": "cli/commands/init.mjs",
-            "line": 440
+            "line": 441
           },
           {
             "requirementId": "FR-008",
@@ -23113,7 +23360,7 @@
           {
             "requirementId": "FR-010",
             "file": "cli/commands/init.mjs",
-            "line": 441
+            "line": 442
           },
           {
             "requirementId": "FR-010",
@@ -23123,7 +23370,7 @@
           {
             "requirementId": "FR-011",
             "file": "cli/commands/init.mjs",
-            "line": 442
+            "line": 443
           },
           {
             "requirementId": "FR-012",
@@ -23701,7 +23948,7 @@
           {
             "requirementId": "FR-014",
             "file": "cli/commands/guard.mjs",
-            "line": 280
+            "line": 281
           },
           {
             "requirementId": "FR-014",
@@ -24423,7 +24670,7 @@
           {
             "requirementId": "FR-010",
             "file": "cli/docguard.mjs",
-            "line": 1240
+            "line": 1243
           },
           {
             "requirementId": "FR-011",
@@ -25527,7 +25774,7 @@
           {
             "requirementId": "FR-002",
             "file": "cli/scanners/js-ast.mjs",
-            "line": 335
+            "line": 354
           },
           {
             "requirementId": "FR-002",
@@ -25547,7 +25794,7 @@
           {
             "requirementId": "FR-005",
             "file": "cli/scanners/js-ast.mjs",
-            "line": 336
+            "line": 355
           },
           {
             "requirementId": "FR-005",
@@ -25562,7 +25809,7 @@
           {
             "requirementId": "FR-006",
             "file": "cli/scanners/js-ast.mjs",
-            "line": 385
+            "line": 404
           },
           {
             "requirementId": "FR-006",

@@ -55,7 +55,7 @@ const ALL_OFF = Object.fromEntries([
   'docQuality', 'todoTracking', 'schemaSync', 'specKit', 'documentLifecycle', 'specRegistry',
   'docDependency', 'requirementAnchors', 'pathScopedRules', 'docOwnership', 'evidence', 'crossReference',
   'generatedStaleness', 'surfaceSync', 'suppressions', 'diffSuspicion', 'referenceExistence',
-  'apiDocSmells', 'canonicalSync', 'metricsConsistency',
+  'apiDocSmells', 'codeComments', 'canonicalSync', 'metricsConsistency',
 ].map(k => [k, false]));
 const only = (...keys) => ({ ...ALL_OFF, ...Object.fromEntries(keys.map(k => [k, true])) });
 const config = (validators, extra = {}) => ({ projectName: 'verdicts', enforcement: 'standard', requiredFiles: { canonical: [], agentFile: [] }, validators, ...extra });
@@ -423,6 +423,7 @@ const GIT_CALL_SITES = {
   'cli/scanners/spec-first.mjs': { getDiffSnapshot: 'silent: the snapshot carries status error and spec-first reports it' },
   'cli/scanners/speckit.mjs': { gitIgnoredPaths: 'gap' },
   'cli/validators/aidlc.mjs': { lastCommitHash: 'silent: an uncommitted manifest is counted as unjudged and reported partial' },
+  'cli/validators/code-comments.mjs': { getDiffText: 'gap' },
   'cli/validators/diff-suspicion.mjs': { fileContentAtRev: 'silent: a file added or deleted in range has no other side', getDiffText: 'gap' },
   'cli/validators/path-scoped-rules.mjs': { listTrackedFiles: 'fallback', gitIgnoredPaths: 'gap' },
   'cli/validators/reference-existence.mjs': { symbolExistsAtRev: 'gap', lastCommitHash: 'silent: an untracked doc has no revision to compare' },
