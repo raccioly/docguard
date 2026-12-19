@@ -89,6 +89,7 @@ function minimalConfig(extra = {}) {
 describe('Spec 127: Code Comment Integrity (docguard.code-comment-integrity)', () => {
   // @req docguard.code-comment-integrity#FR-001
   // @req docguard.code-comment-integrity#FR-006
+  // @req docguard.code-comment-integrity#SC-001
   it('FR-001 & FR-006: registers codeComments as default-on and enforces config contract', (t) => {
     const dir = makeTempDir('dg-cmt-reg-', t);
     writeFiles(dir, {
@@ -370,6 +371,7 @@ describe('Spec 127: Code Comment Integrity (docguard.code-comment-integrity)', (
   });
 
   // @req docguard.code-comment-integrity#FR-008
+  // @req docguard.code-comment-integrity#SC-003
   it('FR-008: measures CMT001 and CMT002 in PRECISION_EVIDENCE and dogfoods cleanly on this repo', () => {
     assert.equal(PRECISION_EVIDENCE.byCode.CMT001?.status, 'measured');
     assert.equal(PRECISION_EVIDENCE.byCode.CMT001?.precisionDenominator, 1);
@@ -380,6 +382,7 @@ describe('Spec 127: Code Comment Integrity (docguard.code-comment-integrity)', (
   });
 
   // @req docguard.code-comment-integrity#FR-009
+  // @req docguard.code-comment-integrity#SC-001
   it('FR-009: comment-ablation harness transforms JS/Python fixtures cleanly while keeping frozen manifests intact', (t) => {
     const jsSample = [
       '/**',
@@ -453,5 +456,33 @@ describe('Spec 127: Code Comment Integrity (docguard.code-comment-integrity)', (
     assert.equal(report.status, 'ok');
     assert.equal(report.tasks.length, 3);
     assert.equal(report.tasks.every(task => task.visibleTestPassed), true);
+  });
+
+  // @req docguard.code-comment-integrity#SC-002
+  // @req docguard.code-comment-integrity#SC-004
+  it('SC-002 & SC-004: keeps schema parity, canonical docs, and spec Verification Notes aligned', () => {
+    const schema = readFileSync(resolve('schemas/docguard-config.schema.json'), 'utf8');
+    const publishedSchema = readFileSync(resolve('docs/schemas/docguard-config.schema.json'), 'utf8');
+    assert.equal(schema, publishedSchema);
+    const parsedSchema = JSON.parse(schema);
+    assert.ok(parsedSchema.properties?.codeComments?.properties?.mode);
+
+    const arch = readFileSync(resolve('docs-canonical/ARCHITECTURE.md'), 'utf8');
+    const dataModel = readFileSync(resolve('docs-canonical/DATA-MODEL.md'), 'utf8');
+    assert.match(arch, /codeComments|code-comments\.mjs/);
+    for (const code of ['CMT001', 'CMT002', 'CMT003', 'CMT004']) {
+      assert.match(arch, new RegExp(code));
+    }
+    assert.match(dataModel, /codeComments/);
+    assert.match(dataModel, /CMT001/);
+    assert.match(dataModel, /CMT004/);
+
+    const specText = readFileSync(resolve('specs/127-code-comment-integrity/spec.md'), 'utf8');
+    const notesAt = specText.indexOf('## Verification Notes');
+    assert.ok(notesAt >= 0, 'spec 127 must record Verification Notes');
+    const notes = specText.slice(notesAt);
+    for (const sc of ['SC-001', 'SC-002', 'SC-003', 'SC-004']) {
+      assert.match(notes, new RegExp(`\\b${sc}\\b`));
+    }
   });
 });

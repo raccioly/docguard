@@ -41,3 +41,10 @@ As a team adopting a "pointers-only in code, truth in canonical docs" workflow, 
 - **SC-002**: Full `npm test`, `npm run fuzz`, `docguard specs --check`, `docguard anchors --format json`, and `docguard guard --format json` pass with zero errors and zero false positives in `cli/`.
 - **SC-003**: `node benchmarks/run.mjs --baseline benchmarks/baseline.json` passes with `CMT001` and `CMT002` measured in `cli/precision-evidence-data.mjs`.
 - **SC-004**: `schemas/docguard-config.schema.json` and `docs-canonical/` (`ARCHITECTURE.md`, `DATA-MODEL.md`) reflect `codeComments` cleanly.
+
+## Verification Notes
+
+- **SC-001**: `tests/code-comment-integrity.test.mjs` exercises `CMT001`–`CMT004`, `init --pointers-only`, generated `AGENTS.md` comment rules, Phase E comment ablation (`FR-009`), and `validateResultContract` end-to-end (`9` passing tests, `0` failures).
+- **SC-002**: Full `npm test` (`6276` tests, `6265` pass, `0` fail, `11` skipped), `npm run fuzz` (`32` parsers, `2000` cases each + `20` pathological inputs, `0` failures), `npm run budget` against `origin/main` (`guard-ms:.` `5431ms` → `5831ms`, `+400ms`, budget `≤ 6246ms`), `docguard specs --check` (`CURRENT`), `docguard anchors --format json` (`PASS`, `1183` links, `0` problems), and `docguard guard --format json` (`exit 2`, `0` errors, `0` findings in `cli/`) all passed after adding the `verified` pre-filter fast path.
+- **SC-003**: `node benchmarks/run.mjs --baseline benchmarks/baseline.json` returns `PASS` (`measures: benchmark-precision`) with `CMT001` and `CMT002` measured in `cli/precision-evidence-data.mjs`.
+- **SC-004**: `schemas/docguard-config.schema.json` and `docs/schemas/docguard-config.schema.json` stay byte-identical and declare `codeComments`, while `docs-canonical/ARCHITECTURE.md` and `docs-canonical/DATA-MODEL.md` document `codeComments` and `CMT001`–`CMT004`.

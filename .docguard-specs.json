@@ -3541,7 +3541,7 @@
         "artifacts": [
           {
             "path": "specs/127-code-comment-integrity/spec.md",
-            "digest": "sha256:569de5b53d4a16d3ab4c70a824b60a3805395d84715618cf48cbb6ebeaaa17b0"
+            "digest": "sha256:96c4d720c20d391406355c4a90c3215ac18f5381c691767dd2039053d3df4d72"
           },
           {
             "path": "specs/127-code-comment-integrity/plan.md",
@@ -3617,22 +3617,22 @@
           {
             "requirementId": "FR-002",
             "file": "tests/code-comment-integrity.test.mjs",
-            "line": 115
+            "line": 116
           },
           {
             "requirementId": "FR-003",
             "file": "tests/code-comment-integrity.test.mjs",
-            "line": 173
+            "line": 174
           },
           {
             "requirementId": "FR-004",
             "file": "tests/code-comment-integrity.test.mjs",
-            "line": 223
+            "line": 224
           },
           {
             "requirementId": "FR-005",
             "file": "tests/code-comment-integrity.test.mjs",
-            "line": 301
+            "line": 302
           },
           {
             "requirementId": "FR-006",
@@ -3642,17 +3642,42 @@
           {
             "requirementId": "FR-007",
             "file": "tests/code-comment-integrity.test.mjs",
-            "line": 353
+            "line": 354
           },
           {
             "requirementId": "FR-008",
             "file": "tests/code-comment-integrity.test.mjs",
-            "line": 372
+            "line": 373
           },
           {
             "requirementId": "FR-009",
             "file": "tests/code-comment-integrity.test.mjs",
-            "line": 382
+            "line": 384
+          },
+          {
+            "requirementId": "SC-001",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 92
+          },
+          {
+            "requirementId": "SC-001",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 385
+          },
+          {
+            "requirementId": "SC-002",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 461
+          },
+          {
+            "requirementId": "SC-003",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 374
+          },
+          {
+            "requirementId": "SC-004",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 462
           }
         ]
       }
