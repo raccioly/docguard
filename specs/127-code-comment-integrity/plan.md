@@ -1,6 +1,18 @@
 # Implementation Plan: Code Comment Integrity
 
-**Spec**: [spec.md](./spec.md) (`docguard.code-comment-integrity`)
+**Spec**: `specs/127-code-comment-integrity/spec.md` (`docguard.code-comment-integrity`)
+
+## Summary
+
+Detect provably stale, dead, or drifted code comments by default (`codeComments.mode: "verified"` emitting `CMT001`–`CMT003`), provide an opt-in `pointers-only` mode (`CMT004`, also via `docguard init --pointers-only`), and include the minimal-verifiable-comments rule in generated `AGENTS.md` files.
+
+## Technical Context
+
+Node.js 18+ ES modules with zero new dependencies: JS/TS AST inspection uses `@babel/parser` (`cli/scanners/js-ast.mjs`), Python AST inspection batches through `pythonCommand()` (`cli/scanners/py-ast.mjs`), multi-language comment extraction uses `realComments()` (`cli/scanners/anchor-tags.mjs`), and diff parsing uses `cli/shared-git.mjs` + `cli/shared-diff.mjs`.
+
+## Project Structure
+
+`cli/shared-git.mjs`, `cli/scanners/js-ast.mjs`, `cli/scanners/code-comments.mjs`, `cli/validators/code-comments.mjs`, `cli/validator-registry.mjs`, `cli/commands/{guard,init,explain}.mjs`, `cli/findings.mjs`, `cli/config.mjs`, `cli/strict-additions.mjs`, `cli/writers/doc-generators.mjs`, `templates/AGENTS.md.template`, `schemas/docguard-config.schema.json` + `docs/schemas/docguard-config.schema.json`, `benchmarks/`, `docs-canonical/`, `docs/`, and `tests/code-comment-integrity.test.mjs`.
 
 ## Architecture
 
@@ -15,4 +27,4 @@
 4. **CLI, Config, Schema & Docs**:
    - Register `codeComments` in `cli/validator-registry.mjs`, `cli/commands/guard.mjs`, `cli/findings.mjs`, `cli/config.mjs`, and `schemas/docguard-config.schema.json`.
    - Add CDD comment rule to `cli/writers/doc-generators.mjs` and `--pointers-only` to `cli/commands/init.mjs` + `cli/docguard.mjs`.
-   - Update `benchmarks/corpus.json`, `benchmarks/baseline.json`, `cli/precision-evidence-data.mjs`, `docs-canonical/`, and `CHANGELOG.md`.
+   - Update `benchmarks/corpus.json`, `benchmarks/baseline.json`, `cli/precision-evidence-data.mjs`, `docs-canonical/`, `docs/`, and `CHANGELOG.md`.

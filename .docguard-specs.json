@@ -3505,7 +3505,11 @@
           "supersededBy": []
         },
         "scope": {
-          "canonicalDocs": []
+          "canonicalDocs": [],
+          "assetPaths": [
+            "benchmarks/fixtures/code-comments-dead-code/",
+            "benchmarks/fixtures/code-comments-param/"
+          ]
         },
         "reconciliation": {
           "lastReviewedRevision": null,
@@ -3536,11 +3540,11 @@
           },
           {
             "path": "specs/127-code-comment-integrity/plan.md",
-            "digest": "sha256:a3a6d5d1466d18f14d01908b41ff53690be285113c6f15fd7d8afd9e03c7f38d"
+            "digest": "sha256:70db77c90ec07c355ebf452291c476f0653cd1dd8b8bfee3e4dce3d3bbfcb5de"
           },
           {
             "path": "specs/127-code-comment-integrity/tasks.md",
-            "digest": "sha256:6dcb3ce54b0b131e76a7987acd001326e20e93aa2defb3364f637e7c749d3ce2"
+            "digest": "sha256:f4bc9a0e794f829b7f0518e222e7417d3e3786c9c598342007eadb4319195db6"
           }
         ],
         "taskCompletion": {

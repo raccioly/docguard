@@ -2,6 +2,9 @@
  * The fixtures of group B of spec 097 (applies and empty, does not apply, the fix applied),
  * shared by tests/validator-applicability-b.test.mjs and the registry-wide check of
  * tests/strict-by-default.test.mjs, so both read one table.
+ *
+ * Defines `docguard.strict-by-default#FR-005` group-B applicability fixtures and
+ * `docguard.code-comment-integrity#FR-001` empty/fix coverage (`codeComments`).
  */
 import { makeTempDir } from './temp-dir.mjs';
 import { after } from 'node:test';
