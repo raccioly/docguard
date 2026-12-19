@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-19
 
-**Status**: Draft
+**Status**: Active
 
 **Spec ID**: `docguard.code-comment-integrity`
 
@@ -48,3 +48,9 @@ As a team adopting a "pointers-only in code, truth in canonical docs" workflow, 
 - **SC-002**: Full `npm test` (`6276` tests, `6265` pass, `0` fail, `11` skipped), `npm run fuzz` (`32` parsers, `2000` cases each + `20` pathological inputs, `0` failures), `npm run budget` against `origin/main` (`guard-ms:.` `5431ms` → `5831ms`, `+400ms`, budget `≤ 6246ms`), `docguard specs --check` (`CURRENT`), `docguard anchors --format json` (`PASS`, `1183` links, `0` problems), and `docguard guard --format json` (`exit 2`, `0` errors, `0` findings in `cli/`) all passed after adding the `verified` pre-filter fast path.
 - **SC-003**: `node benchmarks/run.mjs --baseline benchmarks/baseline.json` returns `PASS` (`measures: benchmark-precision`) with `CMT001` and `CMT002` measured in `cli/precision-evidence-data.mjs`.
 - **SC-004**: `schemas/docguard-config.schema.json` and `docs/schemas/docguard-config.schema.json` stay byte-identical and declare `codeComments`, while `docs-canonical/ARCHITECTURE.md` and `docs-canonical/DATA-MODEL.md` document `codeComments` and `CMT001`–`CMT004`.
+
+<!-- docguard:implementation-outcomes:start -->
+## Implementation Outcomes
+
+- `54b6bb1c6365a0e0f4bc2dd0ffa10e6d59718662` — Implemented codeComments validator (CMT001-CMT004), init --pointers-only, AGENTS.md comment rule, precision benchmark pairs, TestGuard claim, and Phase E comment-ablation harness; verified across full suite, fuzzing, and non-regression budgets Evidence: `benchmarks/agent-context/comment-ablation.mjs`, `cli/scanners/code-comments.mjs`, `cli/validators/code-comments.mjs`, `docs-canonical/ARCHITECTURE.md`, `docs-canonical/DATA-MODEL.md`, `docs-canonical/TEST-SPEC.md`, `tests/code-comment-integrity.test.mjs`. Accepted deviations: none. Successor: none. Recorded by: agent (implementation-agent, gemini). Blobs: `benchmarks/agent-context/comment-ablation.mjs`=`a264f6e06925e5d2cf108675e0c6de95f040bbaf`, `cli/scanners/code-comments.mjs`=`a3254208da53367a9b9a48499403c3c908ed00bc`, `cli/validators/code-comments.mjs`=`26fbcb7e32ad863f221ad61fe3415a3a4b387819`, `docs-canonical/ARCHITECTURE.md`=`05cd018518fe5ce4e4fdae761bbed582da9d8ea0`, `docs-canonical/DATA-MODEL.md`=`3124e901ca639bfc6815f39588a28b06288b5091`, `docs-canonical/TEST-SPEC.md`=`fe88640ad80640d72672adb591ca8f807d2686f2`, `tests/code-comment-integrity.test.mjs`=`b27badd47766ba2fef45f88fbb1456f4eb52e991`.
+<!-- docguard:implementation-outcomes:end -->
