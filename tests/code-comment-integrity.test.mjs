@@ -14,6 +14,8 @@ import { runGuardInternal } from '../cli/commands/guard.mjs';
 import { loadConfig } from '../cli/config.mjs';
 import { validateResultContract } from '../cli/validator-coverage.mjs';
 import { PRECISION_EVIDENCE } from '../cli/precision-evidence-data.mjs';
+import { ablateSourceComments, applyCommentAblationToTree } from '../benchmarks/agent-context/comment-ablation.mjs';
+import { V4_MANIFEST_DIGEST, loadManifest } from '../benchmarks/agent-context/run.mjs';
 import { validateCodeComments } from '../cli/validators/code-comments.mjs';
 import {
   scanJsTsCodeComments,
@@ -373,5 +375,81 @@ describe('Spec 127: Code Comment Integrity (docguard.code-comment-integrity)', (
     assert.equal(PRECISION_EVIDENCE.byCode.CMT002?.precisionDenominator, 1);
     const res = validateCodeComments(resolve('.'), loadConfig(resolve('.'), { throwOnError: true }));
     assert.equal(res.findings.length, 0, `expected 0 findings dogfooding repo, got: ${JSON.stringify(res.findings)}`);
+  });
+
+  // @req docguard.code-comment-integrity#FR-009
+  it('FR-009: comment-ablation harness transforms JS/Python fixtures cleanly while keeping frozen manifests intact', (t) => {
+    const jsSample = [
+      '/**',
+      ' * Calculates a discounted quote.',
+      ' * Applies regional surcharge rules.',
+      ' * @param {number} subtotal',
+      ' */',
+      'export function quote(subtotal) {',
+      '  // @implements acme.billing#FR-001',
+      '  // Verified rule pointer.',
+      '  // Keep this reference.',
+      '',
+      '  // Explains base surcharge of 10 cents.',
+      '  // Second narrative line.',
+      '  // Third narrative line.',
+      '  return subtotal + 10;',
+      '}',
+    ].join('\n');
+
+    const stripped = ablateSourceComments(jsSample, 'src/quote.mjs', 'strip-prose');
+    assert.doesNotMatch(stripped, /@implements/);
+    assert.doesNotMatch(stripped, /discounted quote/);
+    assert.match(stripped, /return subtotal \+ 10;/);
+
+    const pOnly = ablateSourceComments(jsSample, 'src/quote.mjs', 'pointers-only');
+    assert.match(pOnly, /@implements acme\.billing#FR-001/);
+    assert.doesNotMatch(pOnly, /Calculates a discounted quote/);
+
+    const drifted = ablateSourceComments(jsSample, 'src/quote.mjs', 'inject-drift');
+    assert.match(drifted, /@param \{number\} legacy_subtotal/);
+    assert.match(drifted, /Explains base surcharge of 17 cents/);
+    assert.match(drifted, /return subtotal \+ 10;/, 'executable code must stay unchanged');
+
+    const dir = makeTempDir('dg-cmt-ablate-', t);
+    writeFiles(dir, {
+      'package.json': JSON.stringify({ name: 'ablate-demo', version: '1.0.0' }),
+      '.docguard.json': JSON.stringify(minimalConfig()),
+      'src/app.mjs': jsSample,
+      'src/worker.py': [
+        '# First narrative line about retries.',
+        '# Wait 5 seconds before retry.',
+        '# Third narrative line about retries.',
+        'def run_job(limit):',
+        '    """Execute job.',
+        '    :param limit: max runs',
+        '    """',
+        '    return limit * 2',
+      ].join('\n'),
+    });
+
+    const pOnlyTree = applyCommentAblationToTree(dir, 'pointers-only');
+    assert.equal(pOnlyTree.filesModified, 2);
+    const pOnlyGuard = validateCodeComments(dir, { codeComments: { mode: 'pointers-only' } });
+    assert.equal(pOnlyGuard.findings.filter(f => f.code === 'CMT004').length, 0);
+
+    applyCommentAblationToTree(dir, 'inject-drift');
+    const driftGuard = validateCodeComments(dir, { codeComments: { mode: 'verified' } });
+    assert.equal(driftGuard.findings.some(f => f.code === 'CMT001'), true);
+
+    const manifestV4 = loadManifest(resolve('benchmarks/agent-context/manifest-v4.json'));
+    assert.equal(manifestV4.protocol.id, 'docguard-agent-context-v4');
+    assert.match(V4_MANIFEST_DIGEST, /^sha256:[a-f0-9]{64}$/);
+
+    const cliRes = spawnSync(
+      process.execPath,
+      [resolve('benchmarks/agent-context/comment-ablation.mjs'), '--protocol', 'v1', '--mode', 'pointers-only'],
+      { cwd: resolve('.'), encoding: 'utf8', env: ENV },
+    );
+    assert.equal(cliRes.status, 0, cliRes.stderr + cliRes.stdout);
+    const report = JSON.parse(cliRes.stdout);
+    assert.equal(report.status, 'ok');
+    assert.equal(report.tasks.length, 3);
+    assert.equal(report.tasks.every(task => task.visibleTestPassed), true);
   });
 });

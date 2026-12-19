@@ -19,3 +19,4 @@
 - [x] T006 FR-001..FR-008: Update validator-registry test fixtures and add `tests/code-comment-integrity.test.mjs`
 - [x] T007 FR-008: Dogfood on `cli/` (0 findings across 681 source files) and add precision benchmark cases in `benchmarks/corpus.json`, `benchmarks/baseline.json`, and `cli/precision-evidence-data.mjs`
 - [x] T008 FR-001..FR-008: Update `docs-canonical/ARCHITECTURE.md`, `docs-canonical/DATA-MODEL.md`, `docs-canonical/TEST-SPEC.md`, `docs/configuration.md`, `CHANGELOG.md`, regenerate `docs:reference` & `llms`, refresh `specs --write` & anchors, and pass all verification checks
+- [x] T009 FR-009: Implement standalone Phase E comment-ablation harness in `benchmarks/agent-context/comment-ablation.mjs` with end-to-end tests keeping frozen manifests unchanged

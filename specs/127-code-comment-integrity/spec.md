@@ -33,10 +33,11 @@ As a team adopting a "pointers-only in code, truth in canonical docs" workflow, 
 - **FR-006**: Support `validators.codeComments` (boolean) and `codeComments` (`mode`, `minProseLines`, `allowExportedDocstrings`, `minBodyChangeRatio`, `diffRef`) in `cli/config.mjs` and `schemas/docguard-config.schema.json`.
 - **FR-007**: Include the CDD minimal-verifiable-comments rule in generated `AGENTS.md` (`cli/writers/doc-generators.mjs`) and support `docguard init --pointers-only` (`cli/commands/init.mjs`, `cli/docguard.mjs`).
 - **FR-008**: Add precision benchmark cases for `CMT001` and `CMT002` in `benchmarks/corpus.json` and `benchmarks/baseline.json`, regenerate `cli/precision-evidence-data.mjs`, and verify zero false positives when running `codeComments` on DocGuard's own `cli/` codebase.
+- **FR-009**: Provide an experimental comment-ablation harness (`benchmarks/agent-context/comment-ablation.mjs`) supporting `none`, `strip-prose`, `pointers-only`, and `inject-drift` modes over disposable fixture copies across JS/TS and Python without mutating any frozen `manifest*.json` or `benchmarks/agent-context/run.mjs`.
 
 ## Success Criteria
 
-- **SC-001**: `tests/code-comment-integrity.test.mjs` verifies `CMT001`, `CMT002`, `CMT003`, `CMT004`, `init --pointers-only`, `AGENTS.md` generation, and verdict contracts end-to-end.
+- **SC-001**: `tests/code-comment-integrity.test.mjs` verifies `CMT001`, `CMT002`, `CMT003`, `CMT004`, `init --pointers-only`, `AGENTS.md` generation, comment ablation (`FR-009`), and verdict contracts end-to-end.
 - **SC-002**: Full `npm test`, `npm run fuzz`, `docguard specs --check`, `docguard anchors --format json`, and `docguard guard --format json` pass with zero errors and zero false positives in `cli/`.
 - **SC-003**: `node benchmarks/run.mjs --baseline benchmarks/baseline.json` passes with `CMT001` and `CMT002` measured in `cli/precision-evidence-data.mjs`.
 - **SC-004**: `schemas/docguard-config.schema.json` and `docs-canonical/` (`ARCHITECTURE.md`, `DATA-MODEL.md`) reflect `codeComments` cleanly.

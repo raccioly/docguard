@@ -200,7 +200,7 @@ All test files live in `tests/` and match the glob `tests/*.test.mjs` — the te
 | REF003 one-word members and operating-system variables in ENV003 (spec 123) | `tests/native-trial-fixes.test.mjs`, `tests/native-declarations.test.mjs` | ✅ |
 | `action.yml` (duplicate mapping keys) | `tests/action-yml.test.mjs` | ✅ |
 | `cli/commands/mcp.mjs` Streamable HTTP transport (sessions, authentication, the Host check and `--allowed-hosts`, the loopback bind rule) | `tests/mcp-http.test.mjs` | ✅ |
-| `cli/scanners/code-comments.mjs`, `cli/validators/code-comments.mjs` (CMT001–CMT004, `codeComments.mode`, `init --pointers-only`, spec 127) | `tests/code-comment-integrity.test.mjs` | ✅ |
+| `cli/scanners/code-comments.mjs`, `cli/validators/code-comments.mjs`, `benchmarks/agent-context/comment-ablation.mjs` (CMT001–CMT004, `codeComments.mode`, `init --pointers-only`, Phase E comment ablation, spec 127) | `tests/code-comment-integrity.test.mjs` | ✅ |
 
 Completion tests cover initial `implemented → verified` delivery, evidence and
 dirty-tree blockers, living-spec `verified → verified` maintenance, and refusal

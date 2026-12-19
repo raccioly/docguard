@@ -28,3 +28,5 @@ Node.js 18+ ES modules with zero new dependencies: JS/TS AST inspection uses `@b
    - Register `codeComments` in `cli/validator-registry.mjs`, `cli/commands/guard.mjs`, `cli/findings.mjs`, `cli/config.mjs`, and `schemas/docguard-config.schema.json`.
    - Add CDD comment rule to `cli/writers/doc-generators.mjs` and `--pointers-only` to `cli/commands/init.mjs` + `cli/docguard.mjs`.
    - Update `benchmarks/corpus.json`, `benchmarks/baseline.json`, `cli/precision-evidence-data.mjs`, `docs-canonical/`, `docs/`, and `CHANGELOG.md`.
+5. **Phase E Comment-Ablation Harness (`benchmarks/agent-context/comment-ablation.mjs`)**:
+   - Provide `none`, `strip-prose`, `pointers-only`, and `inject-drift` AST-safe transformations on disposable copies of frozen fixtures without modifying `benchmarks/agent-context/run.mjs` or `manifest*.json`.
