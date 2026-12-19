@@ -3526,6 +3526,7 @@
           "docguard.code-comment-integrity#FR-006",
           "docguard.code-comment-integrity#FR-007",
           "docguard.code-comment-integrity#FR-008",
+          "docguard.code-comment-integrity#FR-009",
           "docguard.code-comment-integrity#SC-001",
           "docguard.code-comment-integrity#SC-002",
           "docguard.code-comment-integrity#SC-003",
@@ -3536,20 +3537,20 @@
         "artifacts": [
           {
             "path": "specs/127-code-comment-integrity/spec.md",
-            "digest": "sha256:650871b46496b82d926120e0092cbd3b8d3de10d24f37f02ac8cc1151dc6dc8a"
+            "digest": "sha256:569de5b53d4a16d3ab4c70a824b60a3805395d84715618cf48cbb6ebeaaa17b0"
           },
           {
             "path": "specs/127-code-comment-integrity/plan.md",
-            "digest": "sha256:70db77c90ec07c355ebf452291c476f0653cd1dd8b8bfee3e4dce3d3bbfcb5de"
+            "digest": "sha256:f04005659ac319eb7da112fb91a5b3756252b9d2201390b627413f55c2cd4cf1"
           },
           {
             "path": "specs/127-code-comment-integrity/tasks.md",
-            "digest": "sha256:f4bc9a0e794f829b7f0518e222e7417d3e3786c9c598342007eadb4319195db6"
+            "digest": "sha256:836e994f6836aeb036de51b4fcbe1a9e1e763bc2bb4f10582c8c98b17e502031"
           }
         ],
         "taskCompletion": {
-          "checked": 8,
-          "total": 8
+          "checked": 9,
+          "total": 9
         },
         "implementationEvidence": [
           {
@@ -3596,48 +3597,58 @@
             "requirementId": "FR-005",
             "file": "cli/validators/code-comments.mjs",
             "line": 16
+          },
+          {
+            "requirementId": "FR-009",
+            "file": "benchmarks/agent-context/comment-ablation.mjs",
+            "line": 9
           }
         ],
         "testEvidence": [
           {
             "requirementId": "FR-001",
             "file": "tests/code-comment-integrity.test.mjs",
-            "line": 88
+            "line": 90
           },
           {
             "requirementId": "FR-002",
             "file": "tests/code-comment-integrity.test.mjs",
-            "line": 113
+            "line": 115
           },
           {
             "requirementId": "FR-003",
             "file": "tests/code-comment-integrity.test.mjs",
-            "line": 171
+            "line": 173
           },
           {
             "requirementId": "FR-004",
             "file": "tests/code-comment-integrity.test.mjs",
-            "line": 221
+            "line": 223
           },
           {
             "requirementId": "FR-005",
             "file": "tests/code-comment-integrity.test.mjs",
-            "line": 297
+            "line": 299
           },
           {
             "requirementId": "FR-006",
             "file": "tests/code-comment-integrity.test.mjs",
-            "line": 89
+            "line": 91
           },
           {
             "requirementId": "FR-007",
             "file": "tests/code-comment-integrity.test.mjs",
-            "line": 349
+            "line": 351
           },
           {
             "requirementId": "FR-008",
             "file": "tests/code-comment-integrity.test.mjs",
-            "line": 368
+            "line": 370
+          },
+          {
+            "requirementId": "FR-009",
+            "file": "tests/code-comment-integrity.test.mjs",
+            "line": 380
           }
         ]
       }
