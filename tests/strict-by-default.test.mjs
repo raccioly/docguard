@@ -72,7 +72,7 @@ const ALL_KEYS = [
   'docQuality', 'todoTracking', 'schemaSync', 'specKit', 'documentLifecycle', 'specRegistry',
   'docDependency', 'requirementAnchors', 'pathScopedRules', 'docOwnership', 'evidence', 'crossReference',
   'generatedStaleness', 'surfaceSync', 'suppressions', 'diffSuspicion', 'referenceExistence',
-  'apiDocSmells', 'decisionRecords', 'aidlc', 'canonicalSync', 'metricsConsistency', 'glossary',
+  'apiDocSmells', 'decisionRecords', 'aidlc', 'canonicalSync', 'metricsConsistency', 'glossary', 'codeComments',
 ];
 const only = (...keys) => Object.fromEntries(ALL_KEYS.map(k => [k, keys.includes(k)]));
 // The fixture helper pins the lower mode, because most tests here pin pre-strict behavior and name the mode when it matters;
@@ -474,7 +474,7 @@ const MIGRATED = [
   'docsDiff', 'metadataSync', 'docsCoverage', 'docQuality', 'todoTracking', 'schemaSync', 'specKit', 'documentLifecycle',
   'specRegistry', 'docDependency', 'requirementAnchors', 'pathScopedRules', 'docOwnership', 'evidence',
   'crossReference', 'generatedStaleness', 'suppressions', 'diffSuspicion', 'referenceExistence', 'apiDocSmells',
-  'decisionRecords', 'aidlc', 'canonicalSync', 'metricsConsistency', 'glossary',
+  'decisionRecords', 'aidlc', 'canonicalSync', 'metricsConsistency', 'glossary', 'codeComments',
 ];
 
 /** Fixtures per migrated validator: where it applies and is empty, where it does not apply, and the fix applied. */

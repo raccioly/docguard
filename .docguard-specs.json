@@ -2877,7 +2877,7 @@
         "artifacts": [
           {
             "path": "specs/122-benchmarks-and-mcp-retrieval/spec.md",
-            "digest": "sha256:d878ccd96ed3f3f52822f2185482d192f966ec35a4e9f0dc9ee5c08844c9d9ea"
+            "digest": "sha256:d38619b0e105bef19dfe8e3aa808b6beebdd3999222a40e1ea366c9450bd8402"
           },
           {
             "path": "specs/122-benchmarks-and-mcp-retrieval/plan.md",

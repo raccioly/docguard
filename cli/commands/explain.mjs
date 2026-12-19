@@ -244,6 +244,19 @@ const EXPLAINERS = {
     example: 'README.md says "config" on line 7; the glossary row is `| configuration | config | ... |`',
     standard: 'ASD STE100 (one word for one concept)',
   },
+  codeComments: {
+    title: 'Code-Comments — deterministic inline comment integrity (CMT001–CMT004)',
+    what: 'Checks source comments via AST + git diff (spec 127): JSDoc `@param` / Python docstring parameter mismatches against the function signature (CMT001), AST-verified commented-out code blocks (CMT002), and untouched multi-line leading prose comments above heavily modified functions (CMT003). Opt-in `codeComments.mode: "pointers-only"` (CMT004) flags free-form narrative prose blocks in favor of canonical docs + `@implements` pointers.',
+    why: 'Outdated inline comments actively mislead developers and cause LLM reasoning collapse; machine-verified pointers stay anchored while behavioral details live in canonical docs.',
+    triggers: [
+      ['JSDoc @param ... does not match / Python docstring parameter ... does not exist', 'Update or remove the stale parameter doc so it matches the actual function signature.'],
+      ['Commented-out code block', 'Delete the dead commented-out code and rely on git history.'],
+      ['Function ... changed ... while its ... leading comment stayed untouched', 'Update or delete the stale comment, or move behavioral prose to canonical docs with an `@implements <spec>#<REQ>` pointer.'],
+      ['Narrative comment block ... under `pointers-only` mode', 'Move behavioral prose to `docs-canonical/` or `specs/` and leave an `@implements` pointer in code.'],
+    ],
+    example: '`@param legacyTaxRate` on `function total(price, discount)` → CMT001',
+    standard: 'Canonical-Driven Development (spec 127)',
+  },
   apiDocSmells: {
     title: 'API-Doc-Smells — Bloated / Lazy API documentation (APS001/APS002)',
     what: 'Length signals on doc units whose heading is a code signature (HTTP endpoint / function / backticked symbol). Lazy = ≤6 prose words (documented in name only); Bloated = ≥300 words for one unit. Deterministic (F1 0.90/0.95); confidence:low. OFF by default — enable with `validators.apiDocSmells: true`.',
@@ -558,6 +571,7 @@ export const DISPLAY_NAMES = {
   decisionRecords: 'Decision-Records',
   aidlc: 'AI-DLC',
   glossary: 'Glossary',
+  codeComments: 'Code-Comments',
 };
 
 /** Collapse a key / display name to a comparable form: lowercase, alnum only. */

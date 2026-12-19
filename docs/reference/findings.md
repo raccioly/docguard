@@ -28,7 +28,7 @@ A code that accepts an in-place marker shows it below. Inline `docguard:ignore <
 | [Architecture](#architecture-architecture) | ARC001, ARC002, ARC003 |
 | [Canonical-Sync](#canonical-sync-canonicalsync) | CSY001, CSY002, CSY003, CSY004 |
 | [Changelog](#changelog-changelog) | CHG001, CHG002, CHG003 |
-| [codeComments](#codecomments-codecomments) | CMT001, CMT002, CMT003, CMT004 |
+| [Code-Comments](#code-comments-codecomments) | CMT001, CMT002, CMT003, CMT004 |
 | [Cross-Reference](#cross-reference-crossreference) | XRF001, XRF002 |
 | [Decision-Records](#decision-records-decisionrecords) | DEC001, DEC002, DEC003, DEC004, DEC005, DEC006 |
 | [Diff-Suspicion](#diff-suspicion-diffsuspicion) | DSP001 |
@@ -192,7 +192,7 @@ CHANGELOG.md has no `## [version]` headers — it does not follow Keep a Changel
 
 Code files are staged for commit but the changelog is not. Per STANDARD.md, a code change and its changelog entry travel in the same commit.
 
-## codeComments (codeComments)
+## Code-Comments (codeComments)
 
 ### CMT001: Doc-comment parameter mismatches function signature
 

@@ -88,7 +88,7 @@ graph TD
     Commands --> init["init (--wizard · --with)"]
     Commands --> other["diff · fix · trace · sync · reconcile · retire · specs · ignore · ratchet<br/>explain · memory · upgrade · mcp · ci · watch · and more"]
 
-    guard --> Validators["Validators (37)"]
+    guard --> Validators["Validators (38)"]
     generate --> Scanners["Scanners<br/>routes · schemas · doc-tools · speckit · and more"]
     score --> Scoring["Weighted Scoring<br/>8 categories"]
     diagnose --> Validators
@@ -354,7 +354,7 @@ DocGuard ships **29 commands**: the "Daily 5" and 24 situational tools. They cov
 | Command | What It Does |
 |:--------|:-------------|
 | `init`  | Set up a project. `--wizard` is interactive. `--yes` (`-y`) skips the prompts. `--write` writes the scanned docs on day one. `--baseline` freezes the findings that exist on day one. `--with <name>` adds scaffolders |
-| `guard` | Check against canonical docs — 37 validators. `--warnings-exit-zero` exits 0 on warnings. `--fail-on-warning` exits 1 on warnings |
+| `guard` | Check against canonical docs — 38 validators. `--warnings-exit-zero` exits 0 on warnings. `--fail-on-warning` exits 1 on warnings |
 | `diff`  | Show gaps between docs and code (`--since <ref>` for impact mode) |
 | `sync`  | Refresh the doc sections that come from code, including the `module-graph` and `entity-diagram` mermaid diagrams drawn from code. This keeps memory up to date. `--tests` reconciles the TEST-SPEC Source-to-Test Map from disk (add `--write` to apply) |
 | `score` | CDD maturity score for the doc structure (0-100; not a guard verdict; `--alcoa` shows the full ALCOA+ table, and the default output shows one summary line; `--diff` shows the change between refs; `--dora` shows DORA documentation-quality and AI-capability evidence) |
@@ -532,15 +532,15 @@ $ npx docguard-cli generate
 
 ## 🔍 Validators
 
-DocGuard runs **37 automated validators** on every `guard` run. Validators that read source code know the language where their evidence model applies. Validators for the repository and for documents work with any source language.
+DocGuard runs **38 automated validators** on every `guard` run. Validators that read source code know the language where their evidence model applies. Validators for the repository and for documents work with any source language.
 
 > **Counting note:** `guard` prints one row for each check. `Structure` produces a second
 > check (`Doc Sections`) under the same validator key, so the table below has one
 > row more than there are validators. The validator registry (`cli/validator-registry.mjs`)
-> lists the same 38 entries. The published number, 37, is the count of shipped
+> lists the same 39 entries. The published number, 38, is the count of shipped
 > `cli/validators/*.mjs` modules, and tests enforce it. Count those modules, not
-> output rows. This is also why `guard` prints "of 38": Doc Sections has its own
-> row, so there are 37 modules and 38 keys.
+> output rows. This is also why `guard` prints "of 39": Doc Sections has its own
+> row, so there are 38 modules and 39 keys.
 
 | # | Validator | What It Checks | Default |
 |:--|:----------|:--------------|:--------|
@@ -582,6 +582,7 @@ DocGuard runs **37 automated validators** on every `guard` run. Validators that 
 | 36 | **Decision-Records** | ADR status, one-way or dangling supersession, index/record mismatches, and unanswered clarifications or `[Answer]:` tags (DEC001–DEC006). Informational by default | ✅ On |
 | 37 | **AIDLC** | AWS AI-DLC workspaces (`aidlc/spaces/…`, legacy `aidlc-docs/`): traceability targets that no longer exist (AID001), gaps left in completed stages (AID002), unit deliverables removed after the unit (AID003), unreadable records (AID004). Informational by default | ✅ On |
 | 38 | **Glossary** | One term for one concept: documents that use a term the project glossary (`docs/GLOSSARY.md`, a Use / Avoid / Meaning table) says to avoid (GLS001), glossary rows that cannot be read or contradict each other (GLS002, GLS003). Without a glossary, one informational line (GLS004) and `docguard init --with glossary` writes a starter | ✅ On |
+| 39 | **Code-Comments** | Deterministic AST + diff checks for inline comments (`CMT001` stale `@param`/docstring params, `CMT002` commented-out code, `CMT003` untouched prose above changed functions); opt-in `codeComments.mode: "pointers-only"` flags narrative prose blocks (`CMT004`) | ✅ On |
 
 **Per-validator controls** (in `.docguard.json`):
 ```json
