@@ -21,7 +21,7 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: "google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932" # v2.7.1
+    uses: "google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@a2b667c3c1f146327c5e3ec33cc24173895ae77e" # v2.8.0
 
   osv-scan-scheduled:
     if: github.event_name != 'pull_request'
@@ -29,7 +29,7 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: "google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932" # v2.7.1
+    uses: "google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@a2b667c3c1f146327c5e3ec33cc24173895ae77e" # v2.8.0
 
   websec:
     # Dogfoods raccioly/websec-validator: SCA + secrets + IaC misconfig in one
@@ -58,7 +58,7 @@ jobs:
       # while GitHub release downloads on the same runners kept working.
       - name: Install Trivy
         env:
-          TRIVY_VERSION: 0.76.1
+          TRIVY_VERSION: 0.77.0
         run: |
           cd "$RUNNER_TEMP"
           base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
@@ -72,7 +72,7 @@ jobs:
 
       - name: Install OSV-Scanner
         env:
-          OSV_VERSION: v2.6.0
+          OSV_VERSION: v2.8.0
         run: |
           base="https://github.com/google/osv-scanner/releases/download/${OSV_VERSION}"
           curl -sSfL -o osv-scanner "${base}/osv-scanner_linux_amd64"
@@ -83,7 +83,7 @@ jobs:
           sudo install -m 0755 osv-scanner /usr/local/bin/osv-scanner
 
       - name: websec-validator
-        uses: raccioly/websec-validator@d3151ea84d270f81476ff4d28c8e483ef2e12170 # v0.27.1
+        uses: raccioly/websec-validator@61813af34a9dbb6be4b39d9334a8019a3684e28c # v0.28.0
         with:
           scan: "true"
           scanners: "trivy,osv-scanner"
@@ -92,10 +92,6 @@ jobs:
           # committed findings-ledger.json baseline and gate only on NEW findings)
           # once a few runs have been read.
           fail-on: ""
-          # Disabled pending a websec-validator fix: 6 of its 28 results carry no
-          # `locations` (4x websec/iac from Trivy's Dockerfile checks, plus
-          # websec/incomplete-hsts and websec/csrf, which are absence-of-header
-          # findings with nothing to anchor to). Code Scanning rejects the whole
-          # upload with "locationFromSarifResult: expected at least one location".
-          # Re-enable once every result carries a location.
-          upload-sarif: "false"
+          # Re-enabled on v0.28.0: verified locally that all emitted SARIF
+          # results carry valid locations for Code Scanning upload.
+          upload-sarif: "true"

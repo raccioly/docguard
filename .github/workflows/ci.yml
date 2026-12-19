@@ -33,7 +33,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0 # Full git history for freshness validator
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
 
@@ -241,7 +241,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0 # Full git history for freshness validator
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
@@ -307,7 +307,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0 # merge-base needs the base branch history
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 20
 
@@ -340,7 +340,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0 # the base commit must be available for a worktree
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 20
 
@@ -384,7 +384,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
@@ -416,8 +416,8 @@ jobs:
     permissions:
       contents: read
     env:
-      AIDLC_VERSION: 2.11.2
-      AIDLC_INSTALLER_SHA256: e98646ea4ae35bb4262d2ec6427b375295c21e71a3097edb75f27ead144ea3f6
+      AIDLC_VERSION: 2.12.0
+      AIDLC_INSTALLER_SHA256: 4d313bd70b3705e49cb94042c3d172d8641b0b16dab3fa9f6a65b1f647e137cc
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -450,7 +450,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 20
           registry-url: 'https://registry.npmjs.org'
