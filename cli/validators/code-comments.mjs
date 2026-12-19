@@ -108,6 +108,34 @@ export function applies(projectDir, config = {}) {
   return { applies: true, evidence: `${files.length} product source file(s) present` };
 }
 
+function mayNeedJsAstInVerifiedMode(content) {
+  if (content.includes('@param')) return true;
+  let consecLine = 0;
+  let pos = 0;
+  const len = content.length;
+  while (pos < len) {
+    let nl = content.indexOf('\n', pos);
+    if (nl === -1) nl = len;
+    const slashIdx = content.indexOf('//', pos);
+    if (slashIdx !== -1 && slashIdx < nl) {
+      consecLine++;
+      if (consecLine >= 3) return true;
+    } else {
+      consecLine = 0;
+    }
+    let blockIdx = content.indexOf('/*', pos);
+    while (blockIdx !== -1 && blockIdx < nl) {
+      if (content.charCodeAt(blockIdx + 2) !== 42 /* '*' */) {
+        const close = content.indexOf('*/', blockIdx + 2);
+        if (close === -1 || close > nl) return true;
+      }
+      blockIdx = content.indexOf('/*', blockIdx + 2);
+    }
+    pos = nl + 1;
+  }
+  return false;
+}
+
 export function validateCodeComments(projectDir, config = {}) {
   const cfg = config.codeComments && typeof config.codeComments === 'object' ? config.codeComments : {};
   const mode = cfg.mode === 'pointers-only' ? 'pointers-only' : 'verified';
@@ -138,18 +166,31 @@ export function validateCodeComments(projectDir, config = {}) {
 
   const pyEntries = [];
   const fileContents = new Map();
+  const findings = [];
+  let passed = 0;
+  let total = 0;
+
   for (const f of files) {
+    if (mode === 'verified' && !JS_TS_EXTS.has(f.ext) && !PY_EXTS.has(f.ext)) {
+      total++;
+      passed++;
+      continue;
+    }
     let content;
     try { content = readFileSync(f.fullPath, 'utf8'); } catch { continue; }
+    if (mode === 'verified' && JS_TS_EXTS.has(f.ext)) {
+      const changedLines = diffMap.get(f.relPath);
+      if ((!changedLines || changedLines.size === 0) && !mayNeedJsAstInVerifiedMode(content)) {
+        total++;
+        passed++;
+        continue;
+      }
+    }
     fileContents.set(f.relPath, { ...f, content });
     if (PY_EXTS.has(f.ext)) pyEntries.push({ relPath: f.relPath, content });
   }
 
   const pyScan = pyEntries.length > 0 ? scanPythonCodeCommentsBatch(pyEntries) : { available: false, results: new Map() };
-
-  const findings = [];
-  let passed = 0;
-  let total = 0;
 
   for (const entry of fileContents.values()) {
     const { relPath, ext, content } = entry;

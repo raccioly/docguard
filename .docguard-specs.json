@@ -3490,12 +3490,12 @@
       "path": "specs/127-code-comment-integrity/spec.md",
       "reviewed": {
         "lifecycle": {
-          "approval": "draft",
-          "delivery": "planned",
+          "approval": "approved",
+          "delivery": "implemented",
           "context": "current",
           "retirementReason": null,
           "storage": "working_tree",
-          "persistenceModel": null
+          "persistenceModel": "living"
         },
         "relations": {
           "extends": [],
@@ -3505,7 +3505,11 @@
           "supersededBy": []
         },
         "scope": {
-          "canonicalDocs": [],
+          "canonicalDocs": [
+            "docs-canonical/ARCHITECTURE.md",
+            "docs-canonical/DATA-MODEL.md",
+            "docs-canonical/TEST-SPEC.md"
+          ],
           "assetPaths": [
             "benchmarks/fixtures/code-comments-dead-code/",
             "benchmarks/fixtures/code-comments-param/"
@@ -3628,7 +3632,7 @@
           {
             "requirementId": "FR-005",
             "file": "tests/code-comment-integrity.test.mjs",
-            "line": 299
+            "line": 301
           },
           {
             "requirementId": "FR-006",
@@ -3638,17 +3642,17 @@
           {
             "requirementId": "FR-007",
             "file": "tests/code-comment-integrity.test.mjs",
-            "line": 351
+            "line": 353
           },
           {
             "requirementId": "FR-008",
             "file": "tests/code-comment-integrity.test.mjs",
-            "line": 370
+            "line": 372
           },
           {
             "requirementId": "FR-009",
             "file": "tests/code-comment-integrity.test.mjs",
-            "line": 380
+            "line": 382
           }
         ]
       }

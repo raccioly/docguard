@@ -251,6 +251,8 @@ describe('Spec 127: Code Comment Integrity (docguard.code-comment-integrity)', (
       ].join('\n'),
     });
     fixtureGit(dir, ['init', '-q', '-b', 'main']);
+    fixtureGit(dir, ['config', 'user.email', 'test@example.com']);
+    fixtureGit(dir, ['config', 'user.name', 'Tester']);
     fixtureGit(dir, ['add', '-A']);
     fixtureGit(dir, ['commit', '-qm', 'initial']);
 
