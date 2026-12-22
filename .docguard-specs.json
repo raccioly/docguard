@@ -7243,7 +7243,7 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "28fe5c6b83a60efc66e8609538a68a4f38a850b2",
+          "lastReviewedRevision": "b34d9eaef38c6e7d09970c091b6dfabb8f4a5287",
           "outcomes": [
             {
               "revision": "053ecd8c466840a3c00a1a733f5f17ee2c388a12",
@@ -7637,6 +7637,65 @@
                 "role": "maintainer-agent",
                 "model": "claude-opus-5-5"
               }
+            },
+            {
+              "revision": "b34d9eaef38c6e7d09970c091b6dfabb8f4a5287",
+              "reason": "The English identity test no longer compares measuredOnVersion and measuredOnRunningVersion, which change with the release version (PR 767). Every structural field is still compared; the full suite passes at 0.55.0 and on a simulated 0.56.0 cut.",
+              "evidence": [
+                "cli/authoring-contract.mjs",
+                "cli/config.mjs",
+                "cli/scanners/as-built.mjs",
+                "cli/scanners/lifecycle-status.mjs",
+                "cli/scanners/speckit.mjs",
+                "cli/shared-doc-language.mjs",
+                "cli/shared-labels.mjs",
+                "cli/shared-prose-words.mjs",
+                "cli/shared-requirement-ids.mjs",
+                "cli/shared-scaffold.mjs",
+                "cli/shared.mjs",
+                "cli/validators/changelog.mjs",
+                "cli/validators/decision-records.mjs",
+                "cli/validators/doc-quality.mjs",
+                "cli/validators/docs-coverage.mjs",
+                "cli/validators/environment.mjs",
+                "cli/validators/structure.mjs",
+                "cli/validators/test-spec.mjs",
+                "cli/writers/generate-io.mjs",
+                "cli/writers/mechanical.mjs",
+                "cli/writers/sections.mjs",
+                "docs-canonical/ARCHITECTURE.md",
+                "docs-canonical/TEST-SPEC.md",
+                "tests/config.test.mjs",
+                "tests/document-languages-changelog.test.mjs",
+                "tests/document-languages-compat.test.mjs",
+                "tests/document-languages-decisions.test.mjs",
+                "tests/document-languages-english-identity-stage2.test.mjs",
+                "tests/document-languages-english-identity.test.mjs",
+                "tests/document-languages-explain.test.mjs",
+                "tests/document-languages-fixtures.test.mjs",
+                "tests/document-languages-generate.test.mjs",
+                "tests/document-languages-labels-review.test.mjs",
+                "tests/document-languages-metrics-wordlists.test.mjs",
+                "tests/document-languages-metrics.test.mjs",
+                "tests/document-languages-naming.test.mjs",
+                "tests/document-languages-nfc.test.mjs",
+                "tests/document-languages-r1-coverage.test.mjs",
+                "tests/document-languages-registry.test.mjs",
+                "tests/document-languages-requirements.test.mjs",
+                "tests/document-languages-sections.test.mjs",
+                "tests/document-languages-speckit.test.mjs",
+                "tests/document-languages-strict.test.mjs",
+                "tests/document-languages-structure.test.mjs",
+                "tests/document-languages-verification.test.mjs",
+                "tests/document-languages-writers.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "maintainer-agent",
+                "model": "claude-opus-5-6"
+              }
             }
           ]
         }
@@ -7682,7 +7741,7 @@
         "artifacts": [
           {
             "path": "specs/104-document-languages/spec.md",
-            "digest": "sha256:f35c8d8bc5d9637a6c218d5b2957414a4c011de261267edecd86d50514f3a6f0"
+            "digest": "sha256:43aff983cd650f8f41737efc442d430e2d4f2c9affb90dca4d3af4a4afbc4816"
           },
           {
             "path": "specs/104-document-languages/plan.md",
