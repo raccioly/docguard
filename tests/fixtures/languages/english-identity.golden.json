@@ -503,9 +503,7 @@
               0.206543,
               1
             ],
-            "quotable": false,
-            "measuredOnVersion": "0.55.0",
-            "measuredOnRunningVersion": true
+            "quotable": false
           },
           "parserTier": "not-applicable",
           "message": "Source-to-Test Map: source file `src/missing.js` not found on disk — stale entry?",

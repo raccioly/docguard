@@ -101,6 +101,14 @@ function writeProject(files) {
   return dir;
 }
 
+/**
+ * Which version the precision evidence was measured on, and whether that is the
+ * running version. Both change with the release version or a new measurement,
+ * never with a label, so a golden that held them would fail the release cut.
+ */
+const VERSION_KEYS = ['measuredOnVersion', 'measuredOnRunningVersion'];
+const withoutVersionKeys = value => JSON.parse(JSON.stringify(value, (key, item) => (VERSION_KEYS.includes(key) ? undefined : item)));
+
 /** The structural results of one project, with nothing volatile in them. */
 function snapshot(dir) {
   const config = loadConfig(dir);
@@ -133,7 +141,7 @@ function collect(only = null) {
   const out = {};
   for (const [name, files] of Object.entries(CASES)) out[name] = snapshot(writeProject(files));
   for (const [name, dir] of shippedProjects()) if (!only || only.includes(name)) out[name] = snapshot(dir);
-  return JSON.parse(JSON.stringify(out));
+  return withoutVersionKeys(out);
 }
 
 describe('English identity without docs.language (T009)', () => {
@@ -147,6 +155,11 @@ describe('English identity without docs.language (T009)', () => {
     const actual = collect(Object.keys(golden));
     assert.deepEqual(Object.keys(actual).sort(), Object.keys(golden).sort());
     for (const name of Object.keys(golden)) assert.deepEqual(actual[name], golden[name], `${name} changed for an English project`);
+  });
+
+  it('the golden holds nothing that changes with the release version', () => {
+    const golden = readFileSync(GOLDEN, 'utf8');
+    for (const key of VERSION_KEYS) assert.ok(!golden.includes(`"${key}"`), `${key} is in the golden; the next release cut would fail`);
   });
 });
 
