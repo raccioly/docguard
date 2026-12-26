@@ -5,6 +5,7 @@
  * @req SC-K5-002 — the fast subset includes Docs-Sync, Environment, API-Surface
  * @req SC-K5-003 — non-lite validators are reported as 'skipped'
  * @req SC-K5-004 — the lite set itself stays unchanged across releases
+ * @req docguard.pending-change-and-backup-fixes#FR-003 — Diff-Suspicion belongs to the lite set
  */
 import { makeTempDir } from './helpers/temp-dir.mjs';
 import { describe, it, afterEach } from 'node:test';
@@ -72,7 +73,7 @@ describe('liteValidatorsConfig — never silently drops severity=high validators
 
   it('explicitly disables newer non-lite validators by default', () => {
     const v = liteValidatorsConfig({});
-    for (const key of ['documentLifecycle', 'specRegistry', 'diffSuspicion', 'referenceExistence', 'apiDocSmells', 'surfaceSync']) {
+    for (const key of ['documentLifecycle', 'specRegistry', 'referenceExistence', 'apiDocSmells', 'surfaceSync']) {
       assert.equal(v[key], false, `${key} must not leak into the lite profile`);
     }
   });

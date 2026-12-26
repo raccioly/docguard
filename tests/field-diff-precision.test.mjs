@@ -201,7 +201,7 @@ it('does not infer use from optionality or carry subjects across sentences', t =
   assert.deepEqual(diffTechStack(dir).onlyInDocs, ['Terraform']);
 });
 
-it('suppresses only AST-equivalent JS revisions when removed prose overlaps docs', t => {
+it('a removed JS comment is no evidence, with or without a code edit, and a removed declaration still is', t => {
   const docs = { 'docs-canonical/API.md': 'src/session.js exposes refreshCredential() for rotating sessions.' };
   const before = '// rotating sessions\nexport function refreshCredential() { return 1; }\n';
   const same = revisions(t, 'src/session.js', before,
@@ -209,7 +209,10 @@ it('suppresses only AST-equivalent JS revisions when removed prose overlaps docs
   assert.deepEqual(validateDiffSuspicion(same).findings, []);
   const changed = revisions(t, 'src/session.js', before,
     'export function refreshCredential() { return 2; }\n', docs);
-  assert.ok(validateDiffSuspicion(changed).findings.some(f => f.code === 'DSP001'));
+  // docguard.pending-change-and-backup-fixes#FR-005 (issue 769): this case used to report the comment's words.
+  assert.deepEqual(validateDiffSuspicion(changed).findings, []);
+  const removed = revisions(t, 'src/session.js', before, 'export function other() { return 2; }\n', docs);
+  assert.ok(validateDiffSuspicion(removed).findings.some(f => f.code === 'DSP001'));
 });
 
 it('negates all items in an explicit unused list without hiding later assertions', t => {

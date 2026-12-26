@@ -34,7 +34,7 @@ import { detectAgentMode, isSpecKitInitialized } from '../ensure-skills.mjs';
 import { readAgentSurface, agentCommand, commandHint } from '../agent-surface.mjs';
 import { findConstitution } from '../scanners/speckit.mjs';
 import { checkUpgradeStatus } from './upgrade.mjs';
-import { changedFilesSince, isGitRepo, listTrackedFiles, workingTreeChangedFiles } from '../shared-git.mjs';
+import { changedFilesSince, hasPendingTrackedChanges, isGitRepo, listTrackedFiles, workingTreeChangedFiles } from '../shared-git.mjs';
 import { claimDocumentsNotSupported, extractSemanticClaims } from '../scanners/semantic-claims.mjs';
 import { toSarif } from '../writers/sarif.mjs';
 import { toJUnit } from '../writers/junit.mjs';
@@ -1091,6 +1091,9 @@ export function liteValidatorsConfig(config = {}) {
     if (!enabled && (resolveSeverity(config, policy) === 'high' || exactHighValidators.has(k)) && userSwitch !== false) {
       enabled = true;
     }
+    // As in a full guard: an explicit `false` turns a validator off, and strict does not honor it.
+    // @implements docguard.pending-change-and-backup-fixes#FR-003
+    if (enabled && userSwitch === false && resolveEnforcement(config).mode !== 'strict') enabled = false;
     out[k] = enabled;
   }
   return out;
@@ -1104,13 +1107,18 @@ export function runGuard(projectDir, config, flags) {
   // fast subset (Docs-Sync, Environment, API-Surface). Designed for husky/
   // lefthook hooks; expects to finish in under 2 seconds.
   if (flags.changedOnly) {
-    // Compute the set of changed files since the given ref (default HEAD~1 —
-    // the pre-commit common case: "files changed in this commit vs the last
-    // committed state"). Validators that opt into `config.changedFiles` can
-    // scope to this list; others run normally over the whole tree.
-    const ref = flags.since || 'HEAD~1';
+    // Compute the set of changed files. Validators that opt into
+    // `config.changedFiles` can scope to this list; others run normally over
+    // the whole tree. In a pre-commit hook the commit being made is still in
+    // the index and the working tree, so pending tracked changes are compared
+    // with HEAD. Otherwise the range is `--since`, or the last commit.
+    // @implements docguard.pending-change-and-backup-fixes#FR-004
+    const pending = !flags.since && isGitRepo(projectDir) && hasPendingTrackedChanges(projectDir);
+    const ref = flags.since || (pending ? 'HEAD' : 'HEAD~1');
     let changed = [];
-    if (isGitRepo(projectDir)) {
+    if (pending) {
+      changed = workingTreeChangedFiles(projectDir);
+    } else if (isGitRepo(projectDir)) {
       const wt = !flags.since ? workingTreeChangedFiles(projectDir) : [];
       const sinceFiles = changedFilesSince(projectDir, ref);
       changed = wt.length > 0 ? [...new Set([...wt, ...sinceFiles])] : sinceFiles;
@@ -1124,11 +1132,13 @@ export function runGuard(projectDir, config, flags) {
       ...config,
       validators: liteVals,
       changedFiles: changed,
-      changedSinceRef: ref,
+      // Null in a pending run: there is no committed range, only the working-tree diff.
+      changedSinceRef: pending ? null : ref,
+      changedInWorkingTree: pending,
     };
     const label = changed.length > 0
-      ? `${changed.length} file(s) changed since ${ref}`
-      : `no changes since ${ref} — running all ${CHANGED_ONLY_VALIDATORS.length} lite validators on full tree`;
+      ? `${changed.length} file(s) changed since ${ref}${pending ? ' (staged, unstaged and untracked)' : ''}`
+      : `${pending ? 'only deletions' : 'no changes'} since ${ref} — running all ${CHANGED_ONLY_VALIDATORS.length} lite validators on full tree`;
     const escalatedNote = escalated.length > 0
       ? ` ${c.yellow}+ ${escalated.length} high-severity validator(s): ${escalated.join(', ')}${c.reset}`
       : '';

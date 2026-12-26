@@ -192,7 +192,7 @@ const EXPLAINERS = {
   },
   diffSuspicion: {
     title: 'Diff-Suspicion — docs describing code that just changed (DSP001)',
-    what: 'Change-driven. For each code file changed since the ref (`config.changedSinceRef`, else HEAD~1), flags a canonical doc or agent-instruction file that BOTH references the file (path/`module`) AND shares domain tokens that were removed/replaced in the diff. Deterministic diff-overlap rule (arXiv 2010.01625, F1 74.7); confidence:low.',
+    what: 'Change-driven. For each code file changed in the compared range (HEAD~1..HEAD; under `--changed-only`, `--since`, or HEAD to the working tree when tracked files have pending changes), flags a canonical doc or agent-instruction file that BOTH references the file (path/`module`) AND shares domain tokens that were removed/replaced in the diff. Words of a removed JS/TS/Python comment do not count. Deterministic diff-overlap rule (arXiv 2010.01625, F1 74.7); confidence:low.',
     why:  'A doc that talks about a symbol the code just deleted is the highest-signal, lowest-cost drift class — and it is exactly what whole-repo scans miss but a diff makes obvious.',
     triggers: [
       ['describes X, which just had … removed/changed', 'Re-read the doc against the current file; the removed symbols may now be wrong. Suppress the pairing if it is a false positive.'],

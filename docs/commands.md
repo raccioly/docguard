@@ -83,6 +83,13 @@ With `--format json|sarif|junit`, stdout is only the artifact. The
 `--changed-only` note ("N file(s) changed since HEAD~1") goes to stderr in those
 formats.
 
+**What `--changed-only` compares.** With `--since <ref>`, it compares `<ref>` with
+`HEAD`. Without it, when a tracked file differs from `HEAD` (staged or not), it
+compares `HEAD` with the working tree, so a pre-commit hook checks the commit you
+are making. When no tracked file differs, it compares `HEAD~1` with `HEAD`. In CI,
+pass `--since`: a build step that changes a tracked file would otherwise change
+the range.
+
 When issues are found, guard outputs: `Run docguard diagnose to get AI fix prompts.`
 
 **JSON output includes:**
@@ -302,7 +309,7 @@ The same scanners that `guard` and `diff` use read back what `generate` writes. 
   links the doc to code for TRC002.
 - `generate` writes the id marker under each required heading of the documents it creates. It uses the language of `docs.language` when it has a built-in set (see [Documents in other languages](languages.md)). A document that exists is left alone unless `--force` is given. `generate --plan --write` and `generate --spec` do the same for the headings they write.
 - `generate --plan --write` writes an H2 heading for each section it creates. If the document already has a heading for it (the init template's `## Tech Stack`), it puts the section under that heading. The structure checks then find their sections.
-- Re-running `generate --plan --write` only inserts missing sections and refreshes unpinned code sections. It never replaces prose in a `source=human` section and skips `pinned` sections. A document that DocGuard wrote (marked `docguard:generated true`, or an init template nobody edited) gets no `.bak` when every byte outside its code sections is unchanged. Your own documents, and any other change, keep their `.bak`.
+- Re-running `generate --plan --write` only inserts missing sections and refreshes unpinned code sections. It never replaces prose in a `source=human` section and skips `pinned` sections. A document that DocGuard wrote (marked `docguard:generated true`, or an init template nobody edited) gets no `.bak` when every byte outside its code sections is unchanged. Your own documents, and any other change, keep their `.bak`. A later write adds a timestamped copy (`<file>.<timestamp>.bak`) only when it would replace content that neither `HEAD` nor another copy holds. DocGuard never deletes a backup.
 
 #### What the JS/TS scanners read
 

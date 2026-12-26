@@ -7,10 +7,11 @@
  * motion, zero behavior change.
  */
 
-import { existsSync, lstatSync, realpathSync, readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { existsSync, lstatSync, realpathSync, readFileSync, readdirSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { resolve, dirname, basename, join, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inspectSections } from './sections.mjs';
+import { committedBytes } from '../shared-git.mjs';
 import { labelContext } from '../shared-labels.mjs';
 import { languageReadyScaffold } from '../shared-scaffold.mjs';
 
@@ -41,6 +42,31 @@ export function isDocguardAuthored(docPath, content) {
   } catch { return false; }
 }
 
+const BACKUP_STAMP_RE = /^\.\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.bak$/;
+
+/**
+ * Can `filePath`'s content be recovered without one more timestamped backup?
+ * Only when that is certain: an earlier timestamped backup holds the same
+ * bytes, HEAD holds them for this path, or the write keeps every line of a
+ * Markdown document outside the section bodies DocGuard regenerates. A copy
+ * per run otherwise filled a documentation directory (issue 769). Backups are
+ * skipped, never deleted: one can be the only copy of an uncommitted edit.
+ * @implements docguard.pending-change-and-backup-fixes#FR-001
+ */
+function alreadyRecoverable(filePath, content, nextContent) {
+  if (nextContent !== null && /\.md$/i.test(filePath) && preservesUnownedContent(content, nextContent)) return true;
+  const bytes = readFileSync(filePath);
+  const dir = dirname(filePath);
+  const name = basename(filePath);
+  for (const sibling of readdirSync(dir)) {
+    if (!sibling.startsWith(name) || !BACKUP_STAMP_RE.test(sibling.slice(name.length))) continue;
+    const path = join(dir, sibling);
+    const stat = lstatSync(path);
+    if (stat.isFile() && stat.size === bytes.length && readFileSync(path).equals(bytes)) return true;
+  }
+  return Boolean(committedBytes(filePath)?.equals(bytes));
+}
+
 /**
  * Create a .bak backup of an existing file before --force overwrites it.
  * Only backs up if the file exists and has content.
@@ -65,6 +91,7 @@ export function backupFile(filePath, nextContent = null) {
     if (existsSync(bak)) {
       const prior = readFileSync(bak, 'utf-8');
       if (prior !== content) {
+        if (alreadyRecoverable(filePath, content, nextContent)) return;
         const stamp = new Date().toISOString().replace(/[:.]/g, '-');
         copyFileSync(filePath, `${filePath}.${stamp}.bak`);
         return;
