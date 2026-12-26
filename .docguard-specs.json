@@ -18155,7 +18155,7 @@
         "artifacts": [
           {
             "path": "specs/128-pending-change-and-backup-fixes/spec.md",
-            "digest": "sha256:2b28e7275be34ee38749c0d8fe273db7c9f3f9efa59b232d25ee551d4b8556ff"
+            "digest": "sha256:ca3b3233154cf788b2cce92d08c92a43743ffee8c3afd5e78fce4dfd81e2dc81"
           },
           {
             "path": "specs/128-pending-change-and-backup-fixes/plan.md",
