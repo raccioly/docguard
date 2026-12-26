@@ -18156,6 +18156,11 @@
           },
           {
             "requirementId": "FR-003",
+            "file": "tests/changed-only.test.mjs",
+            "line": 8
+          },
+          {
+            "requirementId": "FR-003",
             "file": "tests/pending-change-and-backup-fixes.test.mjs",
             "line": 6
           },

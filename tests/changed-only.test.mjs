@@ -5,6 +5,7 @@
  * @req SC-K5-002 — the fast subset includes Docs-Sync, Environment, API-Surface
  * @req SC-K5-003 — non-lite validators are reported as 'skipped'
  * @req SC-K5-004 — the lite set itself stays unchanged across releases
+ * @req docguard.pending-change-and-backup-fixes#FR-003 — Diff-Suspicion belongs to the lite set
  */
 import { makeTempDir } from './helpers/temp-dir.mjs';
 import { describe, it, afterEach } from 'node:test';
