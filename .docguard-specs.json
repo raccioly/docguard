@@ -18100,7 +18100,7 @@
           },
           {
             "path": "specs/128-pending-change-and-backup-fixes/plan.md",
-            "digest": "sha256:53a8a4780c630109676a0804cb2bd84277ce23f7f914f6e5c671cb5faf610781"
+            "digest": "sha256:745b0b620842e293b9dcb447ac3c922ae89461d76804a384f21de469c356b1a9"
           },
           {
             "path": "specs/128-pending-change-and-backup-fixes/tasks.md",
@@ -18143,7 +18143,33 @@
             "line": 249
           }
         ],
-        "testEvidence": []
+        "testEvidence": [
+          {
+            "requirementId": "FR-001",
+            "file": "tests/pending-change-and-backup-fixes.test.mjs",
+            "line": 4
+          },
+          {
+            "requirementId": "FR-002",
+            "file": "tests/pending-change-and-backup-fixes.test.mjs",
+            "line": 5
+          },
+          {
+            "requirementId": "FR-003",
+            "file": "tests/pending-change-and-backup-fixes.test.mjs",
+            "line": 6
+          },
+          {
+            "requirementId": "FR-004",
+            "file": "tests/pending-change-and-backup-fixes.test.mjs",
+            "line": 7
+          },
+          {
+            "requirementId": "FR-005",
+            "file": "tests/pending-change-and-backup-fixes.test.mjs",
+            "line": 8
+          }
+        ]
       }
     },
     {

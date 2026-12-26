@@ -12,7 +12,7 @@ Node.js ESM CLI, no new dependency, no configuration change. JavaScript and Type
 
 ## Project Structure
 
-New: `tests/pending-change-and-backup-fixes.test.mjs`. Changed: `cli/writers/generate-io.mjs`, `cli/scanners/speckit.mjs`, `cli/validator-registry.mjs`, `cli/commands/guard.mjs`, `cli/shared-git.mjs`, `cli/validators/diff-suspicion.mjs`, `cli/commands/explain.mjs`, `cli/findings.mjs`, the guides, CHANGELOG, `tests/changed-only.test.mjs` (Diff-Suspicion joins the pinned set).
+New: `tests/pending-change-and-backup-fixes.test.mjs`. Changed: `cli/writers/generate-io.mjs`, `cli/scanners/speckit.mjs`, `cli/validator-registry.mjs`, `cli/commands/guard.mjs`, `cli/shared-git.mjs`, `cli/validators/diff-suspicion.mjs`, `cli/commands/explain.mjs`, `cli/findings.mjs`, the guides, CHANGELOG, `tests/changed-only.test.mjs` (Diff-Suspicion joins the pinned set), `tests/field-diff-precision.test.mjs` (decision 6).
 
 ## Changes
 
@@ -32,3 +32,4 @@ New: `tests/pending-change-and-backup-fixes.test.mjs`. Changed: `cli/writers/gen
 3. **Working tree, not index.** Every other `--changed-only` validator reads the documents and code on disk, so one run compares one state.
 4. **`changedSinceRef` is null in a pending run.** `HEAD` would make Code-Comments run `git diff HEAD HEAD`. With null it already reads only the working-tree diff.
 5. **Only the removed side is filtered.** A word that an added comment repeats still cancels a removal, as before, so FR-005 cannot create a finding.
+6. **One existing test changes its expectation.** `tests/field-diff-precision.test.mjs` expected DSP001 when a comment is removed and one returned number changes, which is the false positive in the report. It now expects no finding there, and a finding when the documented function is removed.
