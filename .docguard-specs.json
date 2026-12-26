@@ -18096,7 +18096,7 @@
         "artifacts": [
           {
             "path": "specs/128-pending-change-and-backup-fixes/spec.md",
-            "digest": "sha256:e551936908e5db871802c05e660773b0a0b8c30aa193ee7909432b5c4e147b2f"
+            "digest": "sha256:2b28e7275be34ee38749c0d8fe273db7c9f3f9efa59b232d25ee551d4b8556ff"
           },
           {
             "path": "specs/128-pending-change-and-backup-fixes/plan.md",
@@ -18104,11 +18104,11 @@
           },
           {
             "path": "specs/128-pending-change-and-backup-fixes/tasks.md",
-            "digest": "sha256:e44c356ba4504603e2027b6d00946a376d03d1e3f22ab1ed802af35b68d45335"
+            "digest": "sha256:8d98a805205b9f7343823e33f97a3304c5853a7c25e3a70cc293603002a844eb"
           }
         ],
         "taskCompletion": {
-          "checked": 0,
+          "checked": 6,
           "total": 7
         },
         "implementationEvidence": [

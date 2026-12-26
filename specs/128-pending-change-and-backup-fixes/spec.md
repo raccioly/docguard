@@ -60,4 +60,7 @@
 
 ## Implementation Outcomes
 
-To be recorded after verification.
+- **SC-001**: `tests/pending-change-and-backup-fixes.test.mjs`: 29 tests. The behavior tests failed on main c1c4849 and pass on this branch. The controls that main can run pass on both.
+- **SC-002**: The full suite passes by exit code. DocGuard's own guard exits 2, as on main, with the same warnings. `npm run budget` against main passes every metric.
+- **SC-003**: A hermetic A/B of the full guard against main on DocGuard and 51 local projects (fresh `clone --local` per CLI): no exit code and no finding changed (4,467 findings on both sides). No project's last commit removes a comment that a document overlaps, so DSP001 was also compared over the last 3, 10 and 30 commits of each project: 211 findings on main, 168 on this branch, none added. The sampled removals (five projects) shared only words of removed comments with the document.
+- **SC-004**: In all 52 projects, the pending `--changed-only` run reports the same DSP001 documents as the full guard on the committed tree (7 findings).
