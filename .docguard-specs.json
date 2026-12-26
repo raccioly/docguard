@@ -816,7 +816,7 @@
           {
             "requirementId": "FR-005",
             "file": "cli/scanners/speckit.mjs",
-            "line": 1171
+            "line": 1152
           }
         ],
         "testEvidence": [
@@ -3199,7 +3199,7 @@
           {
             "requirementId": "FR-021",
             "file": "cli/scanners/speckit.mjs",
-            "line": 1433
+            "line": 1414
           },
           {
             "requirementId": "FR-022",
@@ -4622,7 +4622,7 @@
           {
             "requirementId": "FR-008",
             "file": "cli/shared-git.mjs",
-            "line": 530
+            "line": 572
           },
           {
             "requirementId": "FR-009",
@@ -5534,17 +5534,17 @@
           {
             "requirementId": "FR-004",
             "file": "cli/scanners/speckit.mjs",
-            "line": 1407
+            "line": 1388
           },
           {
             "requirementId": "FR-004",
             "file": "cli/scanners/speckit.mjs",
-            "line": 1437
+            "line": 1418
           },
           {
             "requirementId": "FR-005",
             "file": "cli/validators/diff-suspicion.mjs",
-            "line": 143
+            "line": 144
           }
         ],
         "testEvidence": [
@@ -7895,7 +7895,7 @@
           {
             "requirementId": "FR-015",
             "file": "cli/scanners/speckit.mjs",
-            "line": 1435
+            "line": 1416
           },
           {
             "requirementId": "FR-016",
@@ -7945,7 +7945,7 @@
           {
             "requirementId": "FR-023",
             "file": "cli/writers/generate-io.mjs",
-            "line": 27
+            "line": 28
           },
           {
             "requirementId": "FR-024",
@@ -10881,7 +10881,7 @@
           {
             "requirementId": "FR-008",
             "file": "cli/shared-git.mjs",
-            "line": 602
+            "line": 644
           },
           {
             "requirementId": "FR-009",
@@ -12354,7 +12354,7 @@
           {
             "requirementId": "FR-009",
             "file": "cli/writers/generate-io.mjs",
-            "line": 233
+            "line": 260
           },
           {
             "requirementId": "FR-010",
@@ -13468,12 +13468,12 @@
           {
             "requirementId": "FR-001",
             "file": "cli/shared-git.mjs",
-            "line": 754
+            "line": 796
           },
           {
             "requirementId": "FR-003",
             "file": "cli/shared-git.mjs",
-            "line": 755
+            "line": 797
           },
           {
             "requirementId": "FR-004",
@@ -18052,6 +18052,101 @@
       }
     },
     {
+      "specId": "docguard.pending-change-and-backup-fixes",
+      "path": "specs/128-pending-change-and-backup-fixes/spec.md",
+      "reviewed": {
+        "lifecycle": {
+          "approval": "draft",
+          "delivery": "planned",
+          "context": "current",
+          "retirementReason": null,
+          "storage": "working_tree",
+          "persistenceModel": null
+        },
+        "relations": {
+          "extends": [],
+          "duplicates": [],
+          "conflictsWith": [],
+          "supersedes": [],
+          "supersededBy": []
+        },
+        "scope": {
+          "canonicalDocs": []
+        },
+        "reconciliation": {
+          "lastReviewedRevision": null,
+          "outcomes": []
+        }
+      },
+      "intent": {
+        "requirements": [
+          "docguard.pending-change-and-backup-fixes#FR-001",
+          "docguard.pending-change-and-backup-fixes#FR-002",
+          "docguard.pending-change-and-backup-fixes#FR-003",
+          "docguard.pending-change-and-backup-fixes#FR-004",
+          "docguard.pending-change-and-backup-fixes#FR-005",
+          "docguard.pending-change-and-backup-fixes#FR-006",
+          "docguard.pending-change-and-backup-fixes#SC-001",
+          "docguard.pending-change-and-backup-fixes#SC-002",
+          "docguard.pending-change-and-backup-fixes#SC-003",
+          "docguard.pending-change-and-backup-fixes#SC-004"
+        ]
+      },
+      "observed": {
+        "artifacts": [
+          {
+            "path": "specs/128-pending-change-and-backup-fixes/spec.md",
+            "digest": "sha256:e551936908e5db871802c05e660773b0a0b8c30aa193ee7909432b5c4e147b2f"
+          },
+          {
+            "path": "specs/128-pending-change-and-backup-fixes/plan.md",
+            "digest": "sha256:53a8a4780c630109676a0804cb2bd84277ce23f7f914f6e5c671cb5faf610781"
+          },
+          {
+            "path": "specs/128-pending-change-and-backup-fixes/tasks.md",
+            "digest": "sha256:e44c356ba4504603e2027b6d00946a376d03d1e3f22ab1ed802af35b68d45335"
+          }
+        ],
+        "taskCompletion": {
+          "checked": 0,
+          "total": 7
+        },
+        "implementationEvidence": [
+          {
+            "requirementId": "FR-001",
+            "file": "cli/writers/generate-io.mjs",
+            "line": 54
+          },
+          {
+            "requirementId": "FR-002",
+            "file": "cli/scanners/speckit.mjs",
+            "line": 690
+          },
+          {
+            "requirementId": "FR-003",
+            "file": "cli/commands/guard.mjs",
+            "line": 1095
+          },
+          {
+            "requirementId": "FR-004",
+            "file": "cli/commands/guard.mjs",
+            "line": 1115
+          },
+          {
+            "requirementId": "FR-004",
+            "file": "cli/shared-git.mjs",
+            "line": 312
+          },
+          {
+            "requirementId": "FR-005",
+            "file": "cli/validators/diff-suspicion.mjs",
+            "line": 249
+          }
+        ],
+        "testEvidence": []
+      }
+    },
+    {
       "specId": "docguard.php-dotnet-routes",
       "path": "specs/059-php-dotnet-routes/spec.md",
       "reviewed": {
@@ -19694,7 +19789,7 @@
           {
             "requirementId": "FR-006",
             "file": "cli/shared-git.mjs",
-            "line": 661
+            "line": 703
           }
         ],
         "testEvidence": [
@@ -22756,7 +22851,7 @@
           {
             "requirementId": "FR-002",
             "file": "cli/scanners/speckit.mjs",
-            "line": 129
+            "line": 109
           },
           {
             "requirementId": "FR-004",
@@ -23603,12 +23698,12 @@
           {
             "requirementId": "FR-001",
             "file": "cli/scanners/speckit.mjs",
-            "line": 1434
+            "line": 1415
           },
           {
             "requirementId": "FR-002",
             "file": "cli/scanners/speckit.mjs",
-            "line": 1436
+            "line": 1417
           }
         ],
         "testEvidence": [
@@ -23752,7 +23847,7 @@
           {
             "requirementId": "FR-006",
             "file": "cli/scanners/speckit.mjs",
-            "line": 769
+            "line": 750
           },
           {
             "requirementId": "FR-006",
@@ -23822,7 +23917,7 @@
           {
             "requirementId": "FR-006",
             "file": "cli/validators/diff-suspicion.mjs",
-            "line": 207
+            "line": 285
           },
           {
             "requirementId": "FR-006",
@@ -27587,7 +27682,7 @@
           {
             "requirementId": "FR-004",
             "file": "cli/validators/diff-suspicion.mjs",
-            "line": 92
+            "line": 93
           }
         ],
         "testEvidence": [

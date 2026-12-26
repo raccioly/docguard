@@ -442,7 +442,7 @@ Regenerate installed hooks after upgrading to pick up changes in hook behavior. 
 
 ## Recipe 5 — Pre-commit lite (changed files only)
 
-`guard --changed-only --since <ref>` runs its curated validator subset with changed-file scoping, plus explicitly escalated validators. Use a full guard at the merge boundary. The entry point and `guard.mjs` define the current subset; a copied list in this recipe would drift.
+`guard --changed-only --since <ref>` runs its curated validator subset with changed-file scoping, plus explicitly escalated validators. Use a full guard at the merge boundary. The entry point and `guard.mjs` define the current subset; a copied list in this recipe would drift. Without `--since`, a tree with pending tracked changes is compared with `HEAD`, and a clean tree compares `HEAD~1..HEAD`; pass `--since` in CI.
 
 ## Permissions cheatsheet
 

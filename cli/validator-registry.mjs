@@ -58,7 +58,7 @@ export const VALIDATOR_REGISTRY = Object.freeze([
   freezeEntry({ key: 'generatedStaleness', name: 'Generated-Staleness', volatile: 'clock' }),
   freezeEntry({ key: 'surfaceSync', name: 'Surface-Sync' }),
   freezeEntry({ key: 'suppressions', name: 'Suppressions', volatile: 'clock' }),
-  freezeEntry({ key: 'diffSuspicion', name: 'Diff-Suspicion', inConfigDefaults: true, volatile: 'commit' }),
+  freezeEntry({ key: 'diffSuspicion', name: 'Diff-Suspicion', inConfigDefaults: true, changedOnly: true, volatile: 'commit' }),
   freezeEntry({ key: 'referenceExistence', name: 'Reference-Existence', inConfigDefaults: true }),
   freezeEntry({ key: 'apiDocSmells', name: 'API-Doc-Smells', inConfigDefaults: true }),
   freezeEntry({ key: 'decisionRecords', name: 'Decision-Records', inConfigDefaults: true }),

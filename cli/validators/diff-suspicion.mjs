@@ -13,15 +13,16 @@
  * share a common word with a diff. All findings are confidence:'low' (soft /
  * reportable) — this is a "review this" signal, never a hard failure.
  *
- * Change-driven: reads `config.changedSinceRef` (set by `guard --changed-only`)
- * or falls back to HEAD~1. Returns applicable:false when there's no git history
+ * Change-driven: reads the working-tree diff before a commit
+ * (`config.changedInWorkingTree`) or `config.changedSinceRef` (both set by
+ * `guard --changed-only`), or falls back to HEAD~1. Returns applicable:false when there's no git history
  * or no code change carries removed tokens, so it stays silent off-CI.
  */
 
 import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { resolve, basename } from 'node:path';
-import { getDiffText, fileContentAtRev, gitMetadataStatus, unreadableGitApplicability } from '../shared-git.mjs';
+import { getDiffText, getWorkingTreeDiffText, fileContentAtRev, gitMetadataStatus, unreadableGitApplicability, workingTreeContent } from '../shared-git.mjs';
 import { parseUnifiedDiff, removedTokens, tokenize, tokenOverlap } from '../shared-diff.mjs';
 import { parseJsTs } from '../scanners/js-ast.mjs';
 import { mkFinding, resultFromFindings } from '../findings.mjs';
@@ -163,37 +164,114 @@ function referenceContext(doc, refLines) {
   return tokenize([...keep].sort((a, b) => a - b).map(j => lines[j]).join('\n'));
 }
 
+/** The two sides DSP001 compares: `ref`..HEAD, or HEAD against the files on disk before a commit. */
+function comparedRange(projectDir, cfg, config) {
+  if (config.changedInWorkingTree && !cfg.since) {
+    return {
+      label: 'HEAD..working tree',
+      diff: () => getWorkingTreeDiffText(projectDir),
+      before: path => fileContentAtRev(projectDir, 'HEAD', path),
+      after: path => workingTreeContent(projectDir, path),
+    };
+  }
+  const ref = cfg.since || config.changedSinceRef || 'HEAD~1';
+  return {
+    label: `${ref}..HEAD`,
+    diff: () => getDiffText(projectDir, ref),
+    before: path => fileContentAtRev(projectDir, ref, path),
+    after: path => fileContentAtRev(projectDir, 'HEAD', path),
+  };
+}
+
 // Compare full snapshots: indentation cannot be inferred from isolated hunks.
 // Isolated Python parses stdin data; project code is never imported/executed.
 // Missing interpreters or parse failures retain the token-based evidence.
-function samePythonAst(projectDir, ref, file) {
-  const before = fileContentAtRev(projectDir, ref, file.oldPath);
-  const after = fileContentAtRev(projectDir, 'HEAD', file.newPath);
-  if (before === null || after === null) return false;
-  const script = 'import ast,json,sys; a,b=json.load(sys.stdin); print(ast.dump(ast.parse(a)) == ast.dump(ast.parse(b)))';
+// `code` maps an old-side line number to that line without its comment.
+const PYTHON_COMPARE = `
+import ast,io,json,sys,tokenize
+a,b=json.load(sys.stdin)
+same=ast.dump(ast.parse(a))==ast.dump(ast.parse(b))
+code={}
+if not same:
+    lines=a.split("\\n")
+    try:
+        for t in tokenize.generate_tokens(io.StringIO(a,newline="\\n").readline):
+            if t.type==tokenize.COMMENT: code[t.start[0]]=lines[t.start[0]-1][:t.start[1]]
+    except (tokenize.TokenError,SyntaxError): code={}
+print(json.dumps({"same":same,"code":code}))
+`;
+
+function comparePython(before, after) {
   for (const command of ['python3', 'python']) {
-    const result = spawnSync(command, ['-I', '-S', '-c', script], {
+    const result = spawnSync(command, ['-I', '-S', '-c', PYTHON_COMPARE], {
       input: JSON.stringify([before, after]), encoding: 'utf-8',
-      timeout: 4000, maxBuffer: 1024 * 1024,
+      timeout: 4000, maxBuffer: 16 * 1024 * 1024,
     });
-    if (result.status === 0) return result.stdout.trim() === 'True';
-    if (result.error?.code !== 'ENOENT') return false;
+    if (result.status === 0) {
+      try {
+        const { same, code } = JSON.parse(result.stdout);
+        return { same, code: new Map(Object.entries(code).map(([line, text]) => [Number(line), text])) };
+      } catch { return null; }
+    }
+    if (result.error?.code !== 'ENOENT') return null;
   }
-  return false;
+  return null;
 }
 
 // Ignore parser bookkeeping only; retain every semantic AST field.
-function sameJsAst(projectDir, ref, file) {
-  const before = fileContentAtRev(projectDir, ref, file.oldPath);
-  const after = fileContentAtRev(projectDir, 'HEAD', file.newPath);
-  if (before === null || after === null) return false;
+function compareJs(before, after, file) {
   const oldTree = parseJsTs(before, file.oldPath);
+  if (!oldTree.ok || oldTree.ast.errors?.length) return null;
   const newTree = parseJsTs(after, file.newPath);
-  if (!oldTree.ok || !newTree.ok || oldTree.ast.errors?.length || newTree.ast.errors?.length) return false;
   const metadata = new Set(['start', 'end', 'loc', 'extra', 'comments',
     'leadingComments', 'trailingComments', 'innerComments', 'tokens', 'errors']);
   const normalize = ast => JSON.stringify(ast, (key, value) => metadata.has(key) ? undefined : value);
-  return normalize(oldTree.ast) === normalize(newTree.ast);
+  const same = newTree.ok && !newTree.ast.errors?.length && normalize(oldTree.ast) === normalize(newTree.ast);
+  const code = new Map();
+  if (!same) {
+    let text = '';
+    let at = 0;
+    for (const comment of oldTree.ast.comments || []) {
+      text += before.slice(at, comment.start) + before.slice(comment.start, comment.end).replace(/[^\r\n]/g, ' ');
+      at = comment.end;
+    }
+    (text + before.slice(at)).split('\n').forEach((line, i) => code.set(i + 1, line));
+  }
+  return { same, code };
+}
+
+/**
+ * The changed file with comment text taken out of its removed lines, or null
+ * when only comments or formatting changed. A removed comment is not removed
+ * code, even beside a real edit (issue 769). String literals and Python
+ * docstrings are code. The added side stays as it is, so this can only drop
+ * evidence. A file no parser reads keeps its raw lines.
+ * @implements docguard.pending-change-and-backup-fixes#FR-005
+ */
+function semanticChange(range, file) {
+  const python = file.newPath.endsWith('.py');
+  if (!python && !/\.[cm]?[jt]sx?$/.test(file.newPath)) return file;
+  const before = range.before(file.oldPath);
+  const after = range.after(file.newPath);
+  if (before === null || after === null) return file;
+  const compared = python ? comparePython(before, after) : compareJs(before, after, file);
+  if (!compared) return file;
+  if (compared.same) return null;
+  const oldLines = before.split('\n');
+  const hunks = file.hunks.map(hunk => {
+    let n = hunk.oldStart;
+    return {
+      ...hunk,
+      lines: hunk.lines.map(line => {
+        if (line.op === '+') return line;
+        const at = n++;
+        // A text conversion can make the diff differ from the stored file; then the raw line stands.
+        return line.op === '-' && compared.code.has(at) && oldLines[at - 1] === line.text
+          ? { ...line, text: compared.code.get(at) } : line;
+      }),
+    };
+  });
+  return { ...file, hunks };
 }
 
 /**
@@ -211,12 +289,12 @@ export function applies(projectDir, config = {}) {
   return { applies: run.applies.applies, evidence: run.applies.evidence };
 }
 
-const NOTHING_HOW = 'Nothing to configure unless a commit changes code that a document names: Diff-Suspicion compares the old side of the diff (HEAD~1..HEAD, or `diffSuspicion.since`, or the `--changed-only` ref) with the words of a canonical or agent-instruction document that names the changed file by path or `module` name.';
+const NOTHING_HOW = 'Nothing to configure unless a commit changes code that a document names: Diff-Suspicion compares the old side of the diff (HEAD~1..HEAD, or `diffSuspicion.since`, or the `--changed-only` range) with the words of a canonical or agent-instruction document that names the changed file by path or `module` name.';
 
 export function validateDiffSuspicion(projectDir, config = {}) {
   const cfg = config.diffSuspicion || {};
   const minOverlap = Number.isInteger(cfg.minOverlap) ? cfg.minOverlap : 2;
-  const ref = cfg.since || config.changedSinceRef || 'HEAD~1';
+  const range = comparedRange(projectDir, cfg, config);
 
   // docguard.unreadable-git-metadata#FR-002: unreadable metadata means this
   // check could not run — say so, instead of looking like nothing matched.
@@ -226,7 +304,7 @@ export function validateDiffSuspicion(projectDir, config = {}) {
       ...resultFromFindings([], { passed: 0, total: 0 }), applicability: unreadableGitApplicability(git),
       // An observation gap, not an empty result: inconclusive, and its reason is the gap (no emptyCause).
       performed: 0,
-      applies: { applies: true, evidence: `git metadata is present but unreadable (${git.reason}), so whether ${ref}..HEAD changes documented code could not be observed` },
+      applies: { applies: true, evidence: `git metadata is present but unreadable (${git.reason}), so whether ${range.label} changes documented code could not be observed` },
     };
   }
   const nothing = d => ({ emptyCause: 'nothing-of-this-kind', note: `Diff-Suspicion found no changed, documented code: ${d.evidence}.`, howToConfigure: NOTHING_HOW });
@@ -234,24 +312,24 @@ export function validateDiffSuspicion(projectDir, config = {}) {
     return { ...resultFromFindings([], { passed: 0, total: 0, applicable: false }), ...contractFields({ performed: 0, decide: () => ({ applies: false, evidence: 'the project is not a git repository, so there is no revision range to compare' }), empty: nothing }) };
   }
 
-  const diffText = getDiffText(projectDir, ref);
-  const changedFiles = parseUnifiedDiff(diffText).filter(
+  const changedFiles = parseUnifiedDiff(range.diff()).filter(
     f => f.newPath && CODE_EXTENSIONS.test(f.newPath) && f.status !== 'deleted'
   );
   // Precompute removed-token sets; drop files whose change removed nothing.
   const changed = changedFiles
-    .map(f => ({ file: f, path: f.newPath, removed: removedTokens(f) }))
-    .filter(f => f.removed.size > 0)
-    .filter(f => !f.path.endsWith('.py') || !samePythonAst(projectDir, ref, f.file))
-    .filter(f => !/\.[cm]?[jt]sx?$/.test(f.path) || !sameJsAst(projectDir, ref, f.file));
+    .filter(f => removedTokens(f).size > 0) // cheap test first: most changes need no parser
+    .map(f => semanticChange(range, f))
+    .filter(Boolean)
+    .map(f => ({ path: f.newPath, removed: removedTokens(f) }))
+    .filter(f => f.removed.size > 0);
 
   if (changed.length === 0) {
-    return { ...resultFromFindings([], { passed: 0, total: 0, applicable: false }), ...contractFields({ performed: 0, decide: () => ({ applies: false, evidence: `${ref}..HEAD changes no code file that removes tokens (${changedFiles.length} code file(s) changed, none with a semantic removal)` }), empty: nothing }) };
+    return { ...resultFromFindings([], { passed: 0, total: 0, applicable: false }), ...contractFields({ performed: 0, decide: () => ({ applies: false, evidence: `${range.label} changes no code file that removes tokens (${changedFiles.length} code file(s) changed, none with a semantic removal)` }), empty: nothing }) };
   }
 
   const docs = indexDocs(projectDir, config);
   if (docs.size === 0) {
-    return { ...resultFromFindings([], { passed: 0, total: 0, applicable: false }), ...contractFields({ performed: 0, decide: () => ({ applies: false, evidence: `${ref}..HEAD changes ${changed.length} code file(s), but the project has no canonical or agent-instruction document to compare them with` }), empty: nothing }) };
+    return { ...resultFromFindings([], { passed: 0, total: 0, applicable: false }), ...contractFields({ performed: 0, decide: () => ({ applies: false, evidence: `${range.label} changes ${changed.length} code file(s), but the project has no canonical or agent-instruction document to compare them with` }), empty: nothing }) };
   }
 
   const maxPerDoc = Number.isInteger(cfg.maxPerDoc) ? cfg.maxPerDoc : 5;
@@ -281,7 +359,7 @@ export function validateDiffSuspicion(projectDir, config = {}) {
         validator: 'diff-suspicion',
         severity: 'warn',
         confidence: 'low',
-        message: `${docName} describes ${h.path} (${h.kind} ref), and overlaps old-side diff tokens: ${h.shared.slice(0, 5).join(', ')}${h.shared.length > 5 ? '…' : ''} or removed declaration names (${ref}..HEAD) — possible drift; review whether the documentation is affected.`,
+        message: `${docName} describes ${h.path} (${h.kind} ref), and overlaps old-side diff tokens: ${h.shared.slice(0, 5).join(', ')}${h.shared.length > 5 ? '…' : ''} or removed declaration names (${range.label}) — possible drift; review whether the documentation is affected.`,
         location: { file: docName },
         suggestion: {
           kind: 'review',
@@ -295,7 +373,7 @@ export function validateDiffSuspicion(projectDir, config = {}) {
         validator: 'diff-suspicion',
         severity: 'warn',
         confidence: 'low',
-        message: `${docName} references ${hits.length - maxPerDoc} more changed file(s) with old-side token overlap (${ref}..HEAD) — a broad change; review ${docName} as a whole.`,
+        message: `${docName} references ${hits.length - maxPerDoc} more changed file(s) with old-side token overlap (${range.label}) — a broad change; review ${docName} as a whole.`,
         location: { file: docName },
         suggestion: { kind: 'review', text: `${docName} looks broadly affected by this change set — review it end-to-end rather than line by line.` },
       }));
@@ -311,8 +389,8 @@ export function validateDiffSuspicion(projectDir, config = {}) {
     ...contractFields({
       performed: pairsChecked,
       found: findings.length > 0,
-      ran: `${pairsChecked} (document, changed file) pair(s) compared over ${ref}..HEAD`,
-      decide: () => ({ applies: false, evidence: `${ref}..HEAD changes ${changed.length} code file(s) with removed tokens, but none is named by a canonical or agent-instruction document` }),
+      ran: `${pairsChecked} (document, changed file) pair(s) compared over ${range.label}`,
+      decide: () => ({ applies: false, evidence: `${range.label} changes ${changed.length} code file(s) with removed tokens, but none is named by a canonical or agent-instruction document` }),
       empty: nothing,
     }),
   };

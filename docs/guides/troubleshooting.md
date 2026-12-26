@@ -313,7 +313,8 @@ Then:
   `node_modules`, `.git`, `dist`, `build`, `out`, `coverage`, `vendor`,
   `target` and similar build directories.
 - **Use the fast path locally.** `docguard guard --changed-only` runs a smaller
-  validator set on the files changed since `HEAD~1` (or `--since <ref>`).
+  validator set on your pending changes, on the last commit when nothing is
+  pending, or on the files changed since `--since <ref>`.
   Validators you marked `severity: "high"` still run. Keep the full run for CI.
 - **Turn off a validator you do not need** with `"validators": { "<key>": false }`.
 

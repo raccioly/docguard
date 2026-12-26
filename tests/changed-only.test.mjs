@@ -72,7 +72,7 @@ describe('liteValidatorsConfig — never silently drops severity=high validators
 
   it('explicitly disables newer non-lite validators by default', () => {
     const v = liteValidatorsConfig({});
-    for (const key of ['documentLifecycle', 'specRegistry', 'diffSuspicion', 'referenceExistence', 'apiDocSmells', 'surfaceSync']) {
+    for (const key of ['documentLifecycle', 'specRegistry', 'referenceExistence', 'apiDocSmells', 'surfaceSync']) {
       assert.equal(v[key], false, `${key} must not leak into the lite profile`);
     }
   });

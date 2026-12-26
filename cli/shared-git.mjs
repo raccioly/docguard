@@ -14,7 +14,7 @@
 import { CODE_EXTENSIONS } from './shared-languages.mjs';
 import { cachedInRun, currentRunContext } from './run-context.mjs';
 import { execFileSync, execSync, spawnSync } from 'node:child_process';
-import { existsSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { recordGap } from './observations.mjs';
 
@@ -305,6 +305,47 @@ export function workingTreeChangedFiles(dir) {
 }
 
 /**
+ * Does any tracked file differ from HEAD, staged or not? This is the state of
+ * a repository inside a pre-commit hook. An untracked file alone does not
+ * count: a build artifact in CI is not a commit in progress. False without a
+ * HEAD to compare with.
+ * @implements docguard.pending-change-and-backup-fixes#FR-004
+ */
+export function hasPendingTrackedChanges(dir) {
+  const r = runGit(dir, ['diff', '--no-ext-diff', '--name-only', '-z', 'HEAD'], { maxBuffer: 64 * 1024 * 1024 });
+  return r.status === 0 && r.stdout.length > 0;
+}
+
+/**
+ * A changed file's content on disk, or null when it is not a readable regular
+ * file. `path` is relative to the repository root, as `git diff` prints it, so
+ * it resolves from there and not from a project in a subdirectory.
+ */
+export function workingTreeContent(dir, path) {
+  try {
+    const top = runGit(dir, ['rev-parse', '--show-toplevel']);
+    if (top.status !== 0) return null;
+    const full = resolve(top.stdout.trim(), path);
+    return lstatSync(full).isFile() ? readFileSync(full, 'utf-8') : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The bytes HEAD holds for the file at `filePath`, or null when HEAD has no
+ * such path or the file is outside a usable repository.
+ */
+export function committedBytes(filePath) {
+  try {
+    return execGit(dirname(filePath), ['show', `HEAD:./${basename(filePath)}`],
+      { stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+  } catch {
+    return null;
+  }
+}
+
+/**
  * The project's tracked files, minus those deleted from the working tree, as
  * POSIX paths relative to `dir`. Tracked only, so guard gives the same answer
  * on a laptop with untracked files as in CI. Without usable git, returns null;
@@ -402,7 +443,8 @@ export function getDiffText(dir, ref = 'HEAD~1', pathspec = null) {
  */
 export function getWorkingTreeDiffText(dir, pathspec = null) {
   try {
-    const args = ['diff', '--no-color', '--no-ext-diff', 'HEAD'];
+    // Fixed prefixes: diff.noprefix and diff.mnemonicPrefix would change the paths the diff parser reads.
+    const args = ['diff', '--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', 'HEAD'];
     if (pathspec && pathspec.length) args.push('--', ...pathspec);
     const raw = execGit(dir, args, {
       encoding: 'utf-8',

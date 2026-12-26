@@ -9707,6 +9707,84 @@
           }
         }
       ]
+    },
+    {
+      "id": "PENDING-CHANGE-AND-BACKUPS",
+      "source": {
+        "kind": "spec",
+        "ref": "specs/128-pending-change-and-backup-fixes/spec.md#FR-004"
+      },
+      "severity": "high",
+      "producedBy": {
+        "producer": "agent",
+        "by": "claude-opus-5.6 (spec 128)"
+      },
+      "statement": "guard --changed-only compares pending tracked changes with HEAD before a commit and the last commit otherwise, DSP001 does not count words of a removed comment, and safeWrite skips a timestamped backup only when its content is recoverable.",
+      "defendedBy": [
+        "tests/pending-change-and-backup-fixes.test.mjs"
+      ],
+      "faults": [
+        {
+          "id": "F1",
+          "description": "A pending commit is never seen, so the previous commit is compared.",
+          "faultClass": "condition-forced",
+          "file": "cli/commands/guard.mjs",
+          "find": "const pending = !flags.since && isGitRepo(projectDir) && hasPendingTrackedChanges(projectDir);",
+          "replace": "const pending = false;",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude-opus-5.6 (spec 128)"
+          }
+        },
+        {
+          "id": "F2",
+          "description": "A comment's words count as removed code.",
+          "faultClass": "condition-forced",
+          "file": "cli/validators/diff-suspicion.mjs",
+          "find": "return line.op === '-' && compared.code.has(at)",
+          "replace": "return false && compared.code.has(at)",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude-opus-5.6 (spec 128)"
+          }
+        },
+        {
+          "id": "F3",
+          "description": "Every timestamped backup is skipped, so an uncommitted edit is lost.",
+          "faultClass": "return-altered",
+          "file": "cli/writers/generate-io.mjs",
+          "find": "  return Boolean(committedBytes(filePath)?.equals(bytes));",
+          "replace": "  return true;",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude-opus-5.6 (spec 128)"
+          }
+        },
+        {
+          "id": "F4",
+          "description": "Content that HEAD holds is copied again on every write.",
+          "faultClass": "return-altered",
+          "file": "cli/writers/generate-io.mjs",
+          "find": "  return Boolean(committedBytes(filePath)?.equals(bytes));",
+          "replace": "  return false;",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude-opus-5.6 (spec 128)"
+          }
+        },
+        {
+          "id": "F5",
+          "description": "The new side of a pending change is read from HEAD, so a comment-only edit looks unchanged for the wrong reason or a removal is missed.",
+          "faultClass": "return-altered",
+          "file": "cli/validators/diff-suspicion.mjs",
+          "find": "after: path => workingTreeContent(projectDir, path),",
+          "replace": "after: path => fileContentAtRev(projectDir, 'HEAD', path),",
+          "producedBy": {
+            "producer": "agent",
+            "by": "claude-opus-5.6 (spec 128)"
+          }
+        }
+      ]
     }
   ]
 }

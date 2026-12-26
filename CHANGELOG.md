@@ -11,6 +11,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Code-Comment Integrity (`codeComments`, spec 127, `docguard.code-comment-integrity`)**: added the default-on `codeComments` validator (`cli/validators/code-comments.mjs`, `cli/scanners/code-comments.mjs`, `VALIDATOR_REGISTRY`) with deterministic AST checks for doc-comment parameter drift (`CMT001`, JS/TS + Python, supporting destructured `opts` patterns), AST-verified commented-out code blocks (`CMT002`), and diff-scoped stale leading comments (`CMT003`), plus opt-in `codeComments.mode: "pointers-only"` (`CMT004`), `docguard init --pointers-only`, a default minimal-verifiable-comments rule in generated `AGENTS.md`, synthetic benchmark pairs for `CMT001` and `CMT002`, and the standalone comment-ablation benchmark harness (`benchmarks/agent-context/comment-ablation.mjs`).
 
+### Changed
+
+- **`guard --changed-only` checks the commit you are making (spec 128, `docguard.pending-change-and-backup-fixes`, issue 769).** Exit codes: a hook or job that runs `--changed-only --fail-on-warning` can now exit 1 on DSP001, and one without `--warnings-exit-zero` can exit 2.
+  - Diff-Suspicion (DSP001) joins the `--changed-only` validators. Before, it ran there only when its severity was `high`.
+  - Without `--since`, when a tracked file differs from `HEAD`, the compared range is `HEAD` to the working tree. Before, DSP001 read the previous commit (`HEAD~1..HEAD`), so a removal was reported one commit late. A clean tree, `--since <ref>` and the full guard compare the same range as before. In CI, pass `--since`.
+  - Outside `strict`, `validators.<key>: false` now turns a validator off under `--changed-only` too, as it does in a full guard.
+
+### Fixed
+
+- **Backups no longer pile up beside a document (spec 128, issue 769).** After the first `.bak`, DocGuard writes a timestamped copy only when the write would replace content that neither `HEAD` nor another timestamped copy holds. A write that only refreshes DocGuard-owned sections adds no copy. DocGuard never deletes a backup, so remove copies from earlier versions by hand.
+- **`generate --from-speckit --force` keeps your original `REQUIREMENTS.md` backup (spec 128).** The second run used to replace it.
+- **DSP001 ignores the words of a removed comment (spec 128, issue 769)** in JavaScript, TypeScript and Python, also when the same file has a real code change. Strings and Python docstrings still count. This only removes findings.
+
 ## [0.55.0] - 2026-12-16
 
 ### Upgrading from 0.54
