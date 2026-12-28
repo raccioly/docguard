@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-12-28
+
 ### Added
 
 - **Code-Comment Integrity (`codeComments`, spec 127, `docguard.code-comment-integrity`)**: added the default-on `codeComments` validator (`cli/validators/code-comments.mjs`, `cli/scanners/code-comments.mjs`, `VALIDATOR_REGISTRY`) with deterministic AST checks for doc-comment parameter drift (`CMT001`, JS/TS + Python, supporting destructured `opts` patterns), AST-verified commented-out code blocks (`CMT002`), and diff-scoped stale leading comments (`CMT003`), plus opt-in `codeComments.mode: "pointers-only"` (`CMT004`), `docguard init --pointers-only`, a default minimal-verifiable-comments rule in generated `AGENTS.md`, synthetic benchmark pairs for `CMT001` and `CMT002`, and the standalone comment-ablation benchmark harness (`benchmarks/agent-context/comment-ablation.mjs`).
@@ -23,6 +25,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Backups no longer pile up beside a document (spec 128, issue 769).** After the first `.bak`, DocGuard writes a timestamped copy only when the write would replace content that neither `HEAD` nor another timestamped copy holds. A write that only refreshes DocGuard-owned sections adds no copy. DocGuard never deletes a backup, so remove copies from earlier versions by hand.
 - **`generate --from-speckit --force` keeps your original `REQUIREMENTS.md` backup (spec 128).** The second run used to replace it.
 - **DSP001 ignores the words of a removed comment (spec 128, issue 769)** in JavaScript, TypeScript and Python, also when the same file has a real code change. Strings and Python docstrings still count. This only removes findings.
+
+### Commits
+
+- maint: 2026-12-25 — pending changes in --changed-only, DSP001 comment words, backup growth (#770)
+- chore(specs): refresh the spec 104 completion after PR 767 (#768)
+- test(languages): the English identity golden survives the release cut (#767)
+- feat(validators): code-comment integrity, pointers-only mode, comment-ablation harness & CI tool updates (spec 127) (#766)
 
 ## [0.55.0] - 2026-12-16
 
