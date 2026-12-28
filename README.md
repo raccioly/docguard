@@ -178,7 +178,7 @@ The server is **read-only**: it only reads the mounted project. The image runs a
   ```yaml
   repos:
     - repo: https://github.com/raccioly/docguard
-      rev: v0.55.0
+      rev: v0.56.0
       hooks: [{ id: docguard-guard }]   # docguard-guard-full for pre-push
   ```
   Both hooks run `guard --warnings-exit-zero`: warnings do not block, errors do.
@@ -863,7 +863,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - uses: raccioly/docguard@v0.55.0
+      - uses: raccioly/docguard@v0.56.0
         with:
           command: guard
 ```
@@ -901,7 +901,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.ref }}
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
-      - uses: raccioly/docguard@v0.55.0
+      - uses: raccioly/docguard@v0.56.0
         with: { command: fix, auto-commit: 'true', comment-on-pr: 'true' }
 ```
 
