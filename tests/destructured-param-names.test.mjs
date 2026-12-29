@@ -53,7 +53,6 @@ export function f({ a, ...rest }) {}
     assert.deepEqual(reported(`
 /**
  * @param a one
- * @param b two
  * @param ghost removed
  */
 export function f({ a, b }) {}

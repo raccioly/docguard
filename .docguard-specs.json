@@ -6143,18 +6143,29 @@
           },
           {
             "path": "specs/129-destructured-param-names/plan.md",
-            "digest": "sha256:7939eaaa808defb0a96e2697845afb69a0bad45dcf7633b0b7ff438f418b77bd"
+            "digest": "sha256:65058b349f3e69deea68a4ed299b170606d3e97109ca97fa14d81840eb75a3cd"
           },
           {
             "path": "specs/129-destructured-param-names/tasks.md",
-            "digest": "sha256:487babc0020647d3b66d5fe0a11d52e526ef28080bd3a9d55989c2639b260d3d"
+            "digest": "sha256:8bc58c09145eb3a38814c424b50508976681e41adaf2df06c9a4e5d420499370"
           }
         ],
         "taskCompletion": {
           "checked": 3,
           "total": 4
         },
-        "implementationEvidence": [],
+        "implementationEvidence": [
+          {
+            "requirementId": "FR-001",
+            "file": "cli/scanners/code-comments.mjs",
+            "line": 287
+          },
+          {
+            "requirementId": "FR-002",
+            "file": "cli/scanners/code-comments.mjs",
+            "line": 287
+          }
+        ],
         "testEvidence": [
           {
             "requirementId": "FR-001",
