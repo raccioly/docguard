@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **CMT001 accepts a destructured property documented by its bare name (spec 129, `docguard.destructured-param-names`).** `@param b` on `f({ a, b })` was reported as a parameter that does not exist. This only removes findings.
+
 ### Added
 
 - **Code-Comment Integrity (`codeComments`, spec 127, `docguard.code-comment-integrity`)**: added the default-on `codeComments` validator (`cli/validators/code-comments.mjs`, `cli/scanners/code-comments.mjs`, `VALIDATOR_REGISTRY`) with deterministic AST checks for doc-comment parameter drift (`CMT001`, JS/TS + Python, supporting destructured `opts` patterns), AST-verified commented-out code blocks (`CMT002`), and diff-scoped stale leading comments (`CMT003`), plus opt-in `codeComments.mode: "pointers-only"` (`CMT004`), `docguard init --pointers-only`, a default minimal-verifiable-comments rule in generated `AGENTS.md`, synthetic benchmark pairs for `CMT001` and `CMT002`, and the standalone comment-ablation benchmark harness (`benchmarks/agent-context/comment-ablation.mjs`).
