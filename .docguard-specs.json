@@ -6100,6 +6100,76 @@
       }
     },
     {
+      "specId": "docguard.destructured-param-names",
+      "path": "specs/129-destructured-param-names/spec.md",
+      "reviewed": {
+        "lifecycle": {
+          "approval": "draft",
+          "delivery": "planned",
+          "context": "current",
+          "retirementReason": null,
+          "storage": "working_tree",
+          "persistenceModel": null
+        },
+        "relations": {
+          "extends": [],
+          "duplicates": [],
+          "conflictsWith": [],
+          "supersedes": [],
+          "supersededBy": []
+        },
+        "scope": {
+          "canonicalDocs": []
+        },
+        "reconciliation": {
+          "lastReviewedRevision": null,
+          "outcomes": []
+        }
+      },
+      "intent": {
+        "requirements": [
+          "docguard.destructured-param-names#FR-001",
+          "docguard.destructured-param-names#FR-002",
+          "docguard.destructured-param-names#SC-001",
+          "docguard.destructured-param-names#SC-002",
+          "docguard.destructured-param-names#SC-003"
+        ]
+      },
+      "observed": {
+        "artifacts": [
+          {
+            "path": "specs/129-destructured-param-names/spec.md",
+            "digest": "sha256:5f465027a9b659c70032649d0dc8824ce3fae654eb70b7fa1a170f5a8e19701b"
+          },
+          {
+            "path": "specs/129-destructured-param-names/plan.md",
+            "digest": "sha256:7939eaaa808defb0a96e2697845afb69a0bad45dcf7633b0b7ff438f418b77bd"
+          },
+          {
+            "path": "specs/129-destructured-param-names/tasks.md",
+            "digest": "sha256:487babc0020647d3b66d5fe0a11d52e526ef28080bd3a9d55989c2639b260d3d"
+          }
+        ],
+        "taskCompletion": {
+          "checked": 3,
+          "total": 4
+        },
+        "implementationEvidence": [],
+        "testEvidence": [
+          {
+            "requirementId": "FR-001",
+            "file": "tests/destructured-param-names.test.mjs",
+            "line": 3
+          },
+          {
+            "requirementId": "FR-002",
+            "file": "tests/destructured-param-names.test.mjs",
+            "line": 4
+          }
+        ]
+      }
+    },
+    {
       "specId": "docguard.doc-dependency-lock",
       "path": "specs/030-doc-dependency-lock/spec.md",
       "reviewed": {

@@ -284,6 +284,8 @@ function checkJsParamDrift(fn, relPath) {
     const idx = topLevelIndex++;
     if (namedParams.has(tag.rawName)) continue;
     if (dottedParents.has(tag.rawName) && hasAnyDestructured) continue;
+    // A destructured property documented by its bare name is in the signature; a rest element can hold any name.
+    if (objectPatterns.some(pat => pat.hasRest || pat.keys.has(tag.rawName))) continue;
     if (positional[idx] && (positional[idx].kind === 'object' || positional[idx].kind === 'array')) continue;
 
     findings.push({
