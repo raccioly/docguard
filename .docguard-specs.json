@@ -3516,7 +3516,7 @@
           ]
         },
         "reconciliation": {
-          "lastReviewedRevision": "54b6bb1c6365a0e0f4bc2dd0ffa10e6d59718662",
+          "lastReviewedRevision": "9136bc357b4c6a84c9b6a87756f39364ae11eba7",
           "outcomes": [
             {
               "revision": "54b6bb1c6365a0e0f4bc2dd0ffa10e6d59718662",
@@ -3536,6 +3536,27 @@
                 "kind": "agent",
                 "role": "implementation-agent",
                 "model": "gemini"
+              }
+            },
+            {
+              "revision": "9136bc357b4c6a84c9b6a87756f39364ae11eba7",
+              "reason": "Spec 129 narrows CMT001 so a documented destructured property is not reported; spec 127 requirements still hold",
+              "evidence": [
+                "benchmarks/agent-context/comment-ablation.mjs",
+                "cli/scanners/code-comments.mjs",
+                "cli/validators/code-comments.mjs",
+                "docs-canonical/ARCHITECTURE.md",
+                "docs-canonical/DATA-MODEL.md",
+                "docs-canonical/TEST-SPEC.md",
+                "tests/code-comment-integrity.test.mjs"
+              ],
+              "deviations": [],
+              "successor": null,
+              "approvedBy": {
+                "kind": "agent",
+                "role": "maintainer",
+                "model": "claude-sonnet-5-6",
+                "evidence": "specs/129-destructured-param-names/spec.md"
               }
             }
           ]
@@ -3562,7 +3583,7 @@
         "artifacts": [
           {
             "path": "specs/127-code-comment-integrity/spec.md",
-            "digest": "sha256:b2496033d15fc8fce8477c6ad68b57cdc5c90b318b92ef5e498617f37b0e711d"
+            "digest": "sha256:43ac5dabc8a19b2516cb8d6bc8d54da87dd377984855d05479154b493928b7fb"
           },
           {
             "path": "specs/127-code-comment-integrity/plan.md",
