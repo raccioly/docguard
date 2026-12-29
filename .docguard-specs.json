@@ -6163,7 +6163,7 @@
           {
             "requirementId": "FR-002",
             "file": "cli/scanners/code-comments.mjs",
-            "line": 287
+            "line": 288
           }
         ],
         "testEvidence": [
